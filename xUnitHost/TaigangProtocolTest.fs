@@ -5,6 +5,7 @@
 namespace XUnitHost
 
 open System
+open System.Threading.Tasks
 open Xunit
 open FSharp.xUnit
 open OsHost
@@ -12,7 +13,7 @@ open OsHost
 type TaigangProtocolTest(output: ITestOutputHelper) =
 
     [<Fact>]
-    member this.``山西太钢技术协议 读出燃烧器的燃料量与助燃风量``() =
+    member this.``山西太钢技术协议 读出燃烧器的燃料量与助燃风量``() : Task = task {
         Report.title output "山西太钢技术协议　读出燃烧器的燃料量 / 助燃风量"
 
         let pidText = Environment.GetEnvironmentVariable "XUNITHOST_WORD_PID"
@@ -114,3 +115,4 @@ type TaigangProtocolTest(output: ITestOutputHelper) =
 
         Should.equal before (Report.procIds WordHost.Host.SelfImage)
         Report.conclusion output "通过：只读读出燃烧器的燃料量与助燃风量，Word 还是那一只，没保存、没关"
+    }

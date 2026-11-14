@@ -21,6 +21,7 @@ namespace XUnitHost
 open System
 open System.Globalization
 open System.IO
+open System.Threading.Tasks
 open Xunit
 open FSharp.xUnit
 open Microsoft.Office.Interop.Excel
@@ -587,7 +588,7 @@ module internal CompositionWiring =
 type GasCompositionTest(output: ITestOutputHelper) =
 
     [<Fact>]
-    member this.``成分反算规则：由含氧量反解 α 再算组分``() =
+    member this.``成分反算规则：由含氧量反解 α 再算组分``() : Task = task {
         let m = CompositionCalc.compute CompositionCalc.targetDryO2
 
         Report.title output "成分反算规则：α 由干基含氧量 9% 反解，再算湿基/干基组分"
@@ -617,9 +618,10 @@ type GasCompositionTest(output: ITestOutputHelper) =
         Should.equal 100.0 (Math.Round((parts |> List.tail) |> List.sumBy (fun v -> CompositionCalc.dryPct v m), 6))
 
         Report.conclusion output "通过：α 1.6732 由含氧量 9% 反解，干基 9.00/85.13/5.87 与现表手算一致；湿基因计入空气含水升到 H2O 15.63%；纯逻辑不碰真机"
+    }
 
     [<Fact>]
-    member this.``烟气成分清点：只读现场与目标表``() =
+    member this.``烟气成分清点：只读现场与目标表``() : Task = task {
         let info = CompositionBoard.info ()
         let app = ExcelHost.ExcelTask.GetApplicationAsync info.Pid |> Report.await
         let snap = STA.run(fun () -> CompositionBoard.survey app)
@@ -640,9 +642,10 @@ type GasCompositionTest(output: ITestOutputHelper) =
         Assert.True(snap.Sheets |> List.contains "焦炉煤气", "目标书里应有「焦炉煤气」表")
         Assert.True(snap.Sheets |> List.contains "需要加热的烟气参数", "目标书里应有「需要加热的烟气参数」表")
         Report.conclusion output "通过：只读确认目标书表结构与组分块现状，磁盘一个字节没动"
+    }
 
     [<Fact>]
-    member this.``烟气成分回填：新表只算到成分``() =
+    member this.``烟气成分回填：新表只算到成分``() : Task = task {
         match Environment.GetEnvironmentVariable "XUNITHOST_GAS_COMPOSITION" with
         | null
         | "" -> Assert.Skip "设 XUNITHOST_GAS_COMPOSITION=1 才真的写盘"
@@ -700,9 +703,10 @@ type GasCompositionTest(output: ITestOutputHelper) =
             Assert.True(abs (number "D52" - CompositionCalc.dryPct p.ProdN2 p) < 1e-6, "Excel 干基 N2 应与纯规则一致")
 
             Report.conclusion output "完成：新表已算并存盘，α 由含氧量反算、成分读回自洽；B15:F24 与其它表一个字未动"
+    }
 
     [<Fact>]
-    member this.``烟气成分接线清点：启动函数起 Excel，旧块与引用现况``() =
+    member this.``烟气成分接线清点：启动函数起 Excel，旧块与引用现况``() : Task = task {
         let snap = STA.run(fun () -> CompositionWiring.survey (CompositionWiring.start ()))
 
         Report.title output "烟气成分接线清点：用 ExcelHost 启动函数拿 Excel，只读现场"
@@ -740,9 +744,10 @@ type GasCompositionTest(output: ITestOutputHelper) =
         Assert.True(bad.IsEmpty, sprintf "启动函数交回的 Excel 应已加载 XLL：%s" (String.concat "；" bad))
 
         Report.conclusion output "通过：启动函数交回的 Excel 能算 XLL；旧块与引用现状已记录，磁盘一个字节没动"
+    }
 
     [<Fact>]
-    member this.``烟气成分接线：删旧块、吸热量改指新表、成分表前移``() =
+    member this.``烟气成分接线：删旧块、吸热量改指新表、成分表前移``() : Task = task {
         match Environment.GetEnvironmentVariable "XUNITHOST_GAS_WIRING" with
         | null
         | "" -> Assert.Skip "设 XUNITHOST_GAS_WIRING=1 才真的写盘"
@@ -808,3 +813,4 @@ type GasCompositionTest(output: ITestOutputHelper) =
             Assert.True(abs (number "吸热量 C38 计算/给定" - number "吸热量 C36 万大卡/hr" / 530.0) < 0.01, "计算值/给定值应仍等于 C36/530")
 
             Report.conclusion output "完成：旧成分块已删，吸热量表改吃「烟气成分计算」的湿基/干基，成分表移到吸热量表之前；α 1.6732、湿基 H2O 15.63% 读回自洽"
+    }

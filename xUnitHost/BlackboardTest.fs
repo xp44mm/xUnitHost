@@ -9,6 +9,7 @@ namespace XUnitHost
 open System
 open System.IO
 open System.Runtime.InteropServices
+open System.Threading.Tasks
 open Xunit
 open FSharp.xUnit
 open OsHost
@@ -24,7 +25,7 @@ type BlackboardTest(output: ITestOutputHelper) =
     // 这条 Fact 与两路库里的 checkDoc 一起撤掉了；要找回旧实现看 git 历史（6be1725 之前）。
 
     [<Fact>]
-    member this.``ROT 按名字取回黑板登记的对象，名字不在就报 None``() =
+    member this.``ROT 按名字取回黑板登记的对象，名字不在就报 None``() : Task = task {
         Report.title output "ROT 按名字：登记一个本地对象，按 moniker 名字精确取回"
 
         let name = sprintf "!XUnitHost.Blackboard.%d" Environment.ProcessId
@@ -62,4 +63,5 @@ type BlackboardTest(output: ITestOutputHelper) =
             Should.equal true found.IsSome
             Should.equal true missing.IsNone
             Report.conclusion output "通过：按 moniker 名字精确取回；名字不在就 None，绝不新建"
+    }
 

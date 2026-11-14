@@ -27,6 +27,7 @@ namespace XUnitHost
 open System
 open System.Globalization
 open System.IO
+open System.Threading.Tasks
 open Xunit
 open FSharp.xUnit
 open Microsoft.Office.Interop.Excel
@@ -337,7 +338,7 @@ module internal Quote =
 type StoveQuoteTest(output: ITestOutputHelper) =
 
     [<Fact>]
-    member this.``热风炉报价：清点空表与旭日来源单（一个字都不写）``() =
+    member this.``热风炉报价：清点空表与旭日来源单（一个字都不写）``() : Task = task {
         match Quote.pid () with
         | None -> Assert.Skip("不硬编码 PID：设 XUNITHOST_EXCEL_PID=<pid> 才清点")
         | Some pid ->
@@ -352,9 +353,10 @@ type StoveQuoteTest(output: ITestOutputHelper) =
 
             Should.equal true (snap.A1 = "" || snap.A1 = Quote.title)
             Report.conclusion output "只清点：目标表为空表或本工具生成的表，旭日来源单可读，一个字没动"
+    }
 
     [<Fact>]
-    member this.``热风炉报价：生成本项目管道内烟气升温燃烧系统报价单``() =
+    member this.``热风炉报价：生成本项目管道内烟气升温燃烧系统报价单``() : Task = task {
         match Quote.pid () with
         | None -> Assert.Skip("不硬编码 PID：设 XUNITHOST_EXCEL_PID=<pid> 才生成")
         | Some pid ->
@@ -381,3 +383,4 @@ type StoveQuoteTest(output: ITestOutputHelper) =
             Assert.True(abs (r.Total - Quote.total) < 1e-6, sprintf "合计对不上：%.6f vs %.6f" r.Total Quote.total)
             Should.equal Quote.discount r.Discount
             Report.conclusion output "通过：30 条明细单价与总价都写进用户正开着的那本，合计与分项小计自洽，生成前已备份"
+    }

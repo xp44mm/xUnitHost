@@ -9,6 +9,7 @@ namespace XUnitHost
 open System
 open System.Globalization
 open System.IO
+open System.Threading.Tasks
 open Xunit
 open FSharp.xUnit
 open Microsoft.Office.Interop.Excel
@@ -233,7 +234,7 @@ module internal GasDesign =
 type GasDesignTest(output: ITestOutputHelper) =
 
     [<Fact>]
-    member this.``设计取值规则：区间与成分自洽算得对``() =
+    member this.``设计取值规则：区间与成分自洽算得对``() : Task = task {
         Report.title output "设计取值规则：区间解析、成分归一、热值自洽"
         Report.line output "区间" (sprintf "压力 %A 热值 %A N2 %A" (DesignRule.range "4~8") (DesignRule.range "4000~4400") (DesignRule.range "4~7"))
         Report.line output "文字" (sprintf "少量 → %A；-- → %A" (DesignRule.range "少量") (DesignRule.range "--"))
@@ -254,9 +255,10 @@ type GasDesignTest(output: ITestOutputHelper) =
         Assert.True(GasDesign.nitrogen >= 4.0 && GasDesign.nitrogen <= 7.0)
         Assert.True(DesignRule.heatValue GasDesign.componentMids >= 4000.0)
         Report.conclusion output "通过：端点组合确实不自洽，取中值 + N2 平衡才 100%；纯逻辑，不碰真机"
+    }
 
     [<Fact>]
-    member this.``设计参数清点：只读全表现场``() =
+    member this.``设计参数清点：只读全表现场``() : Task = task {
         let info = GasDesign.info ()
         let doc = GasDesign.doc ()
         let before = Report.procIds info.Image
@@ -293,9 +295,10 @@ type GasDesignTest(output: ITestOutputHelper) =
         Report.line output "收尾" (sprintf "%s 进程 %A" info.Image (Set.toList after))
         Should.equal before after
         Report.conclusion output "通过：D 列十行与业主区间一致，E 列全空；只读，磁盘一个字节没动"
+    }
 
     [<Fact>]
-    member this.``设计参数回填：E2:E11 定值``() =
+    member this.``设计参数回填：E2:E11 定值``() : Task = task {
         match Environment.GetEnvironmentVariable "XUNITHOST_GAS_DESIGN" with
         | null
         | "" -> Assert.Skip "设 XUNITHOST_GAS_DESIGN=1 才真的写盘"
@@ -354,3 +357,4 @@ type GasDesignTest(output: ITestOutputHelper) =
             Should.equal before after
             Should.equal true (Set.contains info.Pid after)
             Report.conclusion output "完成：十格设计值已存盘并逐格读回一致；原件备份在项目目录外，实例没新建也没退出"
+    }

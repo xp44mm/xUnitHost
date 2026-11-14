@@ -773,7 +773,7 @@ module internal BigRun =
 type AcadPdfTextTest(output: ITestOutputHelper) =
 
     [<Fact>]
-    member this.``采集选中的 PDF 几何图形顶点``() =
+    member this.``采集选中的 PDF 几何图形顶点``() : Task = task {
         Report.title output "acad　PDF 几何图形 → 顶点转储（只读，不动图纸）"
 
         let pidText = Environment.GetEnvironmentVariable "XUNITHOST_ACAD_PID"
@@ -838,10 +838,11 @@ type AcadPdfTextTest(output: ITestOutputHelper) =
                 Report.conclusion output "通过：9 条多段线的顶点全部落到结果文件，图纸里一个实体都没动"
             }
 
-        work.GetAwaiter().GetResult()
+        do! work
+    }
 
     [<Fact>]
-    member this.``选择原位转化为文字``() =
+    member this.``选择原位转化为文字``() : Task = task {
         Report.title output "acad　PDF 几何图形 → 原位 TEXT（一张 .lsp 写完就收，不保存）"
 
         let pidText = Environment.GetEnvironmentVariable "XUNITHOST_ACAD_PID"
@@ -904,7 +905,8 @@ type AcadPdfTextTest(output: ITestOutputHelper) =
                 Report.conclusion output "通过：新 TEXT 按原包围盒拟合落位、9 条多段线已删、图层锁状态已还原；UNDO 可整段撤销，图纸未保存"
             }
 
-        work.GetAwaiter().GetResult()
+        do! work
+    }
 
     /// 收尾：把剩下的多段线删净，只靠 POLY 计数与 TEXT 状态说话。
     ///
@@ -913,7 +915,7 @@ type AcadPdfTextTest(output: ITestOutputHelper) =
     ///   · `vlax-ename->vla-object` 遇到被删实体会**报错**，所以判在不在必须包 `vl-catch-all-apply`，
     ///     否则脚本会在写第一条状态时整段中断（日志只留半行，结果文件还被句柄锁住）。
     [<Fact>]
-    member this.``删净剩下的多段线``() =
+    member this.``删净剩下的多段线``() : Task = task {
         Report.title output "acad　删净 9 条多段线：POLY 计数 + 逐条 try 转换"
 
         let pidText = Environment.GetEnvironmentVariable "XUNITHOST_ACAD_PID"
@@ -1001,11 +1003,12 @@ type AcadPdfTextTest(output: ITestOutputHelper) =
                 Report.conclusion output "POLY0 → POLY1 的下降量就是真删掉的数量；逐条 erased/gone 即告干净"
             }
 
-        work.GetAwaiter().GetResult()
+        do! work
+    }
     /// PDFSHXTEXT 这条路：不认字、不拟合，让 AutoCAD 自己拿几何去比 SHX 字库。
     /// 认出来就把几何换成 MTEXT；认不出来 POLY / TEXT 计数一动不动 —— 判据只看计数，不看外观。
     [<Fact>]
-    member this.``PDFSHXTEXT 原位替字``() =
+    member this.``PDFSHXTEXT 原位替字``() : Task = task {
         Report.title output "acad　PDFSHXTEXT 直接替字（先转储退路，再跑识别；一张 .lsp 发出去不等）"
 
         let pidText = Environment.GetEnvironmentVariable "XUNITHOST_ACAD_PID"
@@ -1113,11 +1116,12 @@ type AcadPdfTextTest(output: ITestOutputHelper) =
                         (String.Join("；", texts)))
             }
 
-        work.GetAwaiter().GetResult()
+        do! work
+    }
     /// `PDFSHXTEXT` 把 5 条几何吃掉了，却只在原图层留下那一条旧的 250EXS6 —— 这张兜底收尾。
     /// 区域内（不限图层）有文字就搬回原图层；一条都没有才按原包围盒补写 `SS304` 并两步拟合。
     [<Fact>]
-    member this.``PDFSHXTEXT 之后补写``() =
+    member this.``PDFSHXTEXT 之后补写``() : Task = task {
         Report.title output "acad　兜底：找回 PDFSHXTEXT 建到别处的文字，找不到就按 bbox 补写 SS304"
 
         let pidText = Environment.GetEnvironmentVariable "XUNITHOST_ACAD_PID"
@@ -1186,11 +1190,12 @@ type AcadPdfTextTest(output: ITestOutputHelper) =
                     "通过：区域内的文字已归位到原图层（或按 bbox 补写了 SS304）；图纸未保存"
             }
 
-        work.GetAwaiter().GetResult()
+        do! work
+    }
     /// 55 条几何 → 一条中文 TEXT。一次访问干完：LISP 自己量 bbox（含 ARC）、借中文样式、
     /// 两步拟合、墨迹高对得上才删原线。中文靠 `(chr n)` 拼 GBK 字节，脚本本身保持纯 ASCII。
     [<Fact>]
-    member this.``55 条原位转化为中文``() =
+    member this.``55 条原位转化为中文``() : Task = task {
         Report.title output "acad　55 条 PDF 几何 → 一条中文 TEXT（一次访问，bbox 在 LISP 里算）"
 
         let pidText = Environment.GetEnvironmentVariable "XUNITHOST_ACAD_PID"
@@ -1265,12 +1270,13 @@ type AcadPdfTextTest(output: ITestOutputHelper) =
                 Report.conclusion output "通过：55 条几何已换成一条中文 TEXT（墨迹盒按原 bbox 拟合，图层未变）；图纸未保存"
             }
 
-        work.GetAwaiter().GetResult()
+        do! work
+    }
     /// 只读校验：把新写那条（3D99）与图纸里原有的中文文字（3D03）的 `(assoc 1)` **逐字节**取回来。
     /// 这一版 AutoLISP 的字符串是 ANSI 字节串（`(ascii (substr s 1 1))` 能拿到 >127 就是证据），
     /// 所以「字节序列 == 目标字串的 GBK 编码」就能证明存进去的是 GBK、不是被逐字节拆坏的乱码。
     [<Fact>]
-    member this.``校验中文按 GBK 存进去``() =
+    member this.``校验中文按 GBK 存进去``() : Task = task {
         Report.title output "acad　只读回读：3D99 的 group 1 逐字节 vs 目标字串的 GBK 编码"
 
         let pidText = Environment.GetEnvironmentVariable "XUNITHOST_ACAD_PID"
@@ -1351,4 +1357,5 @@ type AcadPdfTextTest(output: ITestOutputHelper) =
                 Report.conclusion output "通过：新文字存的就是目标字串的 GBK 字节，逐字节一致"
             }
 
-        work.GetAwaiter().GetResult()
+        do! work
+    }

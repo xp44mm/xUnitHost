@@ -4,6 +4,7 @@ namespace XUnitHost
 
 open System
 open System.IO
+open System.Threading.Tasks
 open Xunit
 open FSharp.xUnit
 open Microsoft.Office.Core
@@ -13,7 +14,7 @@ open OsHost
 type PptUpgradeTest(output: ITestOutputHelper) =
 
     [<Fact>]
-    member this.``pptUpgrade 规格：默认一律存 pptx，格式码与后缀各归其主``() =
+    member this.``pptUpgrade 规格：默认一律存 pptx，格式码与后缀各归其主``() : Task = task {
         // 纯逻辑，不碰 PowerPoint：验证两条转换各自的规格与统一入口的选路
         let dir = Path.Combine(Path.GetTempPath(), "pptconvert-spec")
         let ppt = Path.Combine(dir, "样例.ppt")
@@ -34,9 +35,10 @@ type PptUpgradeTest(output: ITestOutputHelper) =
         Should.equal PowerPointHost.PptUpgrade.Pptm (PowerPointHost.PptUpgrade.route true)
 
         Report.conclusion output "通过：两个格式码、两个后缀、两条选路规则都归在 PowerPointHost，互不串味"
+    }
 
     [<Fact>]
-    member this.``pptUpgrade：一份 .ppt 升级成 .pptx，幻灯片文字一字不差，原件不动``() =
+    member this.``pptUpgrade：一份 .ppt 升级成 .pptx，幻灯片文字一字不差，原件不动``() : Task = task {
         Report.requireClean "POWERPNT"
 
         let beforeProc = Report.procIds "POWERPNT"
@@ -140,3 +142,4 @@ type PptUpgradeTest(output: ITestOutputHelper) =
                 Directory.Delete(dir, true)
              with _ ->
                  ())
+    }

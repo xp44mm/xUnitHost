@@ -11,6 +11,7 @@ namespace XUnitHost
 open System
 open System.Globalization
 open System.IO
+open System.Threading.Tasks
 open Xunit
 open FSharp.xUnit
 open Microsoft.Office.Interop.Excel
@@ -198,7 +199,7 @@ module internal GasParam =
 type GasParamTest(output: ITestOutputHelper) =
 
     [<Fact>]
-    member this.``拆分规则：九行名称单位都能拆开``() =
+    member this.``拆分规则：九行名称单位都能拆开``() : Task = task {
         Report.title output "拆分规则：第一个逗号左边名称、右边单位"
 
         for raw, pair in List.zip GasParam.expected (GasParam.pairs ()) do
@@ -212,9 +213,10 @@ type GasParamTest(output: ITestOutputHelper) =
         Assert.True((UnitSplit.split "烟气压力kPa").IsNone)
         Assert.True((UnitSplit.split "烟气压力，").IsNone)
         Report.conclusion output "通过：九行全部拆得开，缺逗号 / 缺单位一律不写；纯逻辑，不碰真机"
+    }
 
     [<Fact>]
-    member this.``烟气参数清点：只读现场 A2:E10``() =
+    member this.``烟气参数清点：只读现场 A2:E10``() : Task = task {
         let info = GasParam.info ()
         let doc = GasParam.doc ()
         let before = Report.procIds info.Image
@@ -263,9 +265,10 @@ type GasParamTest(output: ITestOutputHelper) =
         Report.line output "收尾" (sprintf "%s 进程 %A" info.Image (Set.toList after))
         Should.equal before after
         Report.conclusion output "通过：B2:B10 与黑板贴的九行一致；只读，磁盘一个字节没动"
+    }
 
     [<Fact>]
-    member this.``烟气参数拆分：名称留 B 单位进 C``() =
+    member this.``烟气参数拆分：名称留 B 单位进 C``() : Task = task {
         match Environment.GetEnvironmentVariable "XUNITHOST_GAS_SPLIT" with
         | null
         | "" -> Assert.Skip "设 XUNITHOST_GAS_SPLIT=1 才真的写盘"
@@ -324,3 +327,4 @@ type GasParamTest(output: ITestOutputHelper) =
             Should.equal before after
             Should.equal true (Set.contains info.Pid after)
             Report.conclusion output "完成：九行名称留 B、单位进 C，已存盘并逐格读回一致；原件备份在项目目录外，实例没新建也没退出"
+    }

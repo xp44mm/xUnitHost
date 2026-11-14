@@ -22,6 +22,7 @@ namespace XUnitHost
 
 open System
 open System.IO
+open System.Threading.Tasks
 open Xunit
 open FSharp.xUnit
 open Microsoft.Office.Interop.Excel
@@ -105,7 +106,7 @@ module internal BurnerList =
 type BurnerCatalogTest(output: ITestOutputHelper) =
 
     [<Fact>]
-    member this.``燃烧器选型 不同燃料的计算模板一起挂进当前 Excel``() =
+    member this.``燃烧器选型 不同燃料的计算模板一起挂进当前 Excel``() : Task = task {
         match Environment.GetEnvironmentVariable "XUNITHOST_OPEN_BURNERS" with
         | null
         | "" ->
@@ -313,3 +314,4 @@ type BurnerCatalogTest(output: ITestOutputHelper) =
             Report.conclusion
                 output
                 (sprintf "通过：%d 份不同口径的燃烧器选型计算全在进程里（新开 %d 本），原有工作簿一本没关" result.Rows.Length fresh)
+    }

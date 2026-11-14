@@ -29,6 +29,7 @@ namespace XUnitHost
 open System
 open System.Globalization
 open System.IO
+open System.Threading.Tasks
 open Xunit
 open FSharp.xUnit
 open Microsoft.Office.Interop.Excel
@@ -210,7 +211,7 @@ module internal SelectRows =
 type BurnerSelectTest(output: ITestOutputHelper) =
 
     [<Fact>]
-    member this.``燃烧器选型表 按补燃负荷新建并接线``() =
+    member this.``燃烧器选型表 按补燃负荷新建并接线``() : Task = task {
         match Environment.GetEnvironmentVariable "XUNITHOST_BURNER_SELECT" with
         | null
         | "" -> Assert.Skip "设 XUNITHOST_BURNER_SELECT=1 才改真表（会新建工作表并 Save）"
@@ -644,3 +645,4 @@ type BurnerSelectTest(output: ITestOutputHelper) =
             Should.equal true result.Saved
 
             Report.conclusion output "通过：燃烧器选型表在末尾，燃料侧全部活链接补燃表；助燃风机按理论流量×裕量定选型风量，风压分项与取用值吻合，已 Save"
+    }

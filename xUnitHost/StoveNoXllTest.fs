@@ -29,6 +29,7 @@ namespace XUnitHost
 
 open System
 open System.IO
+open System.Threading.Tasks
 open Xunit
 open FSharp.xUnit
 open Microsoft.Office.Interop.Excel
@@ -322,7 +323,7 @@ module internal NoXll =
 type StoveNoXllTest(output: ITestOutputHelper) =
 
     [<Fact>]
-    member this.``计算书另存无XLL副本 把插件函数写成当前值``() =
+    member this.``计算书另存无XLL副本 把插件函数写成当前值``() : Task = task {
         match NoXll.pid () with
         | None -> Assert.Skip("不硬编码 PID：设 XUNITHOST_EXCEL_PID=<pid> 才动手")
         | Some pid ->
@@ -363,3 +364,4 @@ type StoveNoXllTest(output: ITestOutputHelper) =
             Should.equal 0 left
 
             Report.conclusion output "通过：全部 XLL 区域写成当前值，磁盘 XML 再无 _xll.，原件未保存未改动"
+    }

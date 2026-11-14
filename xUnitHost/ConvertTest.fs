@@ -4,6 +4,7 @@ namespace XUnitHost
 
 open System
 open System.IO
+open System.Threading.Tasks
 open Xunit
 open FSharp.xUnit
 open Microsoft.Office.Core
@@ -12,7 +13,7 @@ open Microsoft.Office.Interop.PowerPoint
 type ConvertTest(output: ITestOutputHelper) =
 
     [<Fact>]
-    member this.``转换：.doc 转 .docx、.xls 转 .xlsx，内容一字不差，原件不动``() =
+    member this.``转换：.doc 转 .docx、.xls 转 .xlsx，内容一字不差，原件不动``() : Task = task {
         // 转换要自己起 Word / Excel：本机已经有它们在跑就没法做（也绝不能碰你手上的文档）
         Report.requireClean "WINWORD"
         Report.requireClean "EXCEL"
@@ -97,9 +98,10 @@ type ConvertTest(output: ITestOutputHelper) =
                 Directory.Delete(dir, true)
              with _ ->
                  ())
+    }
 
     [<Fact>]
-    member this.``转换：四条路各管各的后缀和格式码，互不串味``() =
+    member this.``转换：四条路各管各的后缀和格式码，互不串味``() : Task = task {
         // 纯逻辑，不碰 Word / Excel：验证四条转换各自的规格，两个统一入口各自选路
         let dir = Path.Combine(Path.GetTempPath(), "convert-spec")
         let doc = Path.Combine(dir, "样例.doc")
@@ -135,6 +137,7 @@ type ConvertTest(output: ITestOutputHelper) =
         Should.equal ExcelHost.XlsUpgrade.Xlsx (ExcelHost.XlsUpgrade.route false)
 
         Report.conclusion output "通过：两个统一入口各在各的 host 库，后缀、格式码与选路规则互不串味"
+    }
 
 // ---------------- 真目录：平时不跑，靠环境变量叫起来 ----------------
 //   XUNITHOST_CONVERT_DIR     要处理哪个目录（不设就跳过，正常跑测试不受影响）
@@ -307,7 +310,7 @@ module internal RealFolder =
 type ConvertFolderTest(output: ITestOutputHelper) =
 
     [<Fact>]
-    member this.``真目录：先清点，看看要转哪些（一个文件都不动）``() =
+    member this.``真目录：先清点，看看要转哪些（一个文件都不动）``() : Task = task {
         match RealFolder.root () with
         | None -> Assert.Skip("不硬编码路径：设 XUNITHOST_CONVERT_DIR=<目录> 才清点")
         | Some root ->
@@ -337,9 +340,10 @@ type ConvertFolderTest(output: ITestOutputHelper) =
                 Report.line output (if hasTarget then "已有新文件" else "待转") (RealFolder.rel root i.Source)
 
             Report.conclusion output (sprintf "只清点，一个文件都没动：%d 份待办，%d 份已有新文件" items.Length existing.Length)
+    }
 
     [<Fact>]
-    member this.``真目录：把老格式转成新格式，核对通过才把原件送回收站``() =
+    member this.``真目录：把老格式转成新格式，核对通过才把原件送回收站``() : Task = task {
         match RealFolder.root () with
         | None -> Assert.Skip("不硬编码路径：设 XUNITHOST_CONVERT_DIR=<目录> 才真转")
         | Some root ->
@@ -441,6 +445,7 @@ type ConvertFolderTest(output: ITestOutputHelper) =
                 (sprintf
                     "完成：%d 份转了/已有一致，原件入回收站 %d 份；没通过 %d 份（原件保留）；备份在 %s"
                     good.Length totalRemoved bad.Length backup)
+    }
 
 // ---------------- 新增通道的验证：.ppt 批量分派 + 三道安全兜底 ----------------
 // 放在文件末尾：上面的 RealFolder 已经定义好，安全兜底那条才调得到。
@@ -448,7 +453,7 @@ type ConvertFolderTest(output: ITestOutputHelper) =
 type ConvertBatchTest(output: ITestOutputHelper) =
 
     [<Fact>]
-    member this.``转换：.ppt 也走批量分派，幻灯片文字一字不差，原件不动``() =
+    member this.``转换：.ppt 也走批量分派，幻灯片文字一字不差，原件不动``() : Task = task {
         Report.requireClean "POWERPNT"
 
         let beforeProc = Report.procIds "POWERPNT"
@@ -496,9 +501,10 @@ type ConvertBatchTest(output: ITestOutputHelper) =
             let leftovers = Set.difference (Report.procIds "POWERPNT") beforeProc
             if not leftovers.IsEmpty then OsHost.Process.kill leftovers
             (try Directory.Delete(dir, true) with _ -> ())
+    }
 
     [<Fact>]
-    member this.``转换：备份、重名让位、送回收站，在临时目录里全跑一遍``() =
+    member this.``转换：备份、重名让位、送回收站，在临时目录里全跑一遍``() : Task = task {
         let dir = Path.Combine(Path.GetTempPath(), "convert-safe-" + Guid.NewGuid().ToString("N").Substring(0, 8))
         let root = Path.Combine(dir, "root")
         let backup = Path.Combine(dir, "backup")
@@ -540,3 +546,4 @@ type ConvertBatchTest(output: ITestOutputHelper) =
             Report.conclusion output "通过：备份逐份比大小、重名改名让位、原件走回收站而不是永久删除"
         finally
             (try Directory.Delete(dir, true) with _ -> ())
+    }

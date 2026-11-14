@@ -14,6 +14,7 @@ open System
 open System.Diagnostics
 open System.IO
 open System.Threading
+open System.Threading.Tasks
 open Xunit
 open OsHost
 
@@ -123,7 +124,7 @@ module internal Say =
 type HostGreetingTest(output: ITestOutputHelper) =
 
     [<Fact>]
-    member this.``认人：没落盘的才写，磁盘上的一律停手``() =
+    member this.``认人：没落盘的才写，磁盘上的一律停手``() : Task = task {
         let dir =
             Path.Combine(Path.GetTempPath(), "xUnitHost-认人-" + Guid.NewGuid().ToString("N").Substring(0, 8))
 
@@ -162,9 +163,10 @@ type HostGreetingTest(output: ITestOutputHelper) =
                 Directory.Delete(dir, true)
              with _ ->
                  ())
+    }
 
     [<Fact>]
-    member this.``Word 和 Excel 打招呼：一句话传过去，Excel 接着回一句``() =
+    member this.``Word 和 Excel 打招呼：一句话传过去，Excel 接着回一句``() : Task = task {
         let beforeWord = Report.procIds "WINWORD"
         let beforeExcel = Report.procIds "EXCEL"
 
@@ -290,4 +292,5 @@ type HostGreetingTest(output: ITestOutputHelper) =
         )
 
         Report.conclusion output "通过：Word 说的，Excel 一字不差地收到了"
+    }
 

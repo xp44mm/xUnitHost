@@ -4,6 +4,7 @@ open System
 open System.Diagnostics
 open System.IO
 open System.Text
+open System.Threading.Tasks
 open Xunit
 open FSharp.xUnit
 open AcadMgdHost
@@ -13,7 +14,7 @@ open AcadMgdHost
 type AcadMgdStarTest(output: ITestOutputHelper) =
 
     [<Fact>]
-    member this.``五角星 十顶点几何自检，不碰真机``() =
+    member this.``五角星 十顶点几何自检，不碰真机``() : Task = task {
         Report.title output "五角星　十顶点几何（纯计算，不碰真机）"
         let points = StarGeometry.vertices 0.0 0.0 100.0
 
@@ -38,9 +39,10 @@ type AcadMgdStarTest(output: ITestOutputHelper) =
         Report.line output "闭合周长" (sprintf "%.6f" perimeter)
         Should.equal true (perimeter > 0.0)
         Report.conclusion output "通过：10 点交替内外半径、首点在正上方、闭合周长可算"
+    }
 
     [<Fact>]
-    member this.``五角星 画到桌面并读回核对``() =
+    member this.``五角星 画到桌面并读回核对``() : Task = task {
         Report.title output "五角星　XH_STAR → 桌面 DWG → 读回核对"
 
         let root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."))
@@ -161,3 +163,4 @@ type AcadMgdStarTest(output: ITestOutputHelper) =
         let leftovers = Report.procIds "accoreconsole"
         Report.line output "现场" (if leftovers.IsEmpty then "无 accoreconsole 残留" else string leftovers)
         Report.conclusion output "通过：桌面 DWG 已生成，读回 10 顶点与画的时候逐点一致"
+    }

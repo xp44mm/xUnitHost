@@ -21,6 +21,7 @@ namespace XUnitHost
 open System
 open System.Globalization
 open System.IO
+open System.Threading.Tasks
 open Xunit
 open FSharp.xUnit
 open Microsoft.Office.Interop.Excel
@@ -364,7 +365,7 @@ module internal CombustionCalc =
 type GasCombustionTest(output: ITestOutputHelper) =
 
     [<Fact>]
-    member this.``燃烧计算清点：只读现场与参考表计算链``() =
+    member this.``燃烧计算清点：只读现场与参考表计算链``() : Task = task {
         Report.title output "燃烧计算清点：挂回常驻 Excel，核对两本表与 XLL 函数"
         let info = CombustionBoard.info()
         let before = Report.procIds info.Image
@@ -411,9 +412,10 @@ type GasCombustionTest(output: ITestOutputHelper) =
         Assert.True(snap.Opened.Length >= 2, "参考表与目标书都应在同一只 Excel 里开着")
         Should.equal before after
         Report.conclusion output "通过：只读查明两本表现场、参考表计算链与 XLL 可用性，磁盘一个字节没动"
+    }
 
     [<Fact>]
-    member this.``补热燃烧规则：计量与绝热焓差算得对``() =
+    member this.``补热燃烧规则：计量与绝热焓差算得对``() : Task = task {
         Report.title output "补热燃烧规则：仙桃大气 + 焦炉煤气计量 + 绝热焓差放热量"
         let air = CombustionCalc.airComposition CombustionBoard.pressurePa CombustionBoard.airCelsius CombustionBoard.humidityPct
         let refAir = CombustionCalc.airComposition 100760.0 40.2 6.2
@@ -450,9 +452,10 @@ type GasCombustionTest(output: ITestOutputHelper) =
             Report.line output (sprintf "α 对照 %s" label) (sprintf "α=%.2f → 实际空气 %.3f Nm³/Nm³、绝热焓差 %.0f kJ/Nm³、煤气 %.0f Nm³/h" a ((x.Meter.RealAir |> List.sumBy snd) * CombustionCalc.nm3PerKmol / 100.0) x.QEff x.GasNm3)
 
         Report.conclusion output "通过：仙桃湿空气成分复现参考 XLL，燃烧计量自洽，绝热焓差放热量与吸热量闭合；纯逻辑不碰真机"
+    }
 
     [<Fact>]
-    member this.``补热燃烧回填：另存补热焦炉煤气燃烧计算书``() =
+    member this.``补热燃烧回填：另存补热焦炉煤气燃烧计算书``() : Task = task {
         match Environment.GetEnvironmentVariable "XUNITHOST_GAS_COMBUSTION" with
         | null
         | "" -> Assert.Skip "设 XUNITHOST_GAS_COMBUSTION=1 才真的生成新文件"
@@ -763,4 +766,5 @@ type GasCombustionTest(output: ITestOutputHelper) =
             Should.equal before after
 
             Report.conclusion output "完成：新文件已另存、原书未动；仙桃大气 + 燃烧计量 + 绝热焓差放热量全为活公式，读回闭合"
+    }
 

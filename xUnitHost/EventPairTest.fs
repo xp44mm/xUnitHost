@@ -65,7 +65,7 @@ type EventPairTest(output: ITestOutputHelper) =
     // ───────────────────────── 正路 ─────────────────────────
 
     [<Fact>]
-    member this.``事件对 Begin 之后 End 一到 Task 完成订阅随即摘掉``() =
+    member this.``事件对 Begin 之后 End 一到 Task 完成订阅随即摘掉``() : Task = task {
         Report.title output "事件对　Begin → End 一到就完成"
 
         let fake = Pair()
@@ -83,9 +83,10 @@ type EventPairTest(output: ITestOutputHelper) =
         Should.equal 0 fake.AliveBegin
         Report.line output "残留订阅" (sprintf "Begin %d / End %d" fake.AliveBegin fake.AliveEnd)
         Report.conclusion output "通过：完成前不收口，完成后两条订阅都摘干净"
+    }
 
     [<Fact>]
-    member this.``事件对 End 从别的线程送来 Task 照样完成``() =
+    member this.``事件对 End 从别的线程送来 Task 照样完成``() : Task = task {
         Report.title output "事件对　End 从线程池送来"
 
         let fake = Pair()
@@ -97,9 +98,10 @@ type EventPairTest(output: ITestOutputHelper) =
         Report.line output "结果" work.Result
         Should.equal "ZOOM" work.Result
         Report.conclusion output "通过：完成由事件线程决定，与调用线程无关"
+    }
 
     [<Fact>]
-    member this.``事件对 End 来两条只认第一条``() =
+    member this.``事件对 End 来两条只认第一条``() : Task = task {
         Report.title output "事件对　并发命令的 End 只认第一条"
 
         let fake = Pair()
@@ -112,9 +114,10 @@ type EventPairTest(output: ITestOutputHelper) =
         Report.line output "结果" actual
         Should.equal "第一条" actual
         Report.conclusion output "通过：谁先到谁算数，第二条不覆盖"
+    }
 
     [<Fact>]
-    member this.``事件对 串行两条命令互不串台``() =
+    member this.``事件对 串行两条命令互不串台``() : Task = task {
         Report.title output "事件对　串行两条"
 
         let fake = Pair()
@@ -133,9 +136,10 @@ type EventPairTest(output: ITestOutputHelper) =
         Report.line output "第二条" secondResult
         Should.equal "CIRCLE" secondResult
         Report.conclusion output "通过：上一条 Task 收口后才发下一条"
+    }
 
     [<Fact>]
-    member this.``事件对 task 版 Wait 直接拿结果``() =
+    member this.``事件对 task 版 Wait 直接拿结果``() : Task = task {
         Report.title output "事件对　runTask + Wait"
 
         let fake = Pair()
@@ -149,11 +153,12 @@ type EventPairTest(output: ITestOutputHelper) =
         Report.line output "结果" work.Result
         Should.equal "MOVE" work.Result
         Report.conclusion output "通过：task 在 2s 内完成，结果就是 Begin 的载荷"
+    }
 
     // ───────────────────────── 防串台：RequireBegin ─────────────────────────
 
     [<Fact>]
-    member this.``事件对 没见到 Begin 的 End 不算数``() =
+    member this.``事件对 没见到 Begin 的 End 不算数``() : Task = task {
         Report.title output "事件对　RequireBegin（默认 true）"
 
         let fake = Pair()
@@ -171,9 +176,10 @@ type EventPairTest(output: ITestOutputHelper) =
         Report.line output "补上 Begin 后" actual
         Should.equal "LINE" actual
         Report.conclusion output "通过：没有 Begin 的 End 被丢弃，继续等真的那条"
+    }
 
     [<Fact>]
-    member this.``事件对 RequireBegin 关掉时 End 单独完成``() =
+    member this.``事件对 RequireBegin 关掉时 End 单独完成``() : Task = task {
         Report.title output "事件对　RequireBegin=false"
 
         let fake = Pair()
@@ -188,11 +194,12 @@ type EventPairTest(output: ITestOutputHelper) =
         Report.line output "结果" actual
         Should.equal "ARC" actual
         Report.conclusion output "通过：这条开关真的能放开 Begin 的前置条件"
+    }
 
     // ───────────────────────── 失败三条路 ─────────────────────────
 
     [<Fact>]
-    member this.``事件对 超时抛 TimeoutException 且已退订``() =
+    member this.``事件对 超时抛 TimeoutException 且已退订``() : Task = task {
         Report.title output "事件对　超时"
 
         let fake = Pair()
@@ -211,9 +218,10 @@ type EventPairTest(output: ITestOutputHelper) =
         Should.equal 0 fake.AliveBegin
         Report.line output "残留订阅" (sprintf "Begin %d / End %d" fake.AliveBegin fake.AliveEnd)
         Report.conclusion output "通过：超时是 faulted，不是永远挂着，且退订了"
+    }
 
     [<Fact>]
-    member this.``事件对 取消是 Canceled 不是 Faulted 且已退订``() =
+    member this.``事件对 取消是 Canceled 不是 Faulted 且已退订``() : Task = task {
         Report.title output "事件对　调用方取消"
 
         let fake = Pair()
@@ -228,7 +236,7 @@ type EventPairTest(output: ITestOutputHelper) =
         cts.Cancel()
 
         try
-            work.GetAwaiter().GetResult() |> ignore
+            let! _ = work
             failwith "取消之后居然没抛异常"
         with :? OperationCanceledException ->
             ()
@@ -237,9 +245,10 @@ type EventPairTest(output: ITestOutputHelper) =
         Should.equal true work.IsCanceled
         Should.equal 0 fake.AliveEnd
         Report.conclusion output "通过：取消走 TAP 约定，Task 是 Canceled"
+    }
 
     [<Fact>]
-    member this.``事件对 start 抛异常是 faulted 且已退订``() =
+    member this.``事件对 start 抛异常是 faulted 且已退订``() : Task = task {
         Report.title output "事件对　启动动作自己炸了"
 
         let fake = Pair()
@@ -251,11 +260,12 @@ type EventPairTest(output: ITestOutputHelper) =
         Should.equal 0 fake.AliveEnd
         Should.equal 0 fake.AliveBegin
         Report.conclusion output "通过：动作异常原样交回，订阅不留在实例上"
+    }
 
     // ─────────────────── 为什么要一直握着订阅对象（弱引用） ───────────────────
 
     [<Fact>]
-    member this.``事件对 订阅对象握着委托 GC 之后订阅照样有效``() =
+    member this.``事件对 订阅对象握着委托 GC 之后订阅照样有效``() : Task = task {
         Report.title output "事件对　订阅对象 = 委托的强引用"
 
         let fake = Pair()
@@ -272,9 +282,10 @@ type EventPairTest(output: ITestOutputHelper) =
 
         Should.equal 0 fake.AliveEnd
         Report.conclusion output "通过：握着订阅对象，委托就不会被 GC 收走"
+    }
 
     [<Fact>]
-    member this.``事件对 订阅对象丢了就失效``() =
+    member this.``事件对 订阅对象丢了就失效``() : Task = task {
         Report.title output "事件对　没人握着委托 = 订阅悄悄失效"
 
         let fake = Pair()
@@ -289,3 +300,4 @@ type EventPairTest(output: ITestOutputHelper) =
 
         Should.equal 0 fake.AliveEnd
         Report.conclusion output "通过：这就是 COM 连接点只记弱引用的坑"
+    }

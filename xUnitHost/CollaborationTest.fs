@@ -20,6 +20,7 @@ namespace XUnitHost
 open System
 open System.Diagnostics
 open System.IO
+open System.Threading.Tasks
 open Xunit
 open FSharp.xUnit
 
@@ -27,7 +28,7 @@ open FSharp.xUnit
 type CollaborationTest(output: ITestOutputHelper) =
 
     [<Fact>]
-    member this.``方式一 一条命令：开-做-关，host 不留``() =
+    member this.``方式一 一条命令：开-做-关，host 不留``() : Task = task {
         let before = Report.procIds "WINWORD"
         Report.requireClean "WINWORD"
 
@@ -55,9 +56,10 @@ type CollaborationTest(output: ITestOutputHelper) =
         Report.line output "收尾" (sprintf "Word 进程 %d 个（跑前 %d / 跑后 %d）" after.Count before.Count after.Count)
         Assert.True(Set.isEmpty(Set.difference after before), "Word 留了残进程")
         Report.conclusion output "通过：一条命令自己起、自己收，host 不留"
+    }
 
     [<Fact>]
-    member this.``方式二 合作完成：host 不关、凭地址回来接着做、最后按原状态收尾``() =
+    member this.``方式二 合作完成：host 不关、凭地址回来接着做、最后按原状态收尾``() : Task = task {
         let beforeWord = Report.procIds "WINWORD"
         let beforeExcel = Report.procIds "EXCEL"
         Report.requireClean "WINWORD"
@@ -141,9 +143,10 @@ type CollaborationTest(output: ITestOutputHelper) =
         Assert.True(Set.isEmpty(Set.difference (Report.procIds "EXCEL") beforeExcel), "Excel 留了残进程")
 
         Report.conclusion output "通过：三个 action 串下来，Word / Excel 各一只，收尾干净"
+    }
 
     [<Fact>]
-    member this.``方式二 跨进程：另一个进程只拿地址回来，说的还是同一份文档``() =
+    member this.``方式二 跨进程：另一个进程只拿地址回来，说的还是同一份文档``() : Task = task {
         let before = Report.procIds "WINWORD"
         Report.requireClean "WINWORD"
 
@@ -190,10 +193,10 @@ type CollaborationTest(output: ITestOutputHelper) =
         let childErr = child.StandardError.ReadToEnd()
 
         if not (child.WaitForExit 120000) then
-            (try
+            try
                 child.Kill()
-             with _ ->
-                 ())
+            with _ ->
+                ()
 
             failwith "子进程两分钟没结束"
 
@@ -247,9 +250,10 @@ type CollaborationTest(output: ITestOutputHelper) =
         Assert.DoesNotContain(wordPid, Report.procIds "WINWORD")
         Assert.True(Set.isEmpty(Set.difference (Report.procIds "WINWORD") before), "Word 留了残进程")
         Report.conclusion output "通过：两个真·独立进程，说的还是同一份文档"
+    }
 
     [<Fact>]
-    member this.``指纹：地址带着最后一次实质性保存的时间，保存过之后老地址就作废``() =
+    member this.``指纹：地址带着最后一次实质性保存的时间，保存过之后老地址就作废``() : Task = task {
         let before = Report.procIds "WINWORD"
 
         // 这个测试从头盯到尾：开新的 Word、新文档、存一次盘。起点必须干净
@@ -359,9 +363,10 @@ type CollaborationTest(output: ITestOutputHelper) =
             Assert.True(Set.isEmpty(Set.difference (Report.procIds "WINWORD") before), "Word 留了残进程")
 
         Report.conclusion output "通过：保存过之后地址自动变，老地址一律作废"
+    }
 
     [<Fact>]
-    member this.``按地址回来只打招呼：没有实例就报错，绝不新建一个``() =
+    member this.``按地址回来只打招呼：没有实例就报错，绝不新建一个``() : Task = task {
         let before = Report.procIds "EXCEL"
         Report.requireClean "EXCEL"
 
@@ -380,3 +385,4 @@ type CollaborationTest(output: ITestOutputHelper) =
         Report.line output "核对" (sprintf "EXCEL 进程 %d 个（跑前 %d / 跑后 %d），没有凭空造一个出来" after.Count before.Count after.Count)
         Assert.True(Set.isEmpty(Set.difference after before), "按地址回来竟然起了一个 Excel")
         Report.conclusion output "通过：接不上就如实报错，绝不新建"
+    }

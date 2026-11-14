@@ -9,6 +9,7 @@ namespace XUnitHost
 open System
 open System.Globalization
 open System.IO
+open System.Threading.Tasks
 open Xunit
 open FSharp.xUnit
 open Microsoft.Office.Interop.Excel
@@ -198,7 +199,7 @@ module internal DnReal =
 type DnSpecTest(output: ITestOutputHelper) =
 
     [<Fact>]
-    member this.``管径：按15m/s上限反推常用DN，三条线流速都小于15``() =
+    member this.``管径：按15m/s上限反推常用DN，三条线流速都小于15``() : Task = task {
         let qs = [ 6439.56043956044; 8586.080586080587; 22538.46153846154 ]
         Report.title output "管径：15 m/s 上限反推常用 DN，三条线流速都小于 15"
 
@@ -224,12 +225,13 @@ type DnSpecTest(output: ITestOutputHelper) =
         Should.equal [ 400; 500; 800 ] (picked |> List.map fst)
         Assert.True(picked |> List.forall(fun (_, v) -> v < Dn.Limit))
         Report.conclusion output "通过：按上限反推、向上取常用 DN，三条线的流速都严格小于 15 m/s"
+    }
 
 /// 真表两条：先清点（只读），再回填（写盘）
 type DnFolderTest(output: ITestOutputHelper) =
 
     [<Fact>]
-    member this.``真表：清点三本计算表的工况烟气量与应填DN（一个文件都不动）``() =
+    member this.``真表：清点三本计算表的工况烟气量与应填DN（一个文件都不动）``() : Task = task {
         match DnReal.dir () with
         | None -> Assert.Skip("不硬编码路径：设 XUNITHOST_DN_DIR=<目录> 才清点")
         | Some dir ->
@@ -261,9 +263,10 @@ type DnFolderTest(output: ITestOutputHelper) =
 
             Should.equal [ "DN400"; "DN500"; "DN800" ] (qs |> List.map(Dn.pick >> Dn.spec))
             Report.conclusion output "只清点：三本计算表只读打开，设备清单一个字没动"
+    }
 
     [<Fact>]
-    member this.``真表：回填报价表三张表的入口电动挡板门DN``() =
+    member this.``真表：回填报价表三张表的入口电动挡板门DN``() : Task = task {
         match DnReal.dir () with
         | None -> Assert.Skip("不硬编码路径：设 XUNITHOST_DN_DIR=<目录> 才回填")
         | Some dir ->
@@ -306,3 +309,4 @@ type DnFolderTest(output: ITestOutputHelper) =
             Assert.Contains("入口电动挡板门", result.Neighbor)
             Assert.Contains("玻璃钢纤维除雾塔", result.Neighbor)
             Report.conclusion output "通过：三格 DN 写进去又读回来一致，2# 插行后原除雾器规格还在，原稿已备份"
+    }

@@ -12,6 +12,7 @@ namespace XUnitHost
 
 open System
 open System.IO
+open System.Threading.Tasks
 open Xunit
 open FSharp.xUnit
 open OsHost
@@ -114,7 +115,7 @@ type StoveDocTest(output: ITestOutputHelper) =
             failwithf "「%s」那一格的原文既不是旧值也不是新值，未改动：%s" keyword before
 
     [<Fact>]
-    member this.``计算书摘要 只读清点表2的管径三行``() =
+    member this.``计算书摘要 只读清点表2的管径三行``() : Task<unit> = task {
         Report.title output "计算书摘要　只读清点：管径那三格的原文"
 
         let pid = wordPid ()
@@ -149,9 +150,10 @@ type StoveDocTest(output: ITestOutputHelper) =
         Should.equal true (hits |> List.exists (fun (_, _, cells) -> cells |> List.exists (fun c -> c.Contains "支管")))
 
         Report.conclusion output "通过：管径那三格的原文已取到，可据此定替换锚点"
+    }
 
     [<Fact>]
-    member this.``计算书摘要 改管径两行并保存``() =
+    member this.``计算书摘要 改管径两行并保存``() : Task<unit> = task {
         Report.title output "计算书摘要　改管径：煤气支管 φ250、燃烧器外管 φ600"
 
         let pid = wordPid ()
@@ -251,9 +253,10 @@ type StoveDocTest(output: ITestOutputHelper) =
         Should.equal false (has "518")
 
         Report.conclusion output "通过：表 2 两格已按计算书新口径改写并保存，读回与磁盘字节都对得上"
+    }
 
     [<Fact>]
-    member this.``计算书摘要 插入助燃风总管一行``() =
+    member this.``计算书摘要 插入助燃风总管一行``() : Task<unit> = task {
         Report.title output "计算书摘要　插入「助燃风总管」一行（φ550 / 13.92 m/s）"
 
         let pid = wordPid ()
@@ -359,3 +362,4 @@ type StoveDocTest(output: ITestOutputHelper) =
         Should.equal true (diskPlain.Contains "内径 550 mm")
 
         Report.conclusion output "通过：表 2 多了一行「助燃风总管」，序号重排连续，原有各格未受影响"
+    }

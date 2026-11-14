@@ -8,6 +8,7 @@ namespace XUnitHost
 open System
 open System.Globalization
 open System.IO
+open System.Threading.Tasks
 open Xunit
 open FSharp.xUnit
 open Microsoft.Office.Interop.Excel
@@ -198,7 +199,7 @@ module internal Price =
 type PriceFolderTest(output: ITestOutputHelper) =
 
     [<Fact>]
-    member this.``真表：清点三张报价表的挡板门行（一个文件都不动）``() =
+    member this.``真表：清点三张报价表的挡板门行（一个文件都不动）``() : Task = task {
         match Price.dir () with
         | None -> Assert.Skip("不硬编码路径：设 XUNITHOST_DN_DIR=<目录> 才清点")
         | Some dir ->
@@ -226,9 +227,10 @@ type PriceFolderTest(output: ITestOutputHelper) =
             Should.equal [ "DN400"; "DN500"; "DN800" ] (snap |> List.map(fun s -> s.Spec))
             Should.equal [ ""; ""; "" ] (snap |> List.map(fun s -> s.Unit))
             Report.conclusion output "只清点：三张表挡板门行都在、规格与 DN 一致、单价格还空着，一个字没动"
+    }
 
     [<Fact>]
-    member this.``真表：回填三张报价表的入口电动挡板门网查单价``() =
+    member this.``真表：回填三张报价表的入口电动挡板门网查单价``() : Task = task {
         match Price.dir () with
         | None -> Assert.Skip("不硬编码路径：设 XUNITHOST_DN_DIR=<目录> 才回填")
         | Some dir ->
@@ -285,3 +287,4 @@ type PriceFolderTest(output: ITestOutputHelper) =
 
             Report.line output "保存" result.SavedAt
             Report.conclusion output "通过：三个单价写进去又读回来一致，成本/报价总价与成本小计都联动上了，填价前已备份"
+    }

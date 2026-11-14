@@ -13,6 +13,7 @@ namespace XUnitHost
 
 open System
 open System.Globalization
+open System.Threading.Tasks
 open Xunit
 open FSharp.xUnit
 open Microsoft.Office.Interop.Excel
@@ -202,7 +203,7 @@ module internal Formula2Probe =
 type ExcelFormula2Test(output: ITestOutputHelper) =
 
     [<Fact>]
-    member this.``公式写法对比：Formula 自动加隐式交集而 Formula2 不加``() =
+    member this.``公式写法对比：Formula 自动加隐式交集而 Formula2 不加``() : Task = task {
         Report.title output "公式写法对比：Range.Formula 自动补 @，Range.Formula2 原样存"
         let info = FlueBoard.info()
         let before = Report.procIds info.Image
@@ -269,3 +270,4 @@ type ExcelFormula2Test(output: ITestOutputHelper) =
         Should.equal before after
 
         Report.conclusion output "实测：Formula 写会补 @（只在 Formula2/公式栏可见，Formula 读回隐藏），Formula2 原样存；临时簿已关，现场没变"
+    }

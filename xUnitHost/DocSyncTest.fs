@@ -8,6 +8,7 @@ namespace XUnitHost
 
 open System
 open System.IO
+open System.Threading.Tasks
 open Xunit
 open FSharp.xUnit
 open Microsoft.Office.Interop.Word
@@ -215,7 +216,7 @@ module internal DocSync =
 type DocSyncTest(output: ITestOutputHelper) =
 
     [<Fact>]
-    member this.``真表：清点技术方案三张设备清单表（一个文件都不动）``() =
+    member this.``真表：清点技术方案三张设备清单表（一个文件都不动）``() : Task<unit> = task {
         match DocSync.dir () with
         | None -> Assert.Skip("不硬编码路径：设 XUNITHOST_DN_DIR=<目录> 才清点")
         | Some dir ->
@@ -242,9 +243,10 @@ type DocSyncTest(output: ITestOutputHelper) =
 
             Should.equal [ 1; 2; 3 ] (snap |> List.map(fun s -> s.N))
             Report.conclusion output "只清点：三张设备清单表都认出来了，挡板门行状态如实列出，一个字没动"
+    }
 
     [<Fact>]
-    member this.``真表：补入口电动挡板门行到技术方案三张设备清单表``() =
+    member this.``真表：补入口电动挡板门行到技术方案三张设备清单表``() : Task<unit> = task {
         match DocSync.dir () with
         | None -> Assert.Skip("不硬编码路径：设 XUNITHOST_DN_DIR=<目录> 才补行")
         | Some dir ->
@@ -283,3 +285,4 @@ type DocSyncTest(output: ITestOutputHelper) =
 
             Report.line output "保存" (if result.Changed then result.SavedAt else "三张表已补过，未重复插行：" + result.SavedAt)
             Report.conclusion output "通过：三张表各补一行、读回八列一致，原有行顺延且规格未变，原稿已备份"
+    }

@@ -5,6 +5,7 @@ namespace XUnitHost
 
 open System
 open System.IO
+open System.Threading.Tasks
 open Xunit
 open FSharp.xUnit
 open Microsoft.Office.Core
@@ -13,7 +14,7 @@ open Microsoft.Office.Interop.PowerPoint
 type ConvertSafetyTest(output: ITestOutputHelper) =
 
     [<Fact>]
-    member this.``安全开关：Word 不弹修复框、不启用宏，用完恢复原值``() =
+    member this.``安全开关：Word 不弹修复框、不启用宏，用完恢复原值``() : Task = task {
         Report.requireClean "WINWORD"
 
         let probe =
@@ -42,9 +43,10 @@ type ConvertSafetyTest(output: ITestOutputHelper) =
         Should.equal 3 security
         Should.equal 1 restored
         Report.conclusion output "通过：宏被禁用、确认框全关，restore 能把安全级别恢复成原值"
+    }
 
     [<Fact>]
-    member this.``安全开关：Excel 不弹修复框、不启用宏，用完恢复原值``() =
+    member this.``安全开关：Excel 不弹修复框、不启用宏，用完恢复原值``() : Task = task {
         Report.requireClean "EXCEL"
 
         let probe =
@@ -69,9 +71,10 @@ type ConvertSafetyTest(output: ITestOutputHelper) =
         Should.equal 3 security
         Should.equal 1 restored
         Report.conclusion output "通过：宏被禁用、不进修复模式，restore 能把安全级别恢复成原值"
+    }
 
     [<Fact>]
-    member this.``安全开关：PowerPoint 不弹窗口、不启用宏，用完恢复原值``() =
+    member this.``安全开关：PowerPoint 不弹窗口、不启用宏，用完恢复原值``() : Task = task {
         Report.requireClean "POWERPNT"
 
         let probe =
@@ -96,9 +99,10 @@ type ConvertSafetyTest(output: ITestOutputHelper) =
         Should.equal 3 security
         Should.equal 1 restored
         Report.conclusion output "通过：宏被禁用、不弹窗口，restore 能把安全级别恢复成原值"
+    }
 
     [<Fact>]
-    member this.``安全开关：KIND 只放行那一类，分三轮互不串味``() =
+    member this.``安全开关：KIND 只放行那一类，分三轮互不串味``() : Task = task {
         let dir = Path.Combine(Path.GetTempPath(), "convert-kind")
 
         let sample: Item list =
@@ -124,9 +128,10 @@ type ConvertSafetyTest(output: ITestOutputHelper) =
         Should.equal Paths.Kind.Ppt (Paths.parseKind ".ppt")
         Should.equal Paths.Kind.All (Paths.parseKind null)
         Report.conclusion output "通过：doc / xls / ppt 各放行一类，不设 KIND 才全跑"
+    }
 
     [<Fact>]
-    member this.``安全开关：翻倍法的 LIMIT 稳定取前 N 份，且跳过已知失败``() =
+    member this.``安全开关：翻倍法的 LIMIT 稳定取前 N 份，且跳过已知失败``() : Task = task {
         let dir =
             Path.Combine(Path.GetTempPath(), "convert-limit-" + Guid.NewGuid().ToString("N").Substring(0, 8))
 
@@ -186,3 +191,4 @@ type ConvertSafetyTest(output: ITestOutputHelper) =
                 Directory.Delete(dir, true)
              with _ ->
                  ())
+    }

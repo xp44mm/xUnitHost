@@ -28,6 +28,7 @@ namespace XUnitHost
 open System
 open System.Globalization
 open System.IO
+open System.Threading.Tasks
 open Xunit
 open FSharp.xUnit
 open Microsoft.Office.Interop.Excel
@@ -99,7 +100,7 @@ module internal TrimScan =
 type GasAdiabaticTrimTest(output: ITestOutputHelper) =
 
     [<Fact>]
-    member this.``补热燃烧去二分 放热量直接取 LHV 减产物显热``() =
+    member this.``补热燃烧去二分 放热量直接取 LHV 减产物显热``() : Task = task {
         match Environment.GetEnvironmentVariable "XUNITHOST_GAS_TRIM" with
         | null
         | "" -> Assert.Skip "设 XUNITHOST_GAS_TRIM=1 才改真表（会写盘并对用户那本工作簿 Save）"
@@ -361,3 +362,4 @@ type GasAdiabaticTrimTest(output: ITestOutputHelper) =
             Should.equal true result.Saved
 
             Report.conclusion output "通过：T_ad 与二分表已删，放热量改写成 LHV − 产物显热，数值一位未变，已 Save"
+    }

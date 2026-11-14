@@ -5,6 +5,7 @@ namespace XUnitHost
 open System
 open System.IO
 open System.Text
+open System.Threading.Tasks
 open Xunit
 open FSharp.xUnit
 open OsHost
@@ -12,7 +13,7 @@ open OsHost
 type TextFileTest(output: ITestOutputHelper) =
 
     [<Fact>]
-    member this.``文本读取 先认BOM再判UTF-8/GBK/ASCII``() =
+    member this.``文本读取 先认BOM再判UTF-8/GBK/ASCII``() : Task = task {
         Report.title output "文本读取：BOM 优先，UTF-8 / GBK / ASCII 判歧义"
 
         let dir =
@@ -53,7 +54,7 @@ type TextFileTest(output: ITestOutputHelper) =
                 let path = Path.Combine(dir, label.Replace(" ", "_") + ".txt")
                 File.WriteAllBytes(path, bytes)
 
-                let enc, got = (TextFile.decodeAllLinesAsync path).GetAwaiter().GetResult()
+                let! enc, got = TextFile.decodeAllLinesAsync path
                 Report.line2 output "读回" label (sprintf "%s / %d 行 / %s" enc got.Length (String.Join("|", got)))
                 Should.equal expectedEnc enc
                 Should.equal (String.Join("|", expectedRows)) (String.Join("|", got))
@@ -62,3 +63,4 @@ type TextFileTest(output: ITestOutputHelper) =
         finally
             if Directory.Exists dir then
                 Directory.Delete(dir, true)
+    }

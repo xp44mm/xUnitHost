@@ -11,6 +11,7 @@ namespace XUnitHost
 
 open System
 open System.IO
+open System.Threading.Tasks
 open Xunit
 open FSharp.xUnit
 open OsHost
@@ -82,7 +83,7 @@ type XlsPageCopyTest(output: ITestOutputHelper) =
                 ExcelHost.BookIO.closeBook opened
 
     [<Fact>]
-    member this.``逐页复制：先清点这份 xls 里有哪些不支持的格式``() =
+    member this.``逐页复制：先清点这份 xls 里有哪些不支持的格式``() : Task = task {
         let pidValue = pid ()
         let src = source ()
 
@@ -164,9 +165,10 @@ type XlsPageCopyTest(output: ITestOutputHelper) =
 
         Should.equal true (facts.Length > 0)
         Report.conclusion output "完成：只清点，没有落任何文件"
+    }
 
     [<Fact>]
-    member this.``逐页复制：做成新 xlsx，只留公式和普通格式``() =
+    member this.``逐页复制：做成新 xlsx，只留公式和普通格式``() : Task = task {
         let pidValue = pid ()
         let src = source ()
 
@@ -216,9 +218,10 @@ type XlsPageCopyTest(output: ITestOutputHelper) =
         else
             Report.conclusion output ("失败：" + detail)
             Should.equal "转了" status
+    }
 
     [<Fact>]
-    member this.``整本保存：删掉 OLE 后整个工作簿直接另存为 xlsx``() =
+    member this.``整本保存：删掉 OLE 后整个工作簿直接另存为 xlsx``() : Task = task {
         let pidValue = pid ()
         let src = source ()
 
@@ -278,3 +281,4 @@ type XlsPageCopyTest(output: ITestOutputHelper) =
         else
             Report.conclusion output ("失败，这一份得回去用逐页复制：" + detail)
             Should.equal "转了" status
+    }

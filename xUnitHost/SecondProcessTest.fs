@@ -13,13 +13,14 @@ namespace XUnitHost
 open System
 open System.IO
 open System.Text
+open System.Threading.Tasks
 open Xunit
 open FSharp.xUnit
 
 type SecondProcessTest(output: ITestOutputHelper) =
 
     [<Fact>]
-    member this.``第二个进程：只凭地址接回那只 host，说一句，把读到的话写回去``() =
+    member this.``第二个进程：只凭地址接回那只 host，说一句，把读到的话写回去``() : Task = task {
         let address = Environment.GetEnvironmentVariable "XUNITHOST_SAY_TO"
         let answerFile = Environment.GetEnvironmentVariable "XUNITHOST_SAY_AT"
 
@@ -64,3 +65,4 @@ type SecondProcessTest(output: ITestOutputHelper) =
 
                     answer value
                     output.WriteLine("读到：{0}", value)
+    }

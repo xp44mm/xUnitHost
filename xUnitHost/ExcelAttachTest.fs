@@ -32,7 +32,7 @@ module internal ExcelCheck =
 type ExcelAttachTest(output: ITestOutputHelper) =
 
     [<Fact>]
-    member this.``Excel 挂回 PID 不合法时同步交回已完成 faulted Task``() =
+    member this.``Excel 挂回 PID 不合法时同步交回已完成 faulted Task``() : Task = task {
         Report.title output "Excel 挂回　PID 闸门（不碰 COM）"
         Report.line output "进程名" ExcelHost.Host.SelfImage
 
@@ -55,9 +55,10 @@ type ExcelAttachTest(output: ITestOutputHelper) =
             Should.equal true work.IsFaulted
 
         Report.conclusion output "通过：PID ≤ 0 就地拒绝，不排 STA 队列，绝不新建"
+    }
 
     [<Fact>]
-    member this.``Excel 挂回 本进程 PID 拒绝挂回不新建``() =
+    member this.``Excel 挂回 本进程 PID 拒绝挂回不新建``() : Task = task {
         Report.title output "Excel 挂回　非 EXCEL 进程号"
 
         let me = Process.GetCurrentProcess().Id
@@ -73,9 +74,10 @@ type ExcelAttachTest(output: ITestOutputHelper) =
         Should.equal true (ex.Message.Contains "不是正在运行的 EXCEL 进程")
         Should.equal true work.IsFaulted
         Report.conclusion output "通过：进程表里不是 EXCEL 就拒绝，绝不替人起一只"
+    }
 
     [<Fact>]
-    member this.``Excel 挂回 过时的黑板信息按 PID 拒接不新建``() =
+    member this.``Excel 挂回 过时的黑板信息按 PID 拒接不新建``() : Task = task {
         Report.title output "Excel 挂回　过时的黑板信息：能用的只有 Pid，进程已退就拒接"
 
         // 插件抄下来的原文，PID 早就退了；挂回只认这一条 PID，其余字段一概不猜
@@ -99,9 +101,10 @@ type ExcelAttachTest(output: ITestOutputHelper) =
         Report.line output "现场" (sprintf "EXCEL 进程 %A" (Set.toList before))
         Should.equal before (Report.procIds ExcelHost.Host.SelfImage)
         Report.conclusion output "通过：过时黑板信息按 PID 拒接，四家进程一个没起、一个没关"
+    }
 
     [<Fact>]
-    member this.``Excel 挂回真机 按 PID 取到同一只实例``() =
+    member this.``Excel 挂回真机 按 PID 取到同一只实例``() : Task = task {
         Report.title output "Excel 挂回真机　按 PID 取回同一只"
 
         let pidText = Environment.GetEnvironmentVariable "XUNITHOST_EXCEL_PID"
@@ -113,7 +116,7 @@ type ExcelAttachTest(output: ITestOutputHelper) =
         Report.line output "目标 PID" (string pid)
 
         let work = ExcelHost.ExcelTask.GetApplicationAsync pid
-        let app = work.GetAwaiter().GetResult()
+        let! app = work
 
         // 挂回来的必须就是那一只：Hwnd → PID 反查一次
         let back = STA.run(fun () -> ExcelHost.Host.pidOf app)
@@ -134,3 +137,4 @@ type ExcelAttachTest(output: ITestOutputHelper) =
 
         Report.line output "现场" info
         Report.conclusion output "通过：按进程号挂回，反查 PID 一致，未新建、未 Quit"
+    }

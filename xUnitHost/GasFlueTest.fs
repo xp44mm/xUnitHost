@@ -11,6 +11,7 @@ namespace XUnitHost
 open System
 open System.Globalization
 open System.IO
+open System.Threading.Tasks
 open Xunit
 open FSharp.xUnit
 open Microsoft.Office.Interop.Excel
@@ -290,7 +291,7 @@ module internal FlueBoard =
 type GasFlueTest(output: ITestOutputHelper) =
 
     [<Fact>]
-    member this.``烟气成分规则：燃烧计量与反推算得对``() =
+    member this.``烟气成分规则：燃烧计量与反推算得对``() : Task = task {
         let g = FlueCalc.designGas
         let l0 = FlueCalc.l0 g
         Report.title output "烟气成分规则：焦炉煤气完全燃烧计量（每 1 Nm³ 干煤气）"
@@ -314,9 +315,10 @@ type GasFlueTest(output: ITestOutputHelper) =
         Assert.True(l0 > 3.5 && l0 < 5.0, "焦炉煤气理论空气量应在 3.5~5 Nm³/Nm³")
         Assert.True(abs (FlueCalc.products g (FlueCalc.alphaForO2 g 9.0 true)).O2 / (FlueCalc.products g (FlueCalc.alphaForO2 g 9.0 true)).Dry * 100.0 - 9.0 < 0.001)
         Report.conclusion output "通过：L0≈4.18 符合焦炉煤气经验值，湿基组分合计 100%，α 反推回代得回目标 O2；纯逻辑，不碰真机"
+    }
 
     [<Fact>]
-    member this.``烟气成分清点：只读现场与过量空气系数出处``() =
+    member this.``烟气成分清点：只读现场与过量空气系数出处``() : Task = task {
         let info = FlueBoard.info ()
         let doc = FlueBoard.doc ()
         let before = Report.procIds info.Image
@@ -361,9 +363,10 @@ type GasFlueTest(output: ITestOutputHelper) =
         Report.line output "收尾" (sprintf "%s 进程 %A" info.Image (Set.toList after))
         Should.equal before after
         Report.conclusion output "通过：只读查明 α 出处与 A13 现场，磁盘一个字节没动"
+    }
 
     [<Fact>]
-    member this.``烟气成分回填：A13 起写被加热烟气组分``() =
+    member this.``烟气成分回填：A13 起写被加热烟气组分``() : Task = task {
         match Environment.GetEnvironmentVariable "XUNITHOST_GAS_FLUE" with
         | null
         | "" -> Assert.Skip "设 XUNITHOST_GAS_FLUE=1 才真的写盘；α 可用 XUNITHOST_GAS_ALPHA 指定"
@@ -417,3 +420,4 @@ type GasFlueTest(output: ITestOutputHelper) =
             Should.equal before after
             Should.equal true (Set.contains info.Pid after)
             Report.conclusion output "完成：A13 起九个组分湿基/干基 vol.% 与计算依据已存盘并读回一致；原件备份在项目目录外"
+    }

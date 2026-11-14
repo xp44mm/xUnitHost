@@ -13,6 +13,7 @@ namespace XUnitHost
 
 open System
 open System.IO
+open System.Threading.Tasks
 open Xunit
 open FSharp.xUnit
 open Microsoft.Office.Core
@@ -315,7 +316,7 @@ module private Attached =
 type AttachedConvertTest(output: ITestOutputHelper) =
 
     [<Fact>]
-    member this.``借用进程：只认进程号，进程名与 ROT 只作报告``() =
+    member this.``借用进程：只认进程号，进程名与 ROT 只作报告``() : Task = task {
         Report.title output "借用进程：挂回只认 PID，其余字段只贴报告"
 
         let info = Attached.info () |> Report.ok
@@ -344,9 +345,10 @@ type AttachedConvertTest(output: ITestOutputHelper) =
         Should.equal true badWork.IsFaulted
 
         Report.conclusion output "通过：只认进程号；死 PID / 非正 PID 就地拒接，绝不新建"
+    }
 
     [<Fact>]
-    member this.``常驻 Excel：按 Pid 挂回，只读核对，一个文件都不动``() =
+    member this.``常驻 Excel：按 Pid 挂回，只读核对，一个文件都不动``() : Task = task {
         let info, doc = Attached.board () |> Report.ok
         let borrowed = Attached.borrow info
         let before = Report.procIds info.Image
@@ -391,9 +393,10 @@ type AttachedConvertTest(output: ITestOutputHelper) =
         Should.equal true (Set.contains info.Pid before)
 
         Report.conclusion output "通过：只挂回现成实例，没新建、没退出、没改应用状态，磁盘一个文件没动"
+    }
 
     [<Fact>]
-    member this.``常驻 Excel：挂回式升级一张 .xls，核对通过才把原件送回收站``() =
+    member this.``常驻 Excel：挂回式升级一张 .xls，核对通过才把原件送回收站``() : Task = task {
         match RealFolder.root () with
         | None -> Assert.Skip "设 XUNITHOST_CONVERT_DIR=<目录> 才真转"
         | Some root ->
@@ -528,12 +531,13 @@ type AttachedConvertTest(output: ITestOutputHelper) =
                     good.Length
                     removed
                     info.Pid)
+    }
 
     /// 验一张那轮 Excel 把原件从 683520 B 改写成了 684032 B，且没生成 .xlsx。
     /// 下一轮重跑前先把原件恢复成目录外备份里的原始字节：备份与留档 md5 必须一致才动手，
     /// 已有新格式文件 / 原件已入回收站就停下，绝不覆盖已完成的转换成果。
     [<Fact>]
-    member this.``还原验一张那份 xls：从目录外备份恢复原始字节``() =
+    member this.``还原验一张那份 xls：从目录外备份恢复原始字节``() : Task = task {
         match RealFolder.root () with
         | None -> Assert.Skip "设 XUNITHOST_CONVERT_DIR=<目录> 才还原"
         | Some root ->
@@ -607,13 +611,14 @@ type AttachedConvertTest(output: ITestOutputHelper) =
 
             Report.line output "备份留档" (sprintf "备份 %d B / 留档 %d B，md5 都没变" (FileInfo backup).Length (FileInfo keep).Length)
             Report.conclusion output (sprintf "完成：%s 恢复到 %d B 原始字节，备份与留档原样保留" rel sizeAfter)
+    }
 
     /// 逐份推进器：一份一份送，成功就进下一份；失败打原因、记清单、接着下一份。
     /// 停的条件只有两个——同一原因连续 N 次（系统性问题），或单份超时（卡住）。
     /// 每份转换前先备份；转换后若原件被 Excel 改写，就从备份还原，失败件的字节不留痕。
     /// 成功那份的原件才送回收站，一份一送，不攒批。
     [<Fact>]
-    member this.``常驻 Excel：逐份升级，成功一份送走一份，失败记原因接着下一份``() =
+    member this.``常驻 Excel：逐份升级，成功一份送走一份，失败记原因接着下一份``() : Task = task {
         match RealFolder.root () with
         | None -> Assert.Skip "设 XUNITHOST_CONVERT_DIR=<目录> 才逐份升级"
         | Some root ->
@@ -1022,17 +1027,17 @@ type AttachedConvertTest(output: ITestOutputHelper) =
 
                 Should.equal 3 appliedSecurity
 
-                (match quietAlerts with
-                 | Some value -> Should.equal (Some value) (Some restoredAlerts)
-                 | None -> ())
+                match quietAlerts with
+                | Some value -> Should.equal (Some value) (Some restoredAlerts)
+                | None -> ()
 
-                (match quietSecurity with
-                 | Some value -> Should.equal (Some value) (Some restoredSecurity)
-                 | None -> ())
+                match quietSecurity with
+                | Some value -> Should.equal (Some value) (Some restoredSecurity)
+                | None -> ()
 
-                (match quietPrint with
-                 | Some value -> Should.equal (Some value) (Some restoredPrint)
-                 | None -> ())
+                match quietPrint with
+                | Some value -> Should.equal (Some value) (Some restoredPrint)
+                | None -> ()
             | Error _ -> ()
 
             Report.line output "本轮结果" (sprintf "队列 %d 份，成功 %d 份，失败 %d 份" queue.Length okCount failCount)
@@ -1065,10 +1070,11 @@ type AttachedConvertTest(output: ITestOutputHelper) =
                     okCount
                     failCount
                     (if stopReason = "" then "" else "；停：" + stopReason))
+    }
 
     /// 挂回常驻 Word 只读核对：只证明「能挂上那一只、不动任何文档」，一个文件都不碰。
     [<Fact>]
-    member this.``常驻 Word：只读核对挂回，一个文件都不动``() =
+    member this.``常驻 Word：只读核对挂回，一个文件都不动``() : Task = task {
         Report.title output "常驻 Word：只读核对挂回（不新建、不 Quit、不动任何文档）"
 
         let info = Attached.wordInfo () |> Report.ok
@@ -1108,11 +1114,12 @@ type AttachedConvertTest(output: ITestOutputHelper) =
 
             Should.equal true (Set.contains info.Pid (Report.procIds "WINWORD"))
             Report.conclusion output (sprintf "通过：挂回 pid=%d 那只 Word，文档 %d 本，一个文件没动" info.Pid count)
+    }
 
     /// 批量前自愈：把实例里「本批候选里那些已经打开的 .doc」按不保存关掉，给批量开路。
     /// 只认 Paths.scan 认出的本批文件；用户开着别处的文档一个不动、也不判定。
     [<Fact>]
-    member this.``常驻 Word：清空实例里本批已打开的文档``() =
+    member this.``常驻 Word：清空实例里本批已打开的文档``() : Task = task {
         match RealFolder.root () with
         | None -> Assert.Skip "设 XUNITHOST_CONVERT_DIR=<目录>"
         | Some root ->
@@ -1128,9 +1135,8 @@ type AttachedConvertTest(output: ITestOutputHelper) =
             Report.line output "黑板" (info.describe())
             Report.line output "本批候选" (sprintf "%d 份 .doc" candidates.Count)
 
-            let app =
-                WordHost.WordTask.GetApplicationAsync info.Pid
-                |> fun t -> t.GetAwaiter().GetResult()
+            let! app = WordHost.WordTask.GetApplicationAsync info.Pid
+
 
             let docAt (index: int) =
                 try
@@ -1192,11 +1198,12 @@ type AttachedConvertTest(output: ITestOutputHelper) =
 
             Should.equal (countBefore - closed.Length) countAfter
             Report.conclusion output (sprintf "完成：本批残留 %d 本按不保存关掉，原件一个字节没动" closed.Length)
+    }
 
     /// 只读诊断：原件 .doc 和转出来的 .docx 正文差在哪一个字符上。
     /// 「正文对不上」判失败时用它看是真丢内容，还是控制字符/尾部段落标记的表示差异。
     [<Fact>]
-    member this.``诊断：doc 与 docx 正文逐字比``() =
+    member this.``诊断：doc 与 docx 正文逐字比``() : Task = task {
         match Environment.GetEnvironmentVariable "XUNITHOST_PROBE_FILE" with
         | null
         | "" -> Assert.Skip "设 XUNITHOST_PROBE_FILE=<原件 .doc 路径>"
@@ -1207,9 +1214,8 @@ type AttachedConvertTest(output: ITestOutputHelper) =
             Assert.True(File.Exists source, sprintf "原件不在：%s" source)
             Assert.True(File.Exists target, sprintf "新文件不在：%s" target)
 
-            let app =
-                WordHost.WordTask.GetApplicationAsync info.Pid
-                |> fun t -> t.GetAwaiter().GetResult()
+            let! app = WordHost.WordTask.GetApplicationAsync info.Pid
+
 
             let raw (path: string) =
                 let doc = WordHost.DocIO.openDoc app path true
@@ -1268,6 +1274,7 @@ type AttachedConvertTest(output: ITestOutputHelper) =
                      "结论：归一化后正文一致，之前的「对不上」只是原始串的表示差异"
                  else
                      sprintf "结论：正文确实不同（相差 %d 个字）" (abs (a.Length - b.Length)))
+    }
 
     /// 诊断：带宏的 .doc 存成 .docm 时宏为什么丢。
     /// 同一份文件在不同 AutomationSecurity 档位下各存一次，看哪一档能把 VBA 工程留住：
@@ -1276,7 +1283,7 @@ type AttachedConvertTest(output: ITestOutputHelper) =
     ///   1 = Low（启用所有宏，**会真执行 AutoOpen**）→ 只有显式设 XUNITHOST_PROBE_LOW=1 才试
     /// 全程只动临时副本，原件一个字节不碰；Word 自己起一只、跑完自己关掉（本机不能已有 Word 在跑）。
     [<Fact>]
-    member this.``诊断：docm 存盘为什么丢宏``() =
+    member this.``诊断：docm 存盘为什么丢宏``() : Task = task {
         match Environment.GetEnvironmentVariable "XUNITHOST_PROBE_FILE" with
         | null
         | "" -> Assert.Skip "设 XUNITHOST_PROBE_FILE=<带宏 .doc 路径>"
@@ -1376,6 +1383,7 @@ type AttachedConvertTest(output: ITestOutputHelper) =
                      "结论：这几档都留不住宏——宏不是被安全档位吃掉的，得换办法（手工另存或直接搬 VBA 工程）"
                  else
                      sprintf "结论：%s 这档能保住宏，把 DocToDocm 改成用它就行" (String.Join("、", List.rev keptBy)))
+    }
 
     /// 诊断：这些 .doc 的 VBA 工程里到底有没有代码。
     /// `HasVBProject` 只说「有工程」，不说「工程里有东西」——工程是空壳时另存 .docm 会被 Word 丢掉。
@@ -1383,7 +1391,7 @@ type AttachedConvertTest(output: ITestOutputHelper) =
     /// 这一条只读不写文档；跑之前请自行把该信任开关打开，跑完关掉。
     /// 清单文件：XUNITHOST_PROBE_LIST（一行一个 .doc 路径）。
     [<Fact>]
-    member this.``诊断：doc 的 VBA 工程有没有代码``() =
+    member this.``诊断：doc 的 VBA 工程有没有代码``() : Task = task {
         match Environment.GetEnvironmentVariable "XUNITHOST_PROBE_LIST" with
         | null
         | "" -> Assert.Skip "设 XUNITHOST_PROBE_LIST=<一行一个 .doc 的清单文件>"
@@ -1487,13 +1495,14 @@ type AttachedConvertTest(output: ITestOutputHelper) =
             Report.conclusion
                 output
                 (sprintf "完成：%d 份里 %d 份工程里真有代码；其余是空壳（另存 .docm 会被 Word 丢掉，按 .docx 转不丢内容）" measured.Length withCode)
+    }
 
     /// 清理：把清单里点名的文件逐个送回收站。
     /// 清单 = XUNITHOST_CLEAN_LIST，一行一个绝对路径，`#` 开头是注释。
     /// 只删清单里的文件；进的是**回收站**（随时能还原），不是永久删除；
     /// 文件本来就不在也算完成（幂等，可重复跑）。
     [<Fact>]
-    member this.``清理：清单里的文件送回收站``() =
+    member this.``清理：清单里的文件送回收站``() : Task = task {
         match Environment.GetEnvironmentVariable "XUNITHOST_CLEAN_LIST" with
         | null
         | "" -> Assert.Skip "设 XUNITHOST_CLEAN_LIST=<一行一个绝对路径的清单>"
@@ -1537,11 +1546,12 @@ type AttachedConvertTest(output: ITestOutputHelper) =
                 (sprintf "完成：送进回收站 %d 个，本来就不在 %d 个，送不进 %d 个" gone missed failed)
 
             Should.equal 0 failed
+    }
 
     /// Word 逐份推进：一份一份送，成功就进下一份；失败打原因、记清单、接着下一份。
     /// 与 Excel 那条同构，只换 host：绝不新建 / 不 Quit / 不关用户开着的文档。
     [<Fact>]
-    member this.``常驻 Word：逐份升级 doc，成功一份送走一份``() =
+    member this.``常驻 Word：逐份升级 doc，成功一份送走一份``() : Task = task {
         match RealFolder.root () with
         | None -> Assert.Skip "设 XUNITHOST_CONVERT_DIR=<目录> 才逐份升级"
         | Some root ->
@@ -1661,9 +1671,8 @@ type AttachedConvertTest(output: ITestOutputHelper) =
 
             let beforeProc = Report.procIds "WINWORD"
 
-            let app =
-                WordHost.WordTask.GetApplicationAsync info.Pid
-                |> fun t -> t.GetAwaiter().GetResult()
+            let! app = WordHost.WordTask.GetApplicationAsync info.Pid
+
 
             Report.line
                 output
@@ -1996,13 +2005,13 @@ type AttachedConvertTest(output: ITestOutputHelper) =
 
                 Should.equal 3 appliedSecurity
 
-                (match quietAlerts with
-                 | Some value -> Should.equal (Some value) restoredAlerts
-                 | None -> ())
+                match quietAlerts with
+                | Some value -> Should.equal (Some value) restoredAlerts
+                | None -> ()
 
-                (match quietSecurity with
-                 | Some value -> Should.equal (Some value) (Some restoredSecurity)
-                 | None -> ())
+                match quietSecurity with
+                | Some value -> Should.equal (Some value) (Some restoredSecurity)
+                | None -> ()
 
                 if ownLeft >= 0 then Should.equal 0 ownLeft
             | Error _ -> ()
@@ -2041,11 +2050,12 @@ type AttachedConvertTest(output: ITestOutputHelper) =
                     okCount
                     failCount
                     (if stopReason = "" then "" else "；停：" + stopReason))
+    }
 
     /// 用户点名的几份「正文对不上」：不比对，直接存 .docx；存成的把原件送回收站。
     /// 走一次性通道（自己起一只 Word、干完就退）；本机已有 Word 在跑就拒跑，绝不碰用户那份。
     [<Fact>]
-    member this.``Word 强存：清单里的 doc 不比对直接存 docx``() =
+    member this.``Word 强存：清单里的 doc 不比对直接存 docx``() : Task = task {
         match Environment.GetEnvironmentVariable "XUNITHOST_DOC_FORCE_LIST" with
         | null
         | "" -> Assert.Skip "设 XUNITHOST_DOC_FORCE_LIST=<一行一个绝对路径的清单>"
@@ -2102,11 +2112,12 @@ type AttachedConvertTest(output: ITestOutputHelper) =
                 Should.equal okOnes.Length newFiles.Length
 
                 Report.conclusion output (sprintf "完成：%d 份直接存成 docx（原件已进回收站）" newFiles.Length)
+    }
 
     /// 交给你手工保存：把这一份 .doc 打开在 Word 窗口里 —— 不另存、不关、不替你保存。
     /// 上一次崩溃留下的 `~$` 锁文件先删掉，不然这一份只能只读打开、你保不住。
     [<Fact>]
-    member this.``交给你手工保存：把这一份 doc 打开在 Word 窗口里``() =
+    member this.``交给你手工保存：把这一份 doc 打开在 Word 窗口里``() : Task = task {
         match Environment.GetEnvironmentVariable "XUNITHOST_DOC_HANDOFF" with
         | null
         | "" -> Assert.Skip "设 XUNITHOST_DOC_HANDOFF=<要打开的 .doc 绝对路径>"
@@ -2190,12 +2201,13 @@ type AttachedConvertTest(output: ITestOutputHelper) =
             Report.line output "现场" (sprintf "WINWORD 进程 干活前 %A / 收尾后 %A（这只**故意留着**，等你保存）" (Set.toList beforeProc) (Set.toList afterProc))
 
             Report.conclusion output "完成：文件开在 Word 里，保存由你来（另存为 .docx）；我不关窗口、不退出 Word"
+    }
 
     /// PowerPoint 逐份推进：一份一份送，成功就进下一份；失败打原因、记清单、接着下一份。
     /// 与 Word / Excel 那两条同构，只换 host：绝不新建 / 不 Quit / 不关用户开着的演示文稿。
     /// 宏按用户口径**不留**：一律存 .pptx（`XUNITHOST_PPT_KEEP_MACRO=1` 才走 .pptm）。
     [<Fact>]
-    member this.``常驻 PowerPoint：逐份升级 ppt，成功一份送走一份``() =
+    member this.``常驻 PowerPoint：逐份升级 ppt，成功一份送走一份``() : Task = task {
         match RealFolder.root () with
         | None -> Assert.Skip "设 XUNITHOST_CONVERT_DIR=<目录> 才逐份升级"
         | Some root ->
@@ -2646,13 +2658,13 @@ type AttachedConvertTest(output: ITestOutputHelper) =
 
                 Should.equal 3 appliedSecurity
 
-                (match quietAlerts with
-                 | Some value -> Should.equal (Some value) restoredAlerts
-                 | None -> ())
+                match quietAlerts with
+                | Some value -> Should.equal (Some value) restoredAlerts
+                | None -> ()
 
-                (match quietSecurity with
-                 | Some value -> Should.equal (Some value) (Some restoredSecurity)
-                 | None -> ())
+                match quietSecurity with
+                | Some value -> Should.equal (Some value) (Some restoredSecurity)
+                | None -> ()
 
                 if ownLeft >= 0 then Should.equal 0 ownLeft
             | Error _ -> ()
@@ -2691,12 +2703,13 @@ type AttachedConvertTest(output: ITestOutputHelper) =
                     okCount
                     failCount
                     (if stopReason = "" then "" else "；停：" + stopReason))
+    }
 
     /// 单份分阶段计时：打开 / 判宏 / UsedRange / 读指纹 / SaveAs / 读回，哪一步慢一目了然。
     /// 只诊断一份、SaveAs 到 %TEMP%，不动原目录；结束后把原件从备份还原。
     /// 每步行进都实时写 TestResults/诊断-分阶段.log，真卡住也能看到最后一步。
     [<Fact>]
-    member this.``诊断：单份 xls 分阶段计时，看卡在哪一步``() =
+    member this.``诊断：单份 xls 分阶段计时，看卡在哪一步``() : Task = task {
         match RealFolder.root () with
         | None -> Assert.Skip "设 XUNITHOST_CONVERT_DIR=<目录> 才诊断"
         | Some root ->
@@ -2812,7 +2825,7 @@ type AttachedConvertTest(output: ITestOutputHelper) =
             Report.line output "指纹长度" (sprintf "只读 %d 字符 / 可写 %d 字符 / 新文件 %d 字符" lenRo lenRw lenBack)
             Report.line output "内容一致" (sprintf "%b" same)
 
-            (try File.Delete stage with _ -> ())
+            do (try File.Delete stage with _ -> ())
 
             let hashAfter = Attached.md5 target
 
@@ -2824,6 +2837,7 @@ type AttachedConvertTest(output: ITestOutputHelper) =
                 Report.line output "原件还原" "原件字节没变，不用还原"
 
             Report.conclusion output "完成：上面每一步的秒数就是真实耗时，最慢那一步就是卡点"
+    }
 
     /// 按章节切分：目录（TOC）给标题清单，正文里逐条定位标题，切点取标题起点。
     /// 每份的做法：SaveCopyAs 出一份完整 docx 副本 → 打开副本 → 删掉本章之外的部分 → 存 → 关。
@@ -2831,7 +2845,7 @@ type AttachedConvertTest(output: ITestOutputHelper) =
     /// 闸门：XUNITHOST_DOC_SPLIT_OUT=<输出目录>；XUNITHOST_DOC_SPLIT_SRC=<源 doc 路径>（不给就用活动文档）；
     /// XUNITHOST_DOC_SPLIT_DRY=1 只列结构；已存在的同名 docx 直接跳过（可重跑）。
     [<Fact>]
-    member this.``按章节切分：把开着的这份 doc 逐章存成 docx``() =
+    member this.``按章节切分：把开着的这份 doc 逐章存成 docx``() : Task = task {
         match Environment.GetEnvironmentVariable "XUNITHOST_DOC_SPLIT_OUT" with
         | null
         | "" -> Assert.Skip "设 XUNITHOST_DOC_SPLIT_OUT=<输出目录>"
@@ -3188,3 +3202,4 @@ type AttachedConvertTest(output: ITestOutputHelper) =
                     Report.line output ("✓ " + name) note
 
                 Report.conclusion output (sprintf "完成：切出 %d 份 docx 到 %s（源文档没保存、没改）" saved.Length outDir)
+    }

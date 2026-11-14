@@ -12,6 +12,7 @@ open System
 open System.Globalization
 open System.IO
 open System.Text
+open System.Threading.Tasks
 open Xunit
 open FSharp.xUnit
 open Microsoft.Office.Interop.Excel
@@ -170,7 +171,7 @@ module internal AbstractDoc =
 type StoveSummaryTest(output: ITestOutputHelper) =
     /// 只读转储：整本 6 张表逐格落成 TSV，报告里给出每张表的使用区域与非空格数。
     [<Fact>]
-    member this.``计算书整本转储 只读不改一个格``() =
+    member this.``计算书整本转储 只读不改一个格``() : Task = task {
         Report.title output "计算书摘要　把「焦炉煤气燃烧计算书.xlsx」整本转储"
 
         let pidText = Environment.GetEnvironmentVariable "XUNITHOST_EXCEL_PID"
@@ -269,10 +270,11 @@ type StoveSummaryTest(output: ITestOutputHelper) =
 
         Report.line output "转储" (sprintf "%s（%d 行）" StoveBook.dumpPath lines.Length)
         Report.conclusion output "通过：整本计算书已落成本地 TSV，计算书本身一个格都没动"
+    }
 
     /// 摘要正文的落点：Word 里打开的「热风炉计算书摘要.docx」
     [<Fact>]
-    member this.``摘要 认人 看清 Word 里开的是哪一份``() =
+    member this.``摘要 认人 看清 Word 里开的是哪一份``() : Task = task {
         Report.title output "计算书摘要　认人：Word 现在开着哪一份"
 
         let docs =
@@ -313,10 +315,11 @@ type StoveSummaryTest(output: ITestOutputHelper) =
             Report.line output "文档" (sprintf "「%s」字数 %d，未保存改动 %b" path len (not saved))
 
         Report.conclusion output "通过：看清了 Word 里开着哪些文档（这一步只读）"
+    }
 
     /// 真正落笔：磁盘备份 → 认人（文件名必须是摘要那一份）→ 清空正文 → 逐块写 → Save → 读回核对。
     [<Fact>]
-    member this.``摘要 清空并重写 Word 正文``() =
+    member this.``摘要 清空并重写 Word 正文``() : Task = task {
         Report.title output "计算书摘要　写进 Word 里开着的那一份（写前先备份）"
 
         let pidText = Environment.GetEnvironmentVariable "XUNITHOST_WORD_PID"
@@ -496,4 +499,5 @@ type StoveSummaryTest(output: ITestOutputHelper) =
         Should.equal true result.Saved
 
         Report.conclusion output "通过：正文已整体换成计算书摘要，两张表（输入 / 输出）落盘，关键数字逐条核对"
+    }
 

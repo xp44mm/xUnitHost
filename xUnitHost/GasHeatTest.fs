@@ -15,6 +15,7 @@ namespace XUnitHost
 open System
 open System.Globalization
 open System.IO
+open System.Threading.Tasks
 open Xunit
 open FSharp.xUnit
 open Microsoft.Office.Interop.Excel
@@ -472,7 +473,7 @@ module internal HeatBoard =
 type GasHeatTest(output: ITestOutputHelper) =
 
     [<Fact>]
-    member this.``烟气吸热规则：体积法焓值与参考表对得上``() =
+    member this.``烟气吸热规则：体积法焓值与参考表对得上``() : Task = task {
         Report.title output "烟气吸热规则：体积法（组分 vol.% → kmol/h → 摩尔焓差）"
 
         let refQ = HeatCalc.heat HeatCalc.refKmol 130.0 180.0
@@ -502,9 +503,10 @@ type GasHeatTest(output: ITestOutputHelper) =
         Assert.True(total > 2500.0 && total < 2600.0, "57000 Nm³/h 应约 2543 kmol/h")
         Assert.True(q > 2.6e7 && q < 2.7e7, "吸热量应约 2.65e7 kJ/h")
         Report.conclusion output "通过：多项式复算参考工况偏差 -0.27%，本书工况算得约 634 万大卡/hr；纯逻辑，不碰真机"
+    }
 
     [<Fact>]
-    member this.``烟气吸热清点：只读现场与参考计算链``() =
+    member this.``烟气吸热清点：只读现场与参考计算链``() : Task = task {
         let info = HeatBoard.info ()
         let doc = HeatBoard.doc ()
         let before = Report.procIds info.Image
@@ -548,9 +550,10 @@ type GasHeatTest(output: ITestOutputHelper) =
         Report.line output "收尾" (sprintf "%s 进程 %A" info.Image (Set.toList after))
         Should.equal before after
         Report.conclusion output "通过：只读查明输入、A3 现场与参考体积法计算链，磁盘一个字节没动"
+    }
 
     [<Fact>]
-    member this.``烟气吸热回填：A3 起复刻体积法计算过程``() =
+    member this.``烟气吸热回填：A3 起复刻体积法计算过程``() : Task = task {
         match Environment.GetEnvironmentVariable "XUNITHOST_GAS_HEAT" with
         | null
         | "" -> Assert.Skip "设 XUNITHOST_GAS_HEAT=1 才真的写盘"
@@ -616,3 +619,4 @@ type GasHeatTest(output: ITestOutputHelper) =
             Should.equal before after
             Should.equal true (Set.contains info.Pid after)
             Report.conclusion output "完成：A3 起体积法计算链已存盘并逐格读回一致；原件备份在项目目录外，实例没新建也没退出"
+    }

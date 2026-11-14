@@ -32,7 +32,7 @@ module internal GateCheck =
 type AttachGateTest(output: ITestOutputHelper) =
 
     [<Fact>]
-    member this.``Word 与 PowerPoint 挂回 PID 不合格就地拒绝``() =
+    member this.``Word 与 PowerPoint 挂回 PID 不合格就地拒绝``() : Task = task {
         Report.title output "Word / PowerPoint 挂回　PID 闸门（不碰 COM）"
 
         let me = Process.GetCurrentProcess().Id
@@ -61,3 +61,4 @@ type AttachGateTest(output: ITestOutputHelper) =
             | Error message -> Report.line2 output "PowerPoint" (sprintf "PID %d" pid) message
 
         Report.conclusion output "通过：两家的闸门都就地拒绝，不排 STA 队列、绝不新建"
+    }
