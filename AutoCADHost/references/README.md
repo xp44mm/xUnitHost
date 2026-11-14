@@ -1,4 +1,4 @@
-# references —— 旧 AutoCADHost 的存档
+﻿# references —— 旧 AutoCADHost 的存档
 
 本目录内容来自旧独立仓库 `C:\Application Data\GitHub\xp44mm\AutoCADHost`（2026-11-14 归档后删除）。
 它们是**档案**，不参与编译。
