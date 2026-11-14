@@ -132,7 +132,7 @@ type GasAdiabaticTrimTest(output: ITestOutputHelper) =
             Report.line output "挂回" (sprintf "PID %d（只附着，不新建、不 Quit）" pid)
             Report.line output "存盘前 mtime" (File.GetLastWriteTime(target).ToString("yyyy-MM-dd HH:mm:ss"))
 
-            let app = ExcelHost.ExcelTask.GetApplicationAsync pid |> Report.await
+            let! app = ExcelHost.ExcelTask.GetApplicationAsync pid
 
             // ---------- 2. 挂回来的必须是那一只、那一本 ----------
             let back = STA.run (fun () -> ExcelHost.Host.pidOf app)

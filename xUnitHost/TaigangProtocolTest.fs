@@ -25,7 +25,7 @@ type TaigangProtocolTest(output: ITestOutputHelper) =
         let before = Report.procIds WordHost.Host.SelfImage
         Report.line output "目标 PID" (string pid)
 
-        let app = WordHost.WordTask.GetApplicationAsync pid |> Report.await
+        let! app = WordHost.WordTask.GetApplicationAsync pid
 
         // 关键字：燃烧器的燃料量与风量，兼看功率、耗量这类同行口径
         let keys = [ "燃料消耗"; "燃气量"; "助燃风量"; "风量"; "设计功率"; "热功率" ]

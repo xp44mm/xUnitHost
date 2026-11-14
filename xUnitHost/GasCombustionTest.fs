@@ -374,7 +374,7 @@ type GasCombustionTest(output: ITestOutputHelper) =
         Report.line output "目标书" CombustionBoard.targetPath
         Report.line output "输出" CombustionBoard.outPath
 
-        let app = ExcelHost.ExcelTask.GetApplicationAsync info.Pid |> Report.await
+        let! app = ExcelHost.ExcelTask.GetApplicationAsync info.Pid
         Report.line output "挂回" (sprintf "Ok pid=%d（只附着，没新建、没退出）" info.Pid)
 
         let snap = STA.run (fun () -> CombustionSurvey.survey app)
@@ -495,7 +495,7 @@ type GasCombustionTest(output: ITestOutputHelper) =
             Report.line output "旧版备份" (if oldBackup = "" then "(输出文件原先不存在)" else oldBackup)
             Report.line output "存盘前" (File.GetLastWriteTime(target).ToString("yyyy-MM-dd HH:mm:ss"))
 
-            let app = ExcelHost.ExcelTask.GetApplicationAsync info.Pid |> Report.await
+            let! app = ExcelHost.ExcelTask.GetApplicationAsync info.Pid
             Report.line output "挂回" (sprintf "Ok pid=%d（只附着，没新建、没退出）" info.Pid)
 
             let result =

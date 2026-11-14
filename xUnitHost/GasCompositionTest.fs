@@ -623,7 +623,7 @@ type GasCompositionTest(output: ITestOutputHelper) =
     [<Fact>]
     member this.``烟气成分清点：只读现场与目标表``() : Task = task {
         let info = CompositionBoard.info ()
-        let app = ExcelHost.ExcelTask.GetApplicationAsync info.Pid |> Report.await
+        let! app = ExcelHost.ExcelTask.GetApplicationAsync info.Pid
         let snap = STA.run(fun () -> CompositionBoard.survey app)
 
         Report.title output "烟气成分清点：只读「焦炉煤气燃烧计算书」现场"
@@ -665,7 +665,7 @@ type GasCompositionTest(output: ITestOutputHelper) =
             if not (File.Exists backup) then
                 File.Copy(path, backup, false)
 
-            let app = ExcelHost.ExcelTask.GetApplicationAsync info.Pid |> Report.await
+            let! app = ExcelHost.ExcelTask.GetApplicationAsync info.Pid
             let mtimeBefore = File.GetLastWriteTime(path).ToString("yyyy-MM-dd HH:mm:ss")
             let readBack, saved, summary = STA.run(fun () -> CompositionBoard.write app)
 

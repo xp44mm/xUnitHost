@@ -163,104 +163,101 @@ type AcadAttachTest(output: ITestOutputHelper) =
         let tempFile (name: string) (ext: string) =
             Path.Combine(temp, sprintf "acadattach_%s_%s.%s" stamp name ext)
 
-        let t =
-            task {
-                let! acad = AutoCADTask.GetApplicationAsync pid
+        do! task {
+            let! acad = AutoCADTask.GetApplicationAsync pid
 
-                let identity =
-                    STA.run(fun () -> sprintf "PID %d｜HWND 0x%08X｜%s" pid acad.HWND acad.ActiveDocument.Name)
+            let identity =
+                STA.run(fun () -> sprintf "PID %d｜HWND 0x%08X｜%s" pid acad.HWND acad.ActiveDocument.Name)
 
-                Report.line output "现场" identity
+            Report.line output "现场" identity
 
-                let options =
-                    { EventPair.defaults with
-                        // 退订要回 STA，但不能阻塞等 STA：EndCommand 可能就在 STA 线程上送达 → 自己等自己
-                        Unsubscribe = fun s -> STA.runAsync(fun () -> s.Dispose()) |> ignore }
+            let options =
+                { EventPair.defaults with
+                    // 退订要回 STA，但不能阻塞等 STA：EndCommand 可能就在 STA 线程上送达 → 自己等自己
+                    Unsubscribe = fun s -> STA.runAsync(fun () -> s.Dispose()) |> ignore }
 
-                /// 发一行命令行输入并等 EndCommand。SendCommand 返回 ≠ 命令跑完。
-                /// 参数收的是文档（AcadDocument 实现 IAcadDocument）：SendCommand 在文档上。
-                let sendAndWait (commandLine: string) : Task<string> =
-                    STA.runAsync(fun () ->
-                        AutoCADTask.sendCommandAsync options acad.ActiveDocument commandLine)
-                        .Unwrap()
+            /// 发一行命令行输入并等 EndCommand。SendCommand 返回 ≠ 命令跑完。
+            /// 参数收的是文档（AcadDocument 实现 IAcadDocument）：SendCommand 在文档上。
+            let sendAndWait (commandLine: string) : Task<string> =
+                STA.runAsync(fun () ->
+                    AutoCADTask.sendCommandAsync options acad.ActiveDocument commandLine)
+                    .Unwrap()
 
-                /// 一行 LISP 太长会被命令行截断，所以写成 .lsp 再 (load)；{OUT} 换成结果文件路径。
-                /// 内容纯 ASCII：AutoCAD 2020 的 AutoLISP 按本地 ANSI(GBK) 读 .lsp，写中文会踩编码坑。
-                let runScript (name: string) (body: string list) : Task<string> =
-                    task {
-                        let result = tempFile name "txt"
-                        let script = tempFile name "lsp"
+            /// 一行 LISP 太长会被命令行截断，所以写成 .lsp 再 (load)；{OUT} 换成结果文件路径。
+            /// 内容纯 ASCII：AutoCAD 2020 的 AutoLISP 按本地 ANSI(GBK) 读 .lsp，写中文会踩编码坑。
+            let runScript (name: string) (body: string list) : Task<string> =
+                task {
+                    let result = tempFile name "txt"
+                    let script = tempFile name "lsp"
 
-                        if File.Exists result then
-                            File.Delete result
+                    if File.Exists result then
+                        File.Delete result
 
-                        let lines =
-                            [ ";; Pure ASCII on purpose: AutoCAD 2020 evaluates .lsp in the local ANSI code page."
-                              "(defun bet-write (path text / f)"
-                              "  (setq f (open path \"w\"))"
-                              "  (write-line text f)"
-                              "  (close f)"
-                              "  (princ)"
-                              ")" ]
-                            @ (body |> List.map(fun line -> line.Replace("{OUT}", AcadScript.lispPath result)))
-                            @ [ "(princ)" ]
+                    let lines =
+                        [ ";; Pure ASCII on purpose: AutoCAD 2020 evaluates .lsp in the local ANSI code page."
+                          "(defun bet-write (path text / f)"
+                          "  (setq f (open path \"w\"))"
+                          "  (write-line text f)"
+                          "  (close f)"
+                          "  (princ)"
+                          ")" ]
+                        @ (body |> List.map(fun line -> line.Replace("{OUT}", AcadScript.lispPath result)))
+                        @ [ "(princ)" ]
 
-                        File.WriteAllText(script, String.Join("\r\n", lines) + "\r\n", Encoding.ASCII)
+                    File.WriteAllText(script, String.Join("\r\n", lines) + "\r\n", Encoding.ASCII)
 
-                        // LISP 不是命令，没有 EndCommand 可等：loadLispAsync 只保证「已交出去」
-                        do! STA.runAsync(fun () -> AutoCADTask.loadLispAsync acad.ActiveDocument script).Unwrap()
+                    // LISP 不是命令，没有 EndCommand 可等：loadLispAsync 只保证「已交出去」
+                    do! STA.runAsync(fun () -> AutoCADTask.loadLispAsync acad.ActiveDocument script).Unwrap()
 
-                        // LISP 侧已经 close 才算数：等结果文件写完
-                        return! AcadScript.awaitSettled result 15000
-                    }
+                    // LISP 侧已经 close 才算数：等结果文件写完
+                    return! AcadScript.awaitSettled result 15000
+                }
 
-                // ── 1. 内置命令：等 EndCommand
-                let! lineCommand = sendAndWait "_.LINE 0,0 30,0 \n"
-                Report.line output "LINE" (sprintf "EndCommand=%s" lineCommand)
+            // ── 1. 内置命令：等 EndCommand
+            let! lineCommand = sendAndWait "_.LINE 0,0 30,0 \n"
+            Report.line output "LINE" (sprintf "EndCommand=%s" lineCommand)
 
-                // ── 2. 只读：最后实体
-                let! lastAfterLine = runScript "after-line" AcadScript.lastEntityLines
-                Report.line output "最后实体" lastAfterLine
-                Should.equal true (lastAfterLine.StartsWith "type=")
+            // ── 2. 只读：最后实体
+            let! lastAfterLine = runScript "after-line" AcadScript.lastEntityLines
+            Report.line output "最后实体" lastAfterLine
+            Should.equal true (lastAfterLine.StartsWith "type=")
 
-                // ── 3. 再画一个圆，同样等 EndCommand
-                let! circleCommand = sendAndWait "_.CIRCLE 30,20 5\n"
-                Report.line output "CIRCLE" (sprintf "EndCommand=%s" circleCommand)
+            // ── 3. 再画一个圆，同样等 EndCommand
+            let! circleCommand = sendAndWait "_.CIRCLE 30,20 5\n"
+            Report.line output "CIRCLE" (sprintf "EndCommand=%s" circleCommand)
 
-                let! lastAfterCircle = runScript "after-circle" AcadScript.lastEntityLines
-                Report.line output "最后实体" lastAfterCircle
-                Should.equal true (lastAfterCircle.StartsWith "type=CIRCLE")
+            let! lastAfterCircle = runScript "after-circle" AcadScript.lastEntityLines
+            Report.line output "最后实体" lastAfterCircle
+            Should.equal true (lastAfterCircle.StartsWith "type=CIRCLE")
 
-                // ── 4. 按句柄删，只删本次画的那个圆：不碰图纸里别的实体，也绝不保存
-                match AcadScript.handleOf lastAfterCircle with
-                | Some handle ->
-                    Report.line output "圆句柄" handle
+            // ── 4. 按句柄删，只删本次画的那个圆：不碰图纸里别的实体，也绝不保存
+            match AcadScript.handleOf lastAfterCircle with
+            | Some handle ->
+                Report.line output "圆句柄" handle
 
-                    let! erased =
-                        runScript
-                            "erase-circle"
-                            [ sprintf "(setq e (handent \"%s\"))" handle
-                              "(if e"
-                              "  (progn"
-                              "    (setq h (cdr (assoc 5 (entget e))))"
-                              "    (entdel e)"
-                              "    (bet-write \"{OUT}\" (strcat \"erased handle=\" h))"
-                              "  )"
-                              "  (bet-write \"{OUT}\" \"erased none\")"
-                              ")" ]
+                let! erased =
+                    runScript
+                        "erase-circle"
+                        [ sprintf "(setq e (handent \"%s\"))" handle
+                          "(if e"
+                          "  (progn"
+                          "    (setq h (cdr (assoc 5 (entget e))))"
+                          "    (entdel e)"
+                          "    (bet-write \"{OUT}\" (strcat \"erased handle=\" h))"
+                          "  )"
+                          "  (bet-write \"{OUT}\" \"erased none\")"
+                          ")" ]
 
-                    Report.line output "删除" erased
-                    Should.equal true (erased.StartsWith "erased handle=")
+                Report.line output "删除" erased
+                Should.equal true (erased.StartsWith "erased handle=")
 
-                    let! lastAfterErase = runScript "after-erase" AcadScript.lastEntityLines
-                    Report.line output "删除后" lastAfterErase
-                    Should.equal false (lastAfterErase = lastAfterCircle)
-                | None -> failwithf "没拿到圆句柄：%s" lastAfterCircle
+                let! lastAfterErase = runScript "after-erase" AcadScript.lastEntityLines
+                Report.line output "删除后" lastAfterErase
+                Should.equal false (lastAfterErase = lastAfterCircle)
+            | None -> failwithf "没拿到圆句柄：%s" lastAfterCircle
 
-                Report.conclusion output "通过：命令按 EndCommand 收口，LISP 按结果文件收口，删除只命中本次的圆"
-            }
-
-        t.GetAwaiter().GetResult()
+            Report.conclusion output "通过：命令按 EndCommand 收口，LISP 按结果文件收口，删除只命中本次的圆"
+        }
     }
 
     [<Fact>]
@@ -274,64 +271,61 @@ type AcadAttachTest(output: ITestOutputHelper) =
 
         let pid = int pidText
 
-        let t =
-            task {
-                let! acad = AutoCADTask.GetApplicationAsync pid
+        do! task {
+            let! acad = AutoCADTask.GetApplicationAsync pid
 
-                let stamp = Guid.NewGuid().ToString("N").Substring(0, 8)
-                let target = Path.Combine(Path.GetTempPath(), sprintf "acad_sendlisp_%s.txt" stamp)
+            let stamp = Guid.NewGuid().ToString("N").Substring(0, 8)
+            let target = Path.Combine(Path.GetTempPath(), sprintf "acad_sendlisp_%s.txt" stamp)
 
-                try
-                    if File.Exists target then
-                        File.Delete target
-                with _ ->
-                    ()
-
-                // 一行搞定：哨兵 hello + 这版 acad 的版本号 + 当前图纸名。
-                // · 开头先把上一轮可能没 close 的 bet-f 关掉（LISP 报错时句柄会挂在 AutoCAD 里）；
-                // · 全用 vl-princ-to-string：`(getvar "PID")` 在 R23.1 上就是 nil（没有这个变量），
-                //   itoa 遇到 nil / 实数直接报错，write-line 就写不出东西。
-                let code =
-                    sprintf
-                        "(progn (if bet-f (close bet-f)) (setq bet-f (open \"%s\" \"w\")) (write-line \"hello\" bet-f) (write-line (vl-princ-to-string (getvar \"ACADVER\")) bet-f) (write-line (vl-princ-to-string (getvar \"DWGNAME\")) bet-f) (close bet-f) (setq bet-f nil))"
-                        (AcadScript.lispPath target)
-
-                // 挂回时从 COM 读到的图纸名，等会儿和 LISP 自己报的对照
-                let docName = STA.run(fun () -> acad.ActiveDocument.Name)
-
-                let clock = Stopwatch.StartNew()
-
-                let! _ =
-                    STA.runAsync(fun () -> AutoCADTask.sendLispAsync acad.ActiveDocument code)
-                        .Unwrap()
-
-                // sendLispAsync 的契约：只保证「已交给 AutoCAD」，所以回来得很快、且不带结果
-                Report.line output "调用返回" (sprintf "%d ms｜不携带执行结果" clock.ElapsedMilliseconds)
-
-                // 真要确认它执行了，得自己看痕迹：等 acad 把文件写完
-                let! heard = AcadScript.awaitSettled target 10000
-
-                let lines =
-                    heard.Split([| '\r'; '\n' |], StringSplitOptions.RemoveEmptyEntries)
-
-                Report.line output "结果文件" (String.Join(" / ", lines))
-                Report.line output "耗时" (sprintf "%d ms（含等文件）" clock.ElapsedMilliseconds)
-
-                // 第一行是哨兵，2/3 行是 acad 自己的版本与图纸名 —— 证明确实在那一只里执行的
-                Should.equal 3 lines.Length
-                Should.equal "hello" lines.[0]
-                Report.line output "LISP 自报" (sprintf "%s｜%s" lines.[1] lines.[2])
-                Should.equal docName lines.[2]
-
-                try
+            try
+                if File.Exists target then
                     File.Delete target
-                with _ ->
-                    ()
+            with _ ->
+                ()
 
-                Report.conclusion output "通过：交出去就返回，痕迹由 AutoCAD 自己写出来"
-            }
+            // 一行搞定：哨兵 hello + 这版 acad 的版本号 + 当前图纸名。
+            // · 开头先把上一轮可能没 close 的 bet-f 关掉（LISP 报错时句柄会挂在 AutoCAD 里）；
+            // · 全用 vl-princ-to-string：`(getvar "PID")` 在 R23.1 上就是 nil（没有这个变量），
+            //   itoa 遇到 nil / 实数直接报错，write-line 就写不出东西。
+            let code =
+                sprintf
+                    "(progn (if bet-f (close bet-f)) (setq bet-f (open \"%s\" \"w\")) (write-line \"hello\" bet-f) (write-line (vl-princ-to-string (getvar \"ACADVER\")) bet-f) (write-line (vl-princ-to-string (getvar \"DWGNAME\")) bet-f) (close bet-f) (setq bet-f nil))"
+                    (AcadScript.lispPath target)
 
-        t.GetAwaiter().GetResult()
+            // 挂回时从 COM 读到的图纸名，等会儿和 LISP 自己报的对照
+            let docName = STA.run(fun () -> acad.ActiveDocument.Name)
+
+            let clock = Stopwatch.StartNew()
+
+            let! _ =
+                STA.runAsync(fun () -> AutoCADTask.sendLispAsync acad.ActiveDocument code)
+                    .Unwrap()
+
+            // sendLispAsync 的契约：只保证「已交给 AutoCAD」，所以回来得很快、且不带结果
+            Report.line output "调用返回" (sprintf "%d ms｜不携带执行结果" clock.ElapsedMilliseconds)
+
+            // 真要确认它执行了，得自己看痕迹：等 acad 把文件写完
+            let! heard = AcadScript.awaitSettled target 10000
+
+            let lines =
+                heard.Split([| '\r'; '\n' |], StringSplitOptions.RemoveEmptyEntries)
+
+            Report.line output "结果文件" (String.Join(" / ", lines))
+            Report.line output "耗时" (sprintf "%d ms（含等文件）" clock.ElapsedMilliseconds)
+
+            // 第一行是哨兵，2/3 行是 acad 自己的版本与图纸名 —— 证明确实在那一只里执行的
+            Should.equal 3 lines.Length
+            Should.equal "hello" lines.[0]
+            Report.line output "LISP 自报" (sprintf "%s｜%s" lines.[1] lines.[2])
+            Should.equal docName lines.[2]
+
+            try
+                File.Delete target
+            with _ ->
+                ()
+
+            Report.conclusion output "通过：交出去就返回，痕迹由 AutoCAD 自己写出来"
+        }
     }
 
     [<Fact>]
@@ -345,34 +339,31 @@ type AcadAttachTest(output: ITestOutputHelper) =
 
         let pid = int pidText
 
-        let t =
-            task {
-                let! acad = AutoCADTask.GetApplicationAsync pid
+        do! task {
+            let! acad = AutoCADTask.GetApplicationAsync pid
 
-                let run (code: string) : Task<LispOutcome> =
-                    STA.runAsync(fun () -> AutoCADTask.runLispAsync acad.ActiveDocument code)
-                        .Unwrap()
+            let run (code: string) : Task<LispOutcome> =
+                STA.runAsync(fun () -> AutoCADTask.runLispAsync acad.ActiveDocument code)
+                    .Unwrap()
 
-                // 1. 纯赋值：EndLisp 到 = 整段求值结束
-                let! first = run "(setq xunithost-probe 4242)"
-                Report.line output "第一条" (sprintf "收尾=%A" first)
-                Should.equal Completed first
+            // 1. 纯赋值：EndLisp 到 = 整段求值结束
+            let! first = run "(setq xunithost-probe 4242)"
+            Report.line output "第一条" (sprintf "收尾=%A" first)
+            Should.equal Completed first
 
-                // 2. 里面套一条真命令：DIST 的 Begin/EndCommand 先走完，最后才是 EndLisp。
-                //    用 DIST 不用 LINE：只读数、不往用户图纸里加实体。
-                let! nested =
-                    run "(progn (command \"_.DIST\" \"0,0\" \"10,0\"))"
+            // 2. 里面套一条真命令：DIST 的 Begin/EndCommand 先走完，最后才是 EndLisp。
+            //    用 DIST 不用 LINE：只读数、不往用户图纸里加实体。
+            let! nested =
+                run "(progn (command \"_.DIST\" \"0,0\" \"10,0\"))"
 
-                Report.line output "内嵌命令" (sprintf "收尾=%A" nested)
-                Should.equal Completed nested
+            Report.line output "内嵌命令" (sprintf "收尾=%A" nested)
+            Should.equal Completed nested
 
-                // 3. 收尾：探针置 nil，别在用户图纸里留变量
-                let! cleaned = run "(setq xunithost-probe nil)"
-                Should.equal Completed cleaned
+            // 3. 收尾：探针置 nil，别在用户图纸里留变量
+            let! cleaned = run "(setq xunithost-probe nil)"
+            Should.equal Completed cleaned
 
-                Report.line output "残留" "全局变量 xunithost-probe 已置 nil"
-                Report.conclusion output "通过：LISP 按 EndLisp 收口，内嵌命令也等整段求值结束"
-            }
-
-        t.GetAwaiter().GetResult()
+            Report.line output "残留" "全局变量 xunithost-probe 已置 nil"
+            Report.conclusion output "通过：LISP 按 EndLisp 收口，内嵌命令也等整段求值结束"
+        }
     }

@@ -184,7 +184,7 @@ type StoveSummaryTest(output: ITestOutputHelper) =
             | true, n -> n
             | _ -> failwithf "XUNITHOST_EXCEL_PID 不是整数：%s" pidText
 
-        let app = ExcelHost.ExcelTask.GetApplicationAsync pid |> Report.await
+        let! app = ExcelHost.ExcelTask.GetApplicationAsync pid
         let back = STA.run (fun () -> ExcelHost.Host.pidOf app)
         Should.equal (Some pid) back
         Report.line output "挂回" (sprintf "PID %d（只读，不新建、不 Save、不 Quit）" pid)

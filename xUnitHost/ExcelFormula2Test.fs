@@ -210,7 +210,7 @@ type ExcelFormula2Test(output: ITestOutputHelper) =
         Report.line output "黑板" (info.describe())
         Report.line output "挂回" (sprintf "pid=%d rot=%s（只附着，没新建、没退出）" info.Pid info.Rot)
 
-        let app = ExcelHost.ExcelTask.GetApplicationAsync info.Pid |> Report.await
+        let! app = ExcelHost.ExcelTask.GetApplicationAsync info.Pid
         let result = STA.run (fun () -> Formula2Probe.run app)
 
         Report.line output "临时簿" (sprintf "「%s」　写完 Close(SaveChanges=false)，不落盘" result.TempBook)

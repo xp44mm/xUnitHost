@@ -267,7 +267,7 @@ type GasDesignTest(output: ITestOutputHelper) =
         Report.line output "参数表" (info.describe())
         Report.line output "文档" (doc.describe())
 
-        let app = ExcelHost.ExcelTask.GetApplicationAsync info.Pid |> Report.await
+        let! app = ExcelHost.ExcelTask.GetApplicationAsync info.Pid
         Report.line output "挂回" (sprintf "Ok pid=%d（只附着，没新建、没退出）" info.Pid)
 
         let snap = STA.run(fun () -> GasDesign.survey app)
@@ -325,7 +325,7 @@ type GasDesignTest(output: ITestOutputHelper) =
             Report.line output "备份" (if backedUp then backup else "已有备份，未重复生成：" + backup)
             Report.line output "备份字节" (sprintf "%d B" (FileInfo backup).Length)
 
-            let app = ExcelHost.ExcelTask.GetApplicationAsync info.Pid |> Report.await
+            let! app = ExcelHost.ExcelTask.GetApplicationAsync info.Pid
             Report.line output "挂回" (sprintf "Ok pid=%d（只附着，没新建、没退出）" info.Pid)
 
             let eBefore, diskBefore =

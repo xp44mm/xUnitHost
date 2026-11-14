@@ -242,7 +242,7 @@ type BurnerSelectTest(output: ITestOutputHelper) =
             Report.line output "磁盘备份" (sprintf "%s（%d 字节）" backup (FileInfo backup).Length)
             Report.line output "挂回" (sprintf "PID %d（只附着，不新建、不 Quit）" pid)
 
-            let app = ExcelHost.ExcelTask.GetApplicationAsync pid |> Report.await
+            let! app = ExcelHost.ExcelTask.GetApplicationAsync pid
             let back = STA.run (fun () -> ExcelHost.Host.pidOf app)
             Should.equal (Some pid) back
 

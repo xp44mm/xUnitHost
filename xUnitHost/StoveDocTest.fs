@@ -121,7 +121,7 @@ type StoveDocTest(output: ITestOutputHelper) =
         let pid = wordPid ()
         Report.line output "目标 PID" (string pid)
 
-        let app = WordTask.GetApplicationAsync pid |> Report.await
+        let! app = WordTask.GetApplicationAsync pid
 
         let name, path, tables =
             STA.run(fun () ->
@@ -169,7 +169,7 @@ type StoveDocTest(output: ITestOutputHelper) =
         File.Copy(target, backup, true)
         Report.line output "备份" (sprintf "%s（%d 字节）" backup (FileInfo(backup).Length))
 
-        let app = WordTask.GetApplicationAsync pid |> Report.await
+        let! app = WordTask.GetApplicationAsync pid
 
         let results =
             STA.run(fun () ->
@@ -267,7 +267,7 @@ type StoveDocTest(output: ITestOutputHelper) =
         File.Copy(target, backup, true)
         Report.line output "备份" (sprintf "%s（%d 字节）" backup (FileInfo(backup).Length))
 
-        let app = WordTask.GetApplicationAsync pid |> Report.await
+        let! app = WordTask.GetApplicationAsync pid
 
         let results =
             STA.run(fun () ->

@@ -234,7 +234,7 @@ type GasParamTest(output: ITestOutputHelper) =
 
         Report.line output "ROT 对象" rawType
 
-        let app = ExcelHost.ExcelTask.GetApplicationAsync info.Pid |> Report.await
+        let! app = ExcelHost.ExcelTask.GetApplicationAsync info.Pid
         Report.line output "挂回" (sprintf "Ok pid=%d（只附着，没新建、没退出）" info.Pid)
 
         let snap = STA.run(fun () -> GasParam.survey app)
@@ -295,7 +295,7 @@ type GasParamTest(output: ITestOutputHelper) =
             Report.line output "备份" (if backedUp then backup else "已有备份，未重复生成：" + backup)
             Report.line output "备份字节" (sprintf "%d B" (FileInfo backup).Length)
 
-            let app = ExcelHost.ExcelTask.GetApplicationAsync info.Pid |> Report.await
+            let! app = ExcelHost.ExcelTask.GetApplicationAsync info.Pid
             Report.line output "挂回" (sprintf "Ok pid=%d（只附着，没新建、没退出）" info.Pid)
 
             let bBefore, cBefore, diskBefore =

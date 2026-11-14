@@ -515,7 +515,7 @@ type GasHeatTest(output: ITestOutputHelper) =
         Report.line output "参数表" (info.describe())
         Report.line output "文档" (doc.describe())
 
-        let app = ExcelHost.ExcelTask.GetApplicationAsync info.Pid |> Report.await
+        let! app = ExcelHost.ExcelTask.GetApplicationAsync info.Pid
         Report.line output "挂回" (sprintf "Ok pid=%d（只附着，没新建、没退出）" info.Pid)
 
         let snap = STA.run(fun () -> HeatBoard.survey app)
@@ -581,7 +581,7 @@ type GasHeatTest(output: ITestOutputHelper) =
             Report.line output "存盘前" (File.GetLastWriteTime(target).ToString("yyyy-MM-dd HH:mm:ss"))
             Report.line output "计算过程" "组分 vol.% → Nm³/h → /22.414 kmol/h → 各组分 kmol/h → Shomate 两温度显焓 → 焓差 → kJ/h / kW / kcal/h"
 
-            let app = ExcelHost.ExcelTask.GetApplicationAsync info.Pid |> Report.await
+            let! app = ExcelHost.ExcelTask.GetApplicationAsync info.Pid
             Report.line output "挂回" (sprintf "Ok pid=%d（只附着，没新建、没退出）" info.Pid)
 
             let readBack, saved, diskAfter, stale = STA.run(fun () -> HeatBoard.write app)

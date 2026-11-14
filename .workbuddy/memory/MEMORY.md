@@ -34,6 +34,11 @@ xUnitHost/bin/Debug/net10.0/xUnitHost.exe -method "*关键字*" -noColor -showLi
 一个类 + 构造函数拿 `ITestOutputHelper`，Fact 是成员方法 `member this.``中文一句话``() : Task = task { … }`（异步任务定义，`let!` / `do!` 串 COM 访问），纯函数放模块里且在类之前。报告写进 `output`：`Report.title` → `line` / `line2 output 标签 子标签 内容` → `conclusion`，一行一个真实值。断言 `Should.equal 期望 实际`（`FSharp.xUnit`）。必须 `-showLiveOutput`。
 - 能在 `task {}` 里 await 的就别套 `Report.await`（它阻塞等待，**禁止在 `Sta.run` 的活儿里用**，会自己等自己死锁）。
 - 旧写法 `let work = task { … }` + `work.GetAwaiter().GetResult()` 只剩存量文件里有，新写一律直接返回 `Task`。
+- **2026-11-14 起 119 个 Fact 全是 `: Task = task { … }`**（不再有同步 Fact）。三处必知：
+  - `do! (match … with …)` / `do! (try … with _ -> ())` 这类**括号独立语句在 task CE 里报 FS0792**，括号还会把后续 `|` 行挤出 offside；去掉括号、让 `|` 与 `match` 对齐即可。
+  - body 里有 `Assert.Skip` 的 match 分支时 CE 结果会泛化，`: Task` 报 **FS0193 Task<unit> 与 Task 不兼容**；写 `: Task<unit>`（xUnit v3 认，能发现也能 Skip）。`} :> Task` 不管用（`}` 在缩进 4 会被当成成员结束）。现存量：DocSyncTest 2 处、StoveDocTest 3 处。
+  - `Task<'T>` 只想要副作用用 `let! _ = work`，`do!` 会报类型错。
+- 模块级同步辅助函数（`fault` / `awaitResult` / `attach` / `build` / `survey`）里的 `GetAwaiter().GetResult()` 与 `Report.await` **保留**——它们不在 CE 里，改成 `let!` 直接编不过。
 
 ## Excel / XLL 的坑
 - **`Range.Formula` 会给自定义函数补 `@`，`Formula2` 不补**；动态数组必须 `Formula2` 才能 spill。批量写公式一律 `Formula2`。

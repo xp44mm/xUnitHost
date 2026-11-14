@@ -1083,11 +1083,14 @@ type AttachedConvertTest(output: ITestOutputHelper) =
         Report.line output "黑板" (info.describe())
         Report.line output "现场" (sprintf "WINWORD 进程 %A" (Set.toList before))
 
-        let app =
-            try
-                Ok(WordHost.WordTask.GetApplicationAsync info.Pid |> fun t -> t.GetAwaiter().GetResult())
-            with ex ->
-                Error(Errors.explain ex)
+        let! app =
+            task {
+                try
+                    let! attached = WordHost.WordTask.GetApplicationAsync info.Pid
+                    return Ok attached
+                with ex ->
+                    return Error(Errors.explain ex)
+            }
 
         match app with
         | Error message ->

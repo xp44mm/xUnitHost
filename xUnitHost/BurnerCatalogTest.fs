@@ -152,7 +152,7 @@ type BurnerCatalogTest(output: ITestOutputHelper) =
                     Report.line output "同名副本" (sprintf "%s → %s" (BurnerList.shortPath item.Path) alias)
                 | None -> ())
 
-            let app = ExcelHost.ExcelTask.GetApplicationAsync pid |> Report.await
+            let! app = ExcelHost.ExcelTask.GetApplicationAsync pid
             Should.equal (Some pid) (STA.run (fun () -> ExcelHost.Host.pidOf app))
 
             let result =

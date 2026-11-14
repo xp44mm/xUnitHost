@@ -327,7 +327,7 @@ type GasFlueTest(output: ITestOutputHelper) =
         Report.line output "参数表" (info.describe())
         Report.line output "文档" (doc.describe())
 
-        let app = ExcelHost.ExcelTask.GetApplicationAsync info.Pid |> Report.await
+        let! app = ExcelHost.ExcelTask.GetApplicationAsync info.Pid
         Report.line output "挂回" (sprintf "Ok pid=%d（只附着，没新建、没退出）" info.Pid)
 
         let snap = STA.run(fun () -> FlueBoard.survey app)
@@ -398,7 +398,7 @@ type GasFlueTest(output: ITestOutputHelper) =
             Report.line output "理论空气 L0" (sprintf "%.3f Nm³/Nm³煤气" (FlueCalc.l0 FlueCalc.designGas))
             Report.line output "湿基产物量" (sprintf "%.3f Nm³/Nm³煤气" v.Wet)
 
-            let app = ExcelHost.ExcelTask.GetApplicationAsync info.Pid |> Report.await
+            let! app = ExcelHost.ExcelTask.GetApplicationAsync info.Pid
             Report.line output "挂回" (sprintf "Ok pid=%d（只附着，没新建、没退出）" info.Pid)
 
             let cAfter, saved, diskAfter = STA.run(fun () -> FlueBoard.write app alpha reason)

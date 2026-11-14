@@ -35,8 +35,8 @@ type StaThreadTest(output: ITestOutputHelper) =
             let a = STA.runAsync (fun () -> order.Add "一")
             let b = STA.runAsync (fun () -> order.Add "二")
             STA.run (fun () -> order.Add "三") |> ignore
-            Report.await a
-            Report.await b
+            do! a
+            do! b
 
             let seam = String.Join("", order)
             Report.line output "顺序" seam
