@@ -36,7 +36,8 @@ xUnitHost/bin/Debug/net10.0/xUnitHost.exe -method "*关键字*" -noColor -showLi
 - 旧写法 `let work = task { … }` + `work.GetAwaiter().GetResult()` 只剩存量文件里有，新写一律直接返回 `Task`。
 - **2026-11-14 起 119 个 Fact 全是 `: Task = task { … }`**（不再有同步 Fact）。三处必知：
   - `do! (match … with …)` / `do! (try … with _ -> ())` 这类**括号独立语句在 task CE 里报 FS0792**，括号还会把后续 `|` 行挤出 offside；去掉括号、让 `|` 与 `match` 对齐即可。
-  - body 里有 `Assert.Skip` 的 match 分支时 CE 结果会泛化，`: Task` 报 **FS0193 Task<unit> 与 Task 不兼容**；写 `: Task<unit>`（xUnit v3 认，能发现也能 Skip）。`} :> Task` 不管用（`}` 在缩进 4 会被当成成员结束）。现存量：DocSyncTest 2 处、StoveDocTest 3 处。
+  - **`open Microsoft.Office.Interop.Word` 的文件里，裸 `Task` 是 Word 的 `Microsoft.Office.Interop.Word.Task`（任务对象），不是 .NET 的 Task**：写 `: Task` 报 **FS0193 Task<unit> 与 Task 不兼容**，加 `:> Task` / `:?>` 都没用（转成一个 COM 对象）。写法是**全限定** `: System.Threading.Tasks.Task`，不需要任何 cast。`Task<unit>` 之所以编得过纯属侥幸——非泛型名字被占用后，泛型 `Task<unit>` 只能落到 .NET 那个。现存量已全改：DocSyncTest 2 处、StoveDocTest 3 处。
+  - `}` 在缩进 4 结尾、后面接 `:> Task` 会被当成成员结束（offside），这也是别在 Fact 尾巴上做转换的另一个理由。
   - `Task<'T>` 只想要副作用用 `let! _ = work`，`do!` 会报类型错。
 - 模块级同步辅助函数（`fault` / `awaitResult` / `attach` / `build` / `survey`）里的 `GetAwaiter().GetResult()` 与 `Report.await` **保留**——它们不在 CE 里，改成 `let!` 直接编不过。
 

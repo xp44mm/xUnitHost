@@ -115,7 +115,7 @@ type StoveDocTest(output: ITestOutputHelper) =
             failwithf "「%s」那一格的原文既不是旧值也不是新值，未改动：%s" keyword before
 
     [<Fact>]
-    member this.``计算书摘要 只读清点表2的管径三行``() : Task<unit> = task {
+    member this.``计算书摘要 只读清点表2的管径三行``() : System.Threading.Tasks.Task = task {
         Report.title output "计算书摘要　只读清点：管径那三格的原文"
 
         let pid = wordPid ()
@@ -153,7 +153,7 @@ type StoveDocTest(output: ITestOutputHelper) =
     }
 
     [<Fact>]
-    member this.``计算书摘要 改管径两行并保存``() : Task<unit> = task {
+    member this.``计算书摘要 改管径两行并保存``() : System.Threading.Tasks.Task = task {
         Report.title output "计算书摘要　改管径：煤气支管 φ250、燃烧器外管 φ600"
 
         let pid = wordPid ()
@@ -256,7 +256,7 @@ type StoveDocTest(output: ITestOutputHelper) =
     }
 
     [<Fact>]
-    member this.``计算书摘要 插入助燃风总管一行``() : Task<unit> = task {
+    member this.``计算书摘要 插入助燃风总管一行``() : System.Threading.Tasks.Task = task {
         Report.title output "计算书摘要　插入「助燃风总管」一行（φ550 / 13.92 m/s）"
 
         let pid = wordPid ()

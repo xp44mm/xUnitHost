@@ -216,7 +216,7 @@ module internal DocSync =
 type DocSyncTest(output: ITestOutputHelper) =
 
     [<Fact>]
-    member this.``真表：清点技术方案三张设备清单表（一个文件都不动）``() : Task<unit> = task {
+    member this.``真表：清点技术方案三张设备清单表（一个文件都不动）``() : System.Threading.Tasks.Task = task {
         match DocSync.dir () with
         | None -> Assert.Skip("不硬编码路径：设 XUNITHOST_DN_DIR=<目录> 才清点")
         | Some dir ->
@@ -246,7 +246,7 @@ type DocSyncTest(output: ITestOutputHelper) =
     }
 
     [<Fact>]
-    member this.``真表：补入口电动挡板门行到技术方案三张设备清单表``() : Task<unit> = task {
+    member this.``真表：补入口电动挡板门行到技术方案三张设备清单表``() : System.Threading.Tasks.Task = task {
         match DocSync.dir () with
         | None -> Assert.Skip("不硬编码路径：设 XUNITHOST_DN_DIR=<目录> 才补行")
         | Some dir ->
