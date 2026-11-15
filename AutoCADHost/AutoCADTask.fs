@@ -92,11 +92,18 @@ let addDrawingAsync (timeoutMs: int) (app: IAcadApplication) : Task<IAcadDocumen
 /// 关掉一个文档，**丢掉改动**（绝不弹保存框）。忙就重试 —— 关闭同样会被
 /// RPC_E_CALL_REJECTED 拒，一次关不掉就把空白 tab 留在用户的 acad 里。
 ///
-/// 只用来关自己 Add 的那个；用户自己打开的图纸不该走到这里。
+/// 关完还要收拾一阵（切活动文档、重生成）：实测关闭后立刻读 `Documents.Count` 也会被拒
+/// （2026-11-15）。所以这里顺手探活，调用方拿回来就能接着用 acad。
+///
+/// 只用来关自己 Add / Open 的那个；用户自己打开的图纸不该走到这里。
 /// 线程规矩同 addDrawingAsync：在非 STA 的调用方 await。
 let closeDrawingAsync (timeoutMs: int) (doc: IAcadDocument) : Task<unit> =
     task {
+        // doc 关掉之后就不能再向它要 Application 了，先取出来
+        let app = STA.run(fun () -> doc.Application)
+
         retryWhileBusy timeoutMs (fun () -> STA.run(fun () -> doc.Close(box false, Type.Missing)))
+        retryWhileBusy timeoutMs (fun () -> STA.run(fun () -> app.Documents.Count) |> ignore)
     }
 
 /// 任意启动动作，等 EndCommand；结果就是那条命令的名字。
@@ -140,6 +147,58 @@ let openDrawingAsync
     (start: unit -> unit)
     : Task<string> =
     AcadBeginEnd.runWith options (AcadBeginEnd.openDrawing app) start
+
+
+/// 打开一个 dwg 文件，**等 EndOpen 真的到了**再交回打开的文档。
+///
+/// 「打开图纸」是独立的一步：不给 start，也不走命令行 / LISP —— 打开就是打开，
+/// 跟之后在文档里跑什么无关。用 start 版自己拼，容易顺手塞进 SendCommand 或 LISP，
+/// 那就成了「打开 + 干活」搅在一起，出事时看不出是哪一步。
+///
+/// 只读打开（ReadOnly=true）：绝不改源文件。若这个文件已经开着，acad 返回已打开的那份。
+///
+/// 与 addDrawingAsync 的分工：新建（Documents.Add）派的是 NewDrawing、**不派 EndOpen**
+/// （实测，见 `AutoCAD 探测新建文档会派哪些事件`），所以这两条路各有各的信号，别互串。
+///
+/// EndOpen 到了不等于 acad 空下来了：实测打开后立刻读 doc.Name 仍被 RPC_E_CALL_REJECTED 拒
+/// （2026-11-15，同一份 pipa-11 副本）。所以跟新建一样，交回前先探活 —— 事件解决「什么时候
+/// 算开完」，探活解决「此刻能不能受理」，两件事，谁也不能替谁。
+let openDrawingFileAsync
+    (options: EventPair.Options)
+    (app: IAcadApplication)
+    (fileName: string)
+    : Task<IAcadDocument> =
+    task {
+        let opened = ref (null: IAcadDocument)
+
+        let readyMs =
+            match options.Timeout with
+            | Some limit -> int limit.TotalMilliseconds
+            | None -> 20000
+
+        let start () =
+            opened.Value <- app.Documents.Open(fileName, box true, Type.Missing)
+
+        try
+            // STA.runAsync 交回的是「订阅那一步」的 Task，.Unwrap() 才是等 EndOpen 的那条
+            let! _ =
+                (STA.runAsync(fun () -> AcadBeginEnd.runWith options (AcadBeginEnd.openDrawing app) start))
+                    .Unwrap()
+
+            retryWhileBusy readyMs (fun () -> STA.run(fun () -> app.Documents.Count) |> ignore)
+
+            return opened.Value
+        with ex ->
+            // 开了一半也算：别把一份只读副本留在用户的 acad 里（临时目录回头就删了）
+            if not (isNull opened.Value) then
+                try
+                    retryWhileBusy 5000 (fun () -> STA.run(fun () -> opened.Value.Close(box false, Type.Missing)))
+                with _ ->
+                    ()
+
+            ExceptionDispatchInfo.Capture(ex).Throw()
+            return Unchecked.defaultof<IAcadDocument>
+    }
 
 
 // ── 特殊输入：LISP ────────────────────────────────────────────

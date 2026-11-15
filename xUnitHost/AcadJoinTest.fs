@@ -10,6 +10,7 @@
 namespace XUnitHost
 
 open System
+open System.Collections.Concurrent
 open System.IO
 open System.Text
 open System.Text.RegularExpressions
@@ -409,6 +410,199 @@ type AcadJoinTest(output: ITestOutputHelper) =
                 ()
     }
 
+    // ─────────────────── 探测：Documents.Add 到底派哪些事件 ───────────────────
+    //
+    // 2026-11-15 的疑问：Add 之后能不能不靠「探活」而靠事件判断新文档已经就绪？
+    // 应用级事件里没有 DocumentActivated，最像的是 NewDrawing（还有一种说法是 EndOpen）。
+    // 这条把 NewDrawing / BeginOpen·EndOpen / BeginCommand·EndCommand / BeginLisp·EndLisp
+    // 全挂上，然后新建一个文档，按时间戳把实际派到的记下来 —— 派什么、什么时候派，
+    // 一看就知道等哪个信号靠谱。
+    //
+    // 注意：handler 里只记一行字符串，绝不做 COM 操作（在事件处理器里关文档 / 发命令会撞锁）。
+
+    [<Fact>]
+    member this.``AutoCAD 探测新建文档会派哪些事件``() : Task = task {
+        Report.title output "acad　探测：Documents.Add 会派哪些应用级事件"
+
+        let pidText = Environment.GetEnvironmentVariable "XUNITHOST_ACAD_PID"
+
+        if String.IsNullOrWhiteSpace pidText then
+            Assert.Skip("没设 XUNITHOST_ACAD_PID：这条要在活着的 acad 上做，先看进程号再设环境变量")
+
+        let pid = int pidText
+
+        let! acad = AutoCADTask.GetApplicationAsync pid
+
+        let log = ConcurrentQueue<string>()
+        let stamp (label: string) = log.Enqueue(sprintf "%s  %s" (DateTime.Now.ToString "HH:mm:ss.fff") label)
+
+        // 连接点必须与 RCW 同公寓：全在 STA 上挂，退订也回 STA 摘
+        let unsubscribe =
+            STA.run(fun () ->
+                let events = acad :?> _DAcadApplicationEvents_Event
+
+                let newDrawing =
+                    _DAcadApplicationEvents_NewDrawingEventHandler(fun () -> stamp "NewDrawing")
+
+                let beginOpen =
+                    _DAcadApplicationEvents_BeginOpenEventHandler(fun (_: byref<string>) -> stamp "BeginOpen")
+
+                let endOpen =
+                    _DAcadApplicationEvents_EndOpenEventHandler(fun (_: string) -> stamp "EndOpen")
+
+                let beginCommand =
+                    _DAcadApplicationEvents_BeginCommandEventHandler(fun (name: string) -> stamp (sprintf "BeginCommand %s" name))
+
+                let endCommand =
+                    _DAcadApplicationEvents_EndCommandEventHandler(fun (name: string) -> stamp (sprintf "EndCommand %s" name))
+
+                let beginLisp =
+                    _DAcadApplicationEvents_BeginLispEventHandler(fun (_: string) -> stamp "BeginLisp")
+
+                let endLisp = _DAcadApplicationEvents_EndLispEventHandler(fun () -> stamp "EndLisp")
+
+                events.add_NewDrawing newDrawing
+                events.add_BeginOpen beginOpen
+                events.add_EndOpen endOpen
+                events.add_BeginCommand beginCommand
+                events.add_EndCommand endCommand
+                events.add_BeginLisp beginLisp
+                events.add_EndLisp endLisp
+
+                fun () ->
+                    events.remove_NewDrawing newDrawing
+                    events.remove_BeginOpen beginOpen
+                    events.remove_EndOpen endOpen
+                    events.remove_BeginCommand beginCommand
+                    events.remove_EndCommand endCommand
+                    events.remove_BeginLisp beginLisp
+                    events.remove_EndLisp endLisp)
+
+        Report.line output "订阅" "NewDrawing / BeginOpen·EndOpen / BeginCommand·EndCommand / BeginLisp·EndLisp"
+
+        let mutable doc: IAcadDocument = null
+
+        try
+            stamp "before Add"
+
+            // 直接用 COM 新建，不走 addDrawingAsync：那条中间有探活，时间线会被搅混
+            doc <- STA.run(fun () -> acad.Documents.Add(Type.Missing) :> IAcadDocument)
+
+            stamp "Add returned"
+
+            // 回到池线程等两秒：STA 空着才能泵消息、把事件收进来（在 STA 上 Sleep 会堵住自己）
+            do! Task.Delay 2000
+
+            let lines = log.ToArray()
+
+            Report.line output "时间线" (sprintf "%d 条事件" lines.Length)
+
+            for line in lines do
+                Report.line output "事件" line
+
+            // 两种「就绪信号」各有没有出现
+            let has (name: string) = lines |> Array.exists(fun (line: string) -> line.Contains name)
+
+            Report.line output "NewDrawing" (sprintf "%b" (has "NewDrawing"))
+            Report.line output "EndOpen" (sprintf "%b" (has "EndOpen"))
+            Report.line output "EndCommand" (sprintf "%b" (has "EndCommand"))
+            Report.line output "EndLisp" (sprintf "%b" (has "EndLisp"))
+
+            Report.line output "新图" (STA.run(fun () -> doc.Name))
+
+            Report.conclusion output "探测完成：上面就是 Add 期间真实派到的事件（有 NewDrawing 才可能拿它当就绪信号）"
+        finally
+            if not (isNull doc) then
+                try
+                    // finally 里不能 await，就地等：当前线程不是 STA，不会自等
+                    (AutoCADTask.closeDrawingAsync 5000 doc).GetAwaiter().GetResult()
+                with _ ->
+                    ()
+
+            try
+                STA.run(fun () -> unsubscribe ())
+            with _ ->
+                ()
+    }
+
+    // ─────────────────── 探测：打开一份 dwg 是独立的一步 ───────────────────
+    //
+    // 「打开文档」不掺进 LISP、也不走命令行：COM 的 Documents.Open + 等 EndOpen。
+    // 这条拿一份副本只读打开，读回 Name / 实体数，再关掉 —— 证明这条路本身是通的，
+    // 跟文档里之后要跑什么无关。
+
+    [<Fact>]
+    member this.``AutoCAD 打开一份 dwg 等 EndOpen``() : Task = task {
+        Report.title output "acad　打开一份 dwg（COM Open + 等 EndOpen，不经过 LISP）"
+
+        let pidText = Environment.GetEnvironmentVariable "XUNITHOST_ACAD_PID"
+
+        if String.IsNullOrWhiteSpace pidText then
+            Assert.Skip("没设 XUNITHOST_ACAD_PID：这条要在活着的 acad 上做，先看进程号再设环境变量")
+
+        let pid = int pidText
+
+        let dir =
+            match Environment.GetEnvironmentVariable "XUNITHOST_SYMBOL_DIR" with
+            | null
+            | "" -> @"C:\Application Data\AutoCAD\PID符号库"
+            | value -> value
+
+        let sample = Path.Combine(dir, "pipa-11.dwg")
+
+        if not (File.Exists sample) then
+            failwithf "样本不存在：%s" sample
+
+        // 纯 ASCII 临时目录里放副本：只读打开，就算写坏也坏在副本上
+        let temp =
+            Path.Combine(Path.GetTempPath(), "xunit_open_" + Guid.NewGuid().ToString("N").Substring(0, 8))
+
+        Directory.CreateDirectory temp |> ignore
+        let copy = Path.Combine(temp, "pipa-11.dwg")
+        File.Copy(sample, copy)
+
+        Report.line output "样本" (sprintf "%s｜%d 字节" copy (FileInfo(copy).Length))
+
+        let sourceSize = FileInfo(sample).Length
+
+        try
+            let! acad = AutoCADTask.GetApplicationAsync pid
+
+            Report.line output "现场" (sprintf "PID %d｜打开着 %d 份文档" pid (STA.run(fun () -> acad.Documents.Count)))
+
+            let options =
+                { EventPair.defaults with
+                    Timeout = Some(TimeSpan.FromSeconds 60.0)
+                    Unsubscribe = fun s -> STA.runAsync(fun () -> s.Dispose()) |> ignore }
+
+            let! doc = AutoCADTask.openDrawingFileAsync options acad copy
+
+            Report.line output "打开" (sprintf "%s｜%s" (STA.run(fun () -> doc.Name)) (STA.run(fun () -> doc.FullName)))
+
+            Report.line
+                output
+                "内容"
+                (sprintf "模型空间 %d 个实体" (STA.run(fun () -> doc.ModelSpace.Count)))
+
+            // 只读打开：源文件一个字节都不该变
+            Should.equal sourceSize (FileInfo(sample).Length)
+            Report.line output "源文件" (sprintf "%s｜%d 字节（未动）" sample (FileInfo(sample).Length))
+
+            do! AutoCADTask.closeDrawingAsync 10000 doc
+
+            Report.line
+                output
+                "收尾"
+                (sprintf "已关｜现场剩 %d 份文档" (STA.run(fun () -> acad.Documents.Count)))
+
+            Report.conclusion output "通过：COM 打开 + EndOpen 这条路可用，与文档里跑不跑 LISP 无关"
+        finally
+            try
+                Directory.Delete(temp, true)
+            with _ ->
+                ()
+    }
+
     // ─────────────────── 清场：关掉历次失败留下的空白未命名文档 ───────────────────
     //
     // Fact 中途失败时新开的.DrawingN 会留在用户的 acad 里。这条只认两个条件**同时**成立：
@@ -450,16 +644,16 @@ type AcadJoinTest(output: ITestOutputHelper) =
                 (sprintf "文档 %s" name)
                 (sprintf "落盘=%s｜模型空间 %d 个实体" (if saved = "" then "否" else saved) used)
 
-        // 两种垃圾：① 从未落盘的空白 DrawingN；② 落盘到我那条临时目录（xunit_pipa_*）的图
-        // —— 临时目录是 GUID 起的名字，用户不可能往里存东西，所以那个路径下的文档一律算孤儿，
-        //    不管模型空间里有几个实体（失败了也一样得关掉）
+        // 两种垃圾：① 从未落盘的空白 DrawingN；② 落盘在 xunit_* 临时目录里的图
+        // —— 那套目录名是 GUID 起的（xunit_pipa_ / xunit_open_ / xunit_probe_），用户不可能往里
+        //    存东西，所以那个路径下的文档一律算孤儿，不管模型空间里有几个实体
         let victims =
             snapshot
             |> List.filter(fun (name, saved, used) ->
                 if saved = "" then
                     used = 0 && Regex.IsMatch(name, @"^Drawing\d+\.dwg$")
                 else
-                    saved.Contains "xunit_pipa_")
+                    saved.Contains "xunit_")
             |> List.map(fun (name, _, _) -> name)
 
         for name in victims do
