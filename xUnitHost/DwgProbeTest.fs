@@ -2,18 +2,17 @@
 ///   一条纯计算（拿内嵌的小报告验解析，离线也能跑）；
 ///   一条真跑 accoreconsole（只碰 %TEMP% 里的副本，原件只读）。
 ///
-/// 复用法：XUNITHOST_DWG=<任意 .dwg> 后单跑 `-m "*DwgProbeTest*"`（AcadMgdHostXUnit.exe）；
-///         或直接 `AcadMgdHostXUnit\dwg-probe.cmd "某张图.dwg"`。
+/// 复用法：XUNITHOST_DWG=<任意 .dwg> 后单跑 `-m "*DwgProbeTest*"`（xUnitHost.exe）；
+///         或直接 `xUnitHost\dwg-probe.cmd "某张图.dwg"`。
 /// 断言只验「报告自洽」，不写死任何一张图的实体数，换图照样能过。
-namespace AcadMgdHostXUnit
+namespace XUnitHost
 
 open System
 open System.IO
 open System.Threading.Tasks
 open Xunit
 open FSharp.xUnit
-// 实现已移到 AcadMgdHost/DwgProbeHost.fs（主机侧驱动），这里只管 Fact
-open AcadMgdHost
+// 实现就在本项目的 DwgProbeHost.fs（主机侧驱动），这里只管 Fact
 
 type DwgProbeTest(output: ITestOutputHelper) =
 

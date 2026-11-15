@@ -8,6 +8,8 @@
       四条转换住在各自 host 库的末尾，两侧对称：WordHost/DocIO.fs + DocUpgrade.fs、
             ExcelHost/BookIO.fs + XlsUpgrade.fs（各一份文件放两条转换 + 一个判宏选路的统一入口）
       后面：各个 Fact。第二个进程就是它自己再起一份（SecondProcessTest.fs），没有别的程序。
+      并联：accoreconsole 那条线（插件守卫 / DWG 探针 / 五角星）也在这个 exe 里，只起外部
+            accoreconsole 进程，与本进程加载的 Office / AutoCAD COM 互不相干。
   -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -65,9 +67,17 @@
     <!-- 山西太钢技术协议：挂回正开着的 Word，只读读出燃烧器的燃料量 / 助燃风量 -->
     <Compile Include="TaigangProtocolTest.fs" />
     <Compile Include="PptUpgradeTest.fs" />
-    <!-- accoreconsole / NETLOAD 插件那一整条线已独立到 AcadMgdHostXUnit 项目：
-         五角星几何与源码、插件合规守卫、DWG 离线探针的 Fact 都在那边。
-         本文件只留 Word / Excel / PPT / AutoCAD COM 通道的测试。 -->
+    <!-- accoreconsole / NETLOAD 插件那条线：与 Office 的 Fact 住在同一个 exe。
+         跨软件传数据（Excel 读出的参数直接拿去画 DWG）因此是一个 task {} 顺序调用，不用跨进程传。
+         这里只起外部 accoreconsole 进程，与本进程加载的 AutoCAD COM Interop 互不相干。 -->
+    <!-- 五角星纯几何：插件 AcadMgdHost/StarGeometry.fs 另有本地副本，改一处要同步另一处 -->
+    <Compile Include="StarGeometry.fs" />
+    <Compile Include="AcadMgdStarTest.fs" />
+    <!-- 插件合规守卫：产物 AssemblyRef / fsproj 引用 / 源码 / 输出目录 / 真机 NETLOAD -->
+    <Compile Include="AcadMgdGuardTest.fs" />
+    <!-- 主机侧驱动：复制图纸到 %TEMP%，另起 accoreconsole 导出线型/图层/实体；插件 fsproj 不登记它 -->
+    <Compile Include="DwgProbeHost.fs" />
+    <Compile Include="DwgProbeTest.fs" />
     <!-- 一对 Begin/End 事件 → 一个 Task：假事件源离线自检（排在挂回之前，两者各自独立） -->
     <Compile Include="FakeEventPair.fs" />
     <Compile Include="EventPairTest.fs" />
@@ -106,6 +116,8 @@
     <ProjectReference Include="..\WordHost\WordHost.fsproj" />
     <ProjectReference Include="..\ExcelHost\ExcelHost.fsproj" />
     <ProjectReference Include="..\PowerPointHost\PowerPointHost.fsproj" />
+    <!-- 只声明构建顺序：插件是 netstandard2.0 且带 AutoCAD DLL 引用，不给本项目当程序集引用 -->
+    <ProjectReference Include="..\AcadMgdHost\AcadMgdHost.fsproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
   <ItemGroup>

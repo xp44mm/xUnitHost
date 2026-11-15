@@ -10,7 +10,7 @@
 ///   ⑤ 真机起一次 accoreconsole，NETLOAD 后跑 XH_HELLO / XH_DB，证明 DLL 真能加载、命令真能注册。
 ///
 /// 全部只读：不新建图纸、不写源 DWG；真机那条只碰 %TEMP% 里自己的副本与脚本。
-namespace AcadMgdHostXUnit
+namespace XUnitHost
 
 open System
 open System.Diagnostics
@@ -27,7 +27,7 @@ open OsHost
 /// 纯函数部分：只读文件，不碰真机，也不起进程。
 module internal CoreGuard =
 
-    /// 测试 exe 在 AcadMgdHostXUnit/bin/Debug/net10.0/，上溯四层回到解决方案根
+    /// 测试 exe 在 xUnitHost/bin/Debug/net10.0/，上溯四层回到解决方案根
     let root () =
         Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."))
 

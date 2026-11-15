@@ -8,7 +8,7 @@
 - 用户平时开着 Office/AutoCAD：只跑 `-m` 不跑 `-a`；从零起实例的 Fact 用 `requireClean`，不干净就 Skip，**绝不为跑通去关用户实例**。
 
 ## 项目与命令
-`OsHost`（OS 层／STA／Process／TextFile／Rot／Identity）、`WordHost`、`ExcelHost`、`PowerPointHost`、`AutoCADHost`、`AcadMgdHost`（accoreconsole NETLOAD 插件）、`AcadMgdHostXUnit`（用户 11-15 点名新增，专门跑 accoreconsole）、`xUnitHost`（Word/Excel/PPT/COM 那条线，**直接跑 exe，不能 `dotnet test`**）。**不许私自新建项目**（这次是用户点名）。
+`OsHost`（OS 层／STA／Process／TextFile／Rot／Identity）、`WordHost`、`ExcelHost`、`PowerPointHost`、`AutoCADHost`、`AcadMgdHost`（accoreconsole NETLOAD 插件）、`xUnitHost`（Word/Excel/PPT/COM 与 accoreconsole 那条线**同一个 exe**，**直接跑 exe，不能 `dotnet test`**）。**不许私自新建项目**（这次是用户点名）。
 ```
 dotnet build xUnitHost.slnx -v q
 xUnitHost/bin/Debug/net10.0/xUnitHost.exe -method "*关键字*" -noColor -showLiveOutput   # 通配符只许首尾
@@ -38,13 +38,14 @@ AcadMgdHostXUnit/bin/Debug/net10.0/AcadMgdHostXUnit.exe -method "*关键字*" -n
 ## accoreconsole 插件与 DWG 探针
 - `AcadMgdHost`（netstandard2.0／F#）只引 `accoremgd.dll` + `acdbmgd.dll`（`<Private>false</Private>`），**绝不引 acmgd.dll／UI 程序集**，不引 OsHost；不用 NuGet AutoCAD.NET（本机 2020 无 `acmgdcore.dll`），直接 HintPath。输出 `Console.WriteLine` + `ACADMGDHOST_LOG` 日志文件，不用 `Editor`。
 - **命名空间坑**：`Autodesk.AutoCAD.ApplicationServices.Application` 在 **AcMgd.dll**；accoremgd 里只有 `...ApplicationServices.Core.Application`（有 `get_DocumentManager`）。取当前库优先 `HostApplicationServices.WorkingDatabase`。
-- 守卫：改引用前用 **AcadMgdHostXUnit.exe** 跑 `-m "*AcadMgdGuardTest*"`（3 条：产物 AssemblyRef／fsproj／源码／输出目录、真机 NETLOAD、负向自检）。`readConfig` 只查 `<Reference>`，**`ProjectReference` 到 OsHost 不会被抓**（盲区）。
+- 守卫：改引用前用 **xUnitHost.exe** 跑 `-m "*AcadMgdGuardTest*"`（3 条：产物 AssemblyRef／fsproj／源码／输出目录、真机 NETLOAD、负向自检）。`readConfig` 只查 `<Reference>`，**`ProjectReference` 到 OsHost 不会被抓**（盲区）。
 - `.scr`：`(setvar "secureload" 0)`／`(setvar "filedia" 0)`／`(command "_.netload" "<正斜杠路径>")`／命令名／`_.quit _y`；`/i` 必给种子 DWG。日志证实 CLR 4.0.30319.42000。
 - **「不引 OsHost」是架构／部署约定，不是技术禁区**（11-15 实证）：9 个依赖 DLL 齐全时 NETLOAD 跑得通（Process.ids／TextFile／STA.run 都正常）；缺 `OsHost.dll` 时插件加载与命令注册都成功，**一调用命令 JIT 才解析 → accoreconsole exit=1 静默死亡**；只带主 DLL 则明确报 `FileNotFoundException: FSharp.Core`。代价：输出 2→9 个 DLL、带 11 个 P/Invoke（user32／ole32／oleaut32）、CodePages 包进 .NET Framework AppDomain。
-- **依赖取舍定论**：插件侧既不引整个程序集也不「重写进程功能」——`OsHost.Process` 是主机侧「谁起的谁关」的进程账本（ids／startedMs／exePath／waitGone／kill／shutdown），插件在 accoreconsole 内没对象可驱动；插件里只有一行 `GetCurrentProcess().ProcessName` 与一行 ASCII 解码，不构成重复。主机侧 `AcadMgdHostXUnit` 已 ProjectReference OsHost，`DwgProbeHost` 用它不受约束。真要共享纯函数走**源码级链接编译**（`<Compile Include="..\...\X.fs" Link="..."/>`）；注意 `TextFile.fs` 编译期需 `System.Text.Encoding.CodePages` 包，`Process.fs` 依赖 `Clock.fs` 不能单文件链接。
-- `AcadMgdHostXUnit/DwgProbeHost.fs`（`module AcadMgdHost.DwgProbe`）是**主机侧**「另起 accoreconsole」的代码，物理与编译都归 `AcadMgdHostXUnit`，插件 fsproj 完全不登记它。一键 `AcadMgdHostXUnit\dwg-probe.cmd "任意.dwg"`，`XUNITHOST_DWG`／`XUNITHOST_ACCORECONSOLE` 可覆盖；产物 `%TEMP%\xUnitHost-dwgprobe\`，原件只读。`.lsp`／`.scr` 纯 ASCII+CRLF 无 BOM、LISP 路径用正斜杠、report.txt 是 GBK、stdout 是 UTF-16LE 无 BOM、读 stdout 前先 Dispose `File.Create`。断言只验自洽，换图可复用。Fact `-m "*DwgProbeTest*"`。
+- **依赖取舍定论**：插件侧既不引整个程序集也不「重写进程功能」——`OsHost.Process` 是主机侧「谁起的谁关」的进程账本（ids／startedMs／exePath／waitGone／kill／shutdown），插件在 accoreconsole 内没对象可驱动；插件里只有一行 `GetCurrentProcess().ProcessName` 与一行 ASCII 解码，不构成重复。主机侧 `xUnitHost` 已 ProjectReference OsHost，`DwgProbeHost` 用它不受约束。真要共享纯函数走**源码级链接编译**（`<Compile Include="..\...\X.fs" Link="..."/>`）；注意 `TextFile.fs` 编译期需 `System.Text.Encoding.CodePages` 包，`Process.fs` 依赖 `Clock.fs` 不能单文件链接。
+- `xUnitHost/DwgProbeHost.fs`（`module XUnitHost.DwgProbe`）是**主机侧**「另起 accoreconsole」的代码，物理与编译都归 `xUnitHost`，插件 fsproj 完全不登记它。一键 `xUnitHost\dwg-probe.cmd "任意.dwg"`，`XUNITHOST_DWG`／`XUNITHOST_ACCORECONSOLE` 可覆盖；产物 `%TEMP%\xUnitHost-dwgprobe\`，原件只读。`.lsp`／`.scr` 纯 ASCII+CRLF 无 BOM、LISP 路径用正斜杠、report.txt 是 GBK、stdout 是 UTF-16LE 无 BOM、读 stdout 前先 Dispose `File.Create`。断言只验自洽，换图可复用。Fact `-m "*DwgProbeTest*"`。
 
-- **零链接原则**（用户 11-15 定）：`<Compile>` 一律指向本项目目录内的源文件，全仓 0 处 `Link`／`..\`；文件物理放在哪个项目就只由哪个项目编译，搬不动（依赖编不过）的就别搬。`AcadMgdHostXUnit` 自带精简 `Report.fs`（不链接 `xUnitHost/Common.fs`）；纯几何 `StarGeometry.fs` 在插件与测试项目各一份本地副本，改一处要同步另一处。
+- **零链接原则**（用户 11-15 定）：`<Compile>` 一律指向本项目目录内的源文件，全仓 0 处 `Link`／`..\`；文件物理放在哪个项目就只由哪个项目编译，搬不动（依赖编不过）的就别搬。accoreconsole 那几条 Fact 的 `Report` 用 `xUnitHost/Common.fs` 那份（四个函数逐字相同，曾为它单开一份精简副本，11-15 合并时删掉）；纯几何 `StarGeometry.fs` 在插件与测试项目各一份本地副本，改一处要同步另一处。
+- **合并判据**（11-15）：跨软件传数据（Excel 参数 → 画 DWG）要同一个 exe 里一个 `task {}` 顺序调用，所以 `AcadMgdHostXUnit` 合回 `xUnitHost`。合并不冲突的硬证据：目标框架／x64／三个 NuGet 包／`xunit.runner.json` 两边逐字相同；`AcadMgdHostXUnit` 全程不引任何 AutoCAD DLL（只起外部 accoreconsole 进程），与本进程的 AutoCAD COM Interop 互不相干；守卫 `root()` 上溯四层在 `xUnitHost/bin/Debug/net10.0/` 下仍是仓库根，一行没改。
 
 ## AutoCAD／LISP 坑
 - `.lsp` 必须 GBK+CRLF（UTF-8 BOM 的 `(load ...)` 直接失败）；生成前检查 GBK 字节不含 `"` `\` `(` `)`。`(getvar "PID")` 在 R23.1 返回 nil，证明跑在哪用 `DWGNAME`／`AutoCADVER`；写文件用 `(vl-princ-to-string …)`，别用 `itoa`（nil／实数报错 → 0 字节文件 + 文件锁）。

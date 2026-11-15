@@ -5,7 +5,7 @@
     照 Autodesk 官方与 batchplot-plugin 的样例：只引用 acdbmgd.dll + accoremgd.dll，
     **绝不引用 acmgd.dll / AcCui / AdUIMgd 等 UI 程序集** —— Core Console 没有 UI。
 
-    改这里的引用之前，先跑 AcadMgdHostXUnit.exe -method "*AcadMgdGuardTest*"：
+    改这里的引用之前，先跑 xUnitHost.exe -method "*AcadMgdGuardTest*"：
     守卫会读编译产物的 AssemblyRef 表，误加 acmgd.dll / 漏设 Private=false 都会当场失败。
 
     三处与其它 host 库刻意不同的地方：

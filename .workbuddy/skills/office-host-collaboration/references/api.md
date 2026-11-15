@@ -7,18 +7,18 @@
 | `OsHost` | netstandard2.0 | 操作系统层：STA 线程、进程账本、窗口 → 进程号、时间/文件时间、COM 底层、异常归因、**现场快照 `Identity`（会话层地址的指纹就是从它来的）**；四家 host 共用 |
 | `WordHost` / `ExcelHost` / `AutoCADHost` | netstandard2.0 | 各管各的：取实例（只取现有 / 取或建）、认自己是谁、收尾、一次性 exec |
 | `PowerPointHost` | netstandard2.0 | `Host.fs`：取/建实例、`CloseAllPresentations` + `QuitWithoutSaving`、`exec` / `execQuery`（方式一；**没有会话层 identity**）；`PptIO.fs`：Open / SaveAs / 幻灯片文字指纹 / 判宏 / 临时文件 / 只读读回；`PptUpgrade.fs`：`PptToPptx`(24) / `PptToPptm`(25) / `PptUpgrade.pptUpgrade`（`convert` 为对齐别名）。互操作程序集 `Interop.PowerPoint16.dll` 由本机 `MSPPT.OLB` 经 TlbImp 生成，放在 `refs/interop16/` |
-| `AcadMgdHost` | netstandard2.0 / x64 | **给 accoreconsole.exe / Core Console 用 NETLOAD 加载的 F# 插件**，与 `AutoCADHost` 的 COM 路线完全无关。只引 `acdbmgd.dll` + `accoremgd.dll`（`Private=false`），**绝不引 `acmgd.dll` 等 UI DLL**；`Probe.fs` + `Commands.fs`（`Entry : IExtensionApplication` / `Commands`：`XH_HELLO`、`XH_DB`、`XH_STAR`）+ `AssemblyInfo.fs`；一次性实验源码就在 `AcadMgdHost/Star.fs` / `StarGeometry.fs`，插件本地编译；`StarGeometry.fs` 在 `AcadMgdHostXUnit/` 另有一份本地副本供几何自检（`ExtensionApplication` / `CommandClass` 程序集属性）+ `test/run.cmd`（`/i` + 绝对路径 `/s` 脚本）。详见下面「AcadMgdHost」一节 |
-| `xUnitHost` | net10.0 Exe | 测试项目，也是测试入口。**前部**公用件：`Common.fs`（报告/认人/忙重试）、`Session.fs`（会话层）、`ConvertCore.fs`（Item/Outcome/Paths）、`Convert.fs`（分派/批量/核对）；四条转换住在各自 host 库末尾，两侧对称（`WordHost/DocIO.fs` + `DocUpgrade.fs` 含 DocToDocx / DocToDocm / DocUpgrade；`ExcelHost/BookIO.fs` + `XlsUpgrade.fs` 含 XlsToXlsx / XlsToXlsm / XlsUpgrade）；后面是各 Fact，包括「第二个进程」自己（`SecondProcessTest.fs`） |
-| `AcadMgdHostXUnit` | net10.0 Exe | 用户 11-15 点名新增的第 8 个项目，**专门跑 accoreconsole**：插件合规守卫 `AcadMgdGuardTest.fs`（3 条）、DWG 离线探针 `DwgProbeHost.fs` + `DwgProbeTest.fs`（2 条）、五角星 `AcadMgdStarTest.fs`（2 条）；自带 `Report.fs` 与纯几何 `StarGeometry.fs` 本地副本，**零链接编译**；一键 `dwg-probe.cmd` |
+| `AcadMgdHost` | netstandard2.0 / x64 | **给 accoreconsole.exe / Core Console 用 NETLOAD 加载的 F# 插件**，与 `AutoCADHost` 的 COM 路线完全无关。只引 `acdbmgd.dll` + `accoremgd.dll`（`Private=false`），**绝不引 `acmgd.dll` 等 UI DLL**；`Probe.fs` + `Commands.fs`（`Entry : IExtensionApplication` / `Commands`：`XH_HELLO`、`XH_DB`、`XH_STAR`）+ `AssemblyInfo.fs`；一次性实验源码就在 `AcadMgdHost/Star.fs` / `StarGeometry.fs`，插件本地编译；`StarGeometry.fs` 在 `xUnitHost/` 另有一份本地副本供几何自检（`ExtensionApplication` / `CommandClass` 程序集属性）+ `test/run.cmd`（`/i` + 绝对路径 `/s` 脚本）。详见下面「AcadMgdHost」一节 |
+| `xUnitHost` | net10.0 Exe | 测试项目，也是测试入口。**前部**公用件：`Common.fs`（报告/认人/忙重试）、`Session.fs`（会话层）、`ConvertCore.fs`（Item/Outcome/Paths）、`Convert.fs`（分派/批量/核对）；四条转换住在各自 host 库末尾，两侧对称（`WordHost/DocIO.fs` + `DocUpgrade.fs` 含 DocToDocx / DocToDocm / DocUpgrade；`ExcelHost/BookIO.fs` + `XlsUpgrade.fs` 含 XlsToXlsx / XlsToXlsm / XlsUpgrade）；后面是各 Fact，包括「第二个进程」自己（`SecondProcessTest.fs`）；**外加 accoreconsole 那条线**：插件合规守卫 `AcadMgdGuardTest.fs`（3 条）、DWG 离线探针 `DwgProbeHost.fs` + `DwgProbeTest.fs`（2 条）、五角星 `AcadMgdStarTest.fs`（2 条）、纯几何 `StarGeometry.fs` 本地副本、一键 `dwg-probe.cmd` —— 与 Office 的 Fact 同一个 exe，跨软件传数据就是一个 `task {}` |
 
-现在是**八个项目**（`xUnitHost.slnx` 就是这八行）：操作系统层 → 四家 COM host + 一家 accoreconsole 插件 → 会话层（测试项目前部）→ `xUnitHost`。
+现在是**七个项目**（`xUnitHost.slnx` 就是这七行）：操作系统层 → 四家 COM host + 一家 accoreconsole 插件 → 会话层（测试项目前部）→ `xUnitHost`。
 `PowerPointHost` 只挂在 `xUnitHost`（测试项目引它 + `Interop.PowerPoint16.dll`），不参与 `Convert.all`
 批量分派：`.ppt` 走 `Host.execQuery` 里直接调 `pptUpgrade`。
-往现有项目**加文件随时可以**（新 Fact、新公用模块），但**不许私自新建项目**：要开新的先问用户
-（`AcadMgdHostXUnit` 是用户 11-15 点名新增的）。**零链接原则**：`<Compile>` 一律指向本项目目录内的
+往现有项目**加文件随时可以**（新 Fact、新公用模块），但**不许私自新建项目**：要开新的先问用户。
+**零链接原则**：`<Compile>` 一律指向本项目目录内的
 源文件，不用 `Link`；文件物理在哪就只由哪个项目编译，搬不动就别搬。
-公用的一律往上收（`OsHost` 或 `xUnitHost/Common.fs`），别再另开小项目；
-`AcadMgdHostXUnit` 自带精简 `Report.fs`，不链接 `Common.fs`。
+公用的一律往上收（`OsHost` 或 `xUnitHost/Common.fs`），别再另开小项目：
+accoreconsole 那几条 Fact 的 `Report` 直接用 `Common.fs` 那份（四个函数逐字相同，合并时删掉了精简副本）。
+（`AcadMgdHostXUnit` 是 11-15 用户点名建的第 8 个项目，当晚又按「跨软件传数据要同一个 exe」合回 `xUnitHost`。）
 
 「另一个进程」不另编程序：跨进程那条 Fact 用 `Report.selfExe()` 把自己再起一份、
 `-method "*第二个进程*"` 只跑那一条，地址和话走环境变量，回话写文件。
@@ -35,7 +35,7 @@ x64 平台（AutoCAD 互操作只有 64 位）。互操作程序集在 `refs/int
 |---|---|
 | 引用 | `C:\Program Files\Autodesk\AutoCAD 2020\acdbmgd.dll` + `accoremgd.dll`，`Private=false`（Copy Local = False，AutoCAD 自带，复制会出现两份）；**绝不引 `acmgd.dll` / `AcCui` / `AdUIMgd` 等 UI DLL**。不引 `OsHost`，不带 COM 依赖 |
 | `module internal Probe` | `Probe.fs`：`line` / `banner`（程序集、TFM、宿主进程、CLR）/ `database`（`HostApplicationServices.WorkingDatabase` + Transaction 读模型空间实体数）。`line` 同时 `Console.WriteLine` 并按 `ACADMGDHOST_LOG` 追加日志文件 |
-| `module internal Star` + `StarGeometry` | 两份一次性实验源码都在 `AcadMgdHost/`（插件本地编译）：`Star.fs`（在 `WorkingDatabase` 里画五角星 → `SaveAs` 到桌面（`ACADMGDHOST_STAR_OUT` 可覆盖）→ 从磁盘重开逐点读回核对）**编不进测试项目**（依赖 `acdbmgd`）；`StarGeometry.fs` 只有纯几何 `vertices` / `innerRatio`（sin18°/sin54°≈0.381966），在 `AcadMgdHostXUnit/` 另有一份本地副本供几何自检，不用 Link |
+| `module internal Star` + `StarGeometry` | 两份一次性实验源码都在 `AcadMgdHost/`（插件本地编译）：`Star.fs`（在 `WorkingDatabase` 里画五角星 → `SaveAs` 到桌面（`ACADMGDHOST_STAR_OUT` 可覆盖）→ 从磁盘重开逐点读回核对）**编不进测试项目**（依赖 `acdbmgd`）；`StarGeometry.fs` 只有纯几何 `vertices` / `innerRatio`（sin18°/sin54°≈0.381966），在 `xUnitHost/` 另有一份本地副本供几何自检，不用 Link |
 | `Entry : IExtensionApplication` | NETLOAD 即调 `Initialize`（无条件报一行 `loaded`）；`ACADMGDHOST_AUTORUN=1` 时直接跑 banner + database，不依赖命令注册 |
 | `Commands` | `[<CommandMethod("XH_HELLO")>]` / `XH_DB` / `XH_STAR` 三个自定义命令 |
 | `AssemblyInfo.fs` | 编译顺序最后：`[<assembly: ExtensionApplication(typeof<Entry>)>]` + `[<assembly: CommandClass(typeof<Commands>)>]` |
@@ -415,10 +415,10 @@ let doc = app.ActiveDocument
 dotnet build xUnitHost.slnx -v q
 xUnitHost/bin/Debug/net10.0/xUnitHost.exe -method "*关键字*" -noColor -showLiveOutput
 xUnitHost/bin/Debug/net10.0/xUnitHost.exe -noColor -showLiveOutput
-# accoreconsole 那条线在独立项目（插件守卫 / DWG 探针 / 五角星）
-AcadMgdHostXUnit/bin/Debug/net10.0/AcadMgdHostXUnit.exe -method "*AcadMgdGuardTest*" -noColor -showLiveOutput
-AcadMgdHostXUnit/bin/Debug/net10.0/AcadMgdHostXUnit.exe -method "*DwgProbeTest*" -noColor -showLiveOutput
-AcadMgdHostXUnit\dwg-probe.cmd "<DWG 路径>
+# accoreconsole 那条线也在同一个 exe（插件守卫 / DWG 探针 / 五角星）
+xUnitHost/bin/Debug/net10.0/xUnitHost.exe -method "*AcadMgdGuardTest*" -noColor -showLiveOutput
+xUnitHost/bin/Debug/net10.0/xUnitHost.exe -method "*DwgProbeTest*" -noColor -showLiveOutput
+xUnitHost\dwg-probe.cmd "<DWG 路径>"
 ```
 
 `-list tests` 看所有 Fact；`-id <id>` 按 ID 跑单个用例；`-class "XUnitHost.CollaborationTest"` 按类跑

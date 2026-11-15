@@ -1,4 +1,4 @@
-﻿namespace AcadMgdHostXUnit
+﻿namespace XUnitHost
 
 open System
 open System.Diagnostics
@@ -7,7 +7,6 @@ open System.Text
 open System.Threading.Tasks
 open Xunit
 open FSharp.xUnit
-open AcadMgdHost
 
 /// 五角星：AcadMgdHost/XH_STAR 的纯几何自检 + accoreconsole 真机闭环。
 /// 真机那条只起无头 accoreconsole，种子 DWG 复制到 %TEMP%，不碰用户开着的 acad.exe。

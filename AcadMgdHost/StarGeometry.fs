@@ -3,7 +3,7 @@
 open System
 
 /// 五角星的纯几何：只算 (x, y)，不碰任何 AutoCAD 类型。
-/// 插件与 AcadMgdHostXUnit 的几何自检各放一份本地副本（不用 Link，物理与编译归属一致）；
+/// 插件与 xUnitHost 的几何自检各放一份本地副本（不用 Link，物理与编译归属一致）；
 /// 两份内容保持一致，画出来的形状和断言的形状才是同一个公式 —— 改一处要同步另一处。
 module internal StarGeometry =
 
