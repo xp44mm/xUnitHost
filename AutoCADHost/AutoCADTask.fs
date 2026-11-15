@@ -119,6 +119,24 @@ let closeDrawingAsync (timeoutMs: int) (doc: IAcadDocument) : Task =
         retryWhileBusy timeoutMs (fun () -> STA.run(fun () -> app.Documents.Count) |> ignore)
     }
     :> Task
+
+// ── 送进命令行：一次只送一行「干净」的输入 ──────────────────────
+//
+// 命令行收到**空行**不是「什么也不做」，而是**重复上一条命令**：刚新建的文档里上一条
+// 正好是 HELP，一个空回车就直接弹出帮助窗口 —— 纯属多余动作。而尾随多一个 `\n`
+// 就等于一次空回车，所以送进去之前必须裁掉首尾空白。首部同样要裁：多行输入的首行
+// 若只剩空白，效果和空回车一样。
+//
+// 空串直接拒：那本来就是「重复上一条命令」，不该当成「发了个空命令」混过去。
+let private sendLine (doc: IAcadDocument) (text: string) : unit =
+    let trimmed = text.Trim()
+
+    if trimmed = "" then
+        invalidArg "text" "空的命令行输入：空回车等于「重复上一条命令」，新建文档里就是 HELP"
+
+    doc.SendCommand(trimmed + "\n")
+
+
 /// 任意启动动作，等 EndCommand；结果就是那条命令的名字。
 let commandAsync
     (options: EventPair.Options)
@@ -134,14 +152,14 @@ let commandAsync
 /// EndCommand 要等命令真正结束后才到；这个 Task 只有收到 EndCommand 才完成，
 /// 调用方才好接着发下一条。
 ///
-/// 命令行串必须自己带换行收尾，否则最后一个词留在命令行上等输入，整只 acad 会一直「忙」
-/// （后续调用 RPC_E_CALL_REJECTED）。
+/// 结尾的换行由库补：调用方给不给都行，给了也会被裁掉再统一补一个 ——
+/// 尾随多出来的空行会被命令行当成空回车（重复上一条命令），见 `sendLine`。
 let sendCommandAsync
     (options: EventPair.Options)
     (doc: IAcadDocument)
     (commandLine: string)
     : Task<string> =
-    commandAsync options doc.Application (fun () -> doc.SendCommand commandLine)
+    commandAsync options doc.Application (fun () -> sendLine doc commandLine)
 
 // ── modal：BeginModal → EndModal ───────────────────────────────
 
@@ -227,9 +245,12 @@ let openDrawingFileAsync
 ///
 /// 返回只代表「已交给 AutoCAD」。要「跑完了再发下一条」，用下面的 runLispAsync：
 /// 它订阅 EndLisp，等整段求值结束才返回。
+///
+/// 首尾空白由库裁掉、结尾换行由库补（见 `sendLine`）：尾随空行会被当成空回车，
+/// 在刚新建的文档里就是重复上一条命令 HELP。
 let sendLispAsync (doc: IAcadDocument) (expression: string) : Task =
     try
-        doc.SendCommand(expression.TrimEnd() + "\n")
+        sendLine doc expression
         Task.CompletedTask
     with ex ->
         Task.FromException ex
@@ -307,7 +328,7 @@ let sendLispAndWaitAsync
                         AcadBeginEnd.runWith
                             options
                             (AcadBeginEnd.lispMatching app firstLine)
-                            (fun () -> doc.SendCommand(trimmed + "\n"))))
+                            (fun () -> sendLine doc trimmed)))
                         .Unwrap()
 
                 return outcome

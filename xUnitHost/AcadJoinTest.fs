@@ -902,7 +902,8 @@ type AcadJoinTest(output: ITestOutputHelper) =
             let raw (code: string) =
                 (STA.runAsync(fun () ->
                     AcadBeginEnd.runWith rawOptions (AcadBeginEnd.lispMatching app "(progn") (fun () ->
-                        doc.SendCommand(code + "\n"))))
+                        // 发送形态和库保持一致（裁首尾空白 + 只补一个换行），否则测的不是同一回事
+                        doc.SendCommand(code.Trim() + "\n"))))
                     .Unwrap()
 
             let rawLongWork =
@@ -949,6 +950,84 @@ type AcadJoinTest(output: ITestOutputHelper) =
             Should.equal true shortDoneSeen3
             Should.equal true (shortEnd3 >= longEnd3)
         finally
+            try
+                (AutoCADTask.closeDrawingAsync 20000 doc).GetAwaiter().GetResult()
+            with _ ->
+                ()
+    }
+
+    // ─────────────────── 送进命令行前必须裁首尾空白 ───────────────────
+    //
+    // 空行在命令行里不是「什么都不做」，而是**重复上一条命令**：新建的文档里上一条正好是
+    // HELP，一个空回车就直接弹出帮助窗口 —— 纯属多余动作。尾随多一个 `\n` 就等于一次
+    // 空回车，所以库统一裁首尾空白、只补一个换行（`AutoCADTask.sendLine`）。
+    //
+    // 探针用 `_.DIST`：给完两个点就结束、没有任何副作用。要是多余的空白真被送进去，
+    // 命令行会重复 DIST 并停在「指定第一个点」，EndCommand 就等不到 —— 这条会超时失败。
+    // 超时压到 5 秒，失败也快。
+
+    [<Fact>]
+    member this.``AutoCAD 发命令裁掉首尾空白、空输入被拒``() : Task = task {
+        Report.title output "acad　命令行输入：裁首尾空白、空输入直接拒"
+
+        let pidText = Environment.GetEnvironmentVariable "XUNITHOST_ACAD_PID"
+
+        if String.IsNullOrWhiteSpace pidText then
+            Assert.Skip("没设 XUNITHOST_ACAD_PID：这条要在活着的 acad 上做")
+
+        let pid = int pidText
+        let! acad = AutoCADTask.GetApplicationAsync pid
+        let! doc = AutoCADTask.addDrawingAsync 20000 acad
+
+        let options =
+            { EventPair.defaults with
+                Timeout = Some(TimeSpan.FromSeconds 5.0) }
+
+        try
+            // ① 结尾不给换行：库负责补一个
+            let! bare = AutoCADTask.sendCommandAsync options doc "_.DIST\n0,0\n100,0"
+            Report.line output "① 无尾随换行" bare
+
+            // ② 尾随三个空行：必须裁掉，否则 DIST 被重复、卡在「指定第一个点」
+            let! trailing = AutoCADTask.sendCommandAsync options doc "_.DIST\n0,0\n100,0\n\n\n"
+            Report.line output "② 尾随 3 个空行" trailing
+
+            // ③ 首部也带空白（多行输入首行只剩空白同样等于空回车）
+            let! leading = AutoCADTask.sendCommandAsync options doc "   \n  _.DIST\n0,0\n100,0\n\n"
+            Report.line output "③ 首部空白 + 尾随空白" leading
+
+            // ④ 纯空白：直接拒，不发出去（发了就是一次空回车 = HELP）
+            let mutable blankSay = ""
+
+            try
+                let! _ = AutoCADTask.sendCommandAsync options doc "  \n\t \n "
+                blankSay <- "没报错（不对：会被当成空回车）"
+            with :? ArgumentException as ex ->
+                blankSay <- sprintf "拒绝：%s" (ex.Message.Split('：').[0])
+
+            Report.line output "④ 纯空白" blankSay
+
+            // ⑤ sendLispAsync 也走同一个口：尾随空行不该变成空回车
+            do! AutoCADTask.sendLispAsync doc "(setq xh-trim 1)\n\n\n"
+
+            // 还能读实体数，说明没有卡在某个命令的等待输入上
+            let! count = STA.runAsync(fun () -> doc.ModelSpace.Count)
+            Report.line output "⑤ 发完 LISP 后实体数" (string count)
+
+            Report.conclusion output "判据：带多余空白的命令都能正常收口（没被拆成空回车），纯空白输入被拒"
+
+            Should.equal true (bare.ToUpperInvariant().Contains "DIST")
+            Should.equal true (trailing.ToUpperInvariant().Contains "DIST")
+            Should.equal true (leading.ToUpperInvariant().Contains "DIST")
+            Should.equal true (blankSay.StartsWith "拒绝")
+        finally
+            // 万一卡在「指定第一个点」，先按 Esc 收场，别把用户的 acad 留在命令里
+            try
+                (STA.runAsync(fun () -> doc.SendCommand("\u0003"))).GetAwaiter().GetResult()
+                |> ignore
+            with _ ->
+                ()
+
             try
                 (AutoCADTask.closeDrawingAsync 20000 doc).GetAwaiter().GetResult()
             with _ ->
