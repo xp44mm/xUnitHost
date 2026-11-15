@@ -75,6 +75,8 @@
     <Compile Include="AcadAttachTest.fs" />
     <!-- PDF 几何图形 → 文字：先把 9 条多段线的顶点转储出来认字，再一次 .lsp 原位写 TEXT -->
     <Compile Include="AcadPdfTextTest.fs" />
+    <!-- 符号库拼接：pipa-*.dwg 各插成块，7 列网格排进一张新图再另存（源图只读） -->
+    <Compile Include="AcadJoinTest.fs" />
     <!-- ExcelHost.ExcelTask.GetApplicationAsync：按 PID 挂回 Excel（Task 版，与 AutoCAD 同口径） -->
     <Compile Include="ExcelAttachTest.fs" />
     <!-- Word / PowerPoint 的挂回闸门：只认 pid，不合格就地拒接（离线） -->
