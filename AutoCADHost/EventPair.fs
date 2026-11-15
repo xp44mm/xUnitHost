@@ -20,8 +20,31 @@
 namespace AutoCADHost
 
 open System
+open System.Diagnostics
 open System.Threading
 open System.Threading.Tasks
+
+/// 一次 COM 调用的「对方忙」判据：忙 = 这次没被受理，隔一会儿再来就行。
+/// 别跟「坏了」（连接断了 / 对象没了）混为一谈 —— 那种重试只是白等超时。
+/// 不看类型、只看 HRESULT，所以 Word / Excel / AutoCAD / 任意 COM 都适用。
+module internal ComBusy =
+
+    /// RPC_E_CALL_REJECTED / RPC_E_SERVERCALL_RETRYLATER / RPC_E_SERVERFAULT
+    /// （最后一支是 AutoCAD 刚起来、刚新建文档那阵子爱报的）
+    let private codes = [ 0x80010001u; 0x8001010Au; 0x80010105u ]
+
+    /// 这条异常（含内层）是不是「对方忙，等会儿再来」
+    let test (ex: exn) : bool =
+        let mutable e = ex
+        let mutable hit = false
+
+        while not (isNull e) && not hit do
+            if List.contains (uint32 e.HResult) codes then
+                hit <- true
+
+            e <- e.InnerException
+
+        hit
 
 /// 一次订阅。Dispose = 退订；同时它就是「委托的强引用持有者」。
 /// 退订时必须交回**同一个委托实例**，所以这个对象不能随手丢掉。
@@ -217,7 +240,18 @@ module EventPair =
                 finish(fun () -> tcs.TrySetResult args |> ignore)
 
         // ── 1. 先订阅（End 先挂：连「Begin 之前就结束」这种极端顺序也不漏）
-        let subscribed =
+        //
+        // 连接点会被拒接（RPC_E_CALL_REJECTED）—— 刚新建完文档那阵子尤其明显：
+        // 「属性读得动」不等于「事件挂得上」。订阅这一步还没启动动作，整段重来做没有副作用，
+        // 所以忙就摘掉半截订阅、退避重试；真错了（对象没了之类）照原样抛出。
+        let subscribeBudget =
+            match options.Timeout with
+            | Some limit when limit > TimeSpan.Zero && limit < TimeSpan.FromSeconds 5.0 -> limit
+            | _ -> TimeSpan.FromSeconds 5.0
+
+        let clock = Stopwatch.StartNew()
+
+        let rec subscribe (attempt: int) : bool =
             try
                 let endSubscription = source.SubscribeEnd onEnd
                 lock gate (fun () -> subscriptions <- endSubscription :: subscriptions)
@@ -225,11 +259,18 @@ module EventPair =
                 lock gate (fun () -> subscriptions <- beginSubscription :: subscriptions)
                 true
             with ex ->
-                // 连接点可能拒接（AutoCAD 忙），一条都挂不上就别假装能等到通知
-                finish(fun () -> tcs.TrySetException ex |> ignore)
-                false
+                // 半挂上的也得摘干净，否则重试会挂两份 End
+                unsubscribeAll()
 
-        if subscribed then
+                if ComBusy.test ex && clock.ElapsedMilliseconds < int64 subscribeBudget.TotalMilliseconds then
+                    Thread.Sleep(min 1000 (200 * (attempt + 1)))
+                    subscribe (attempt + 1)
+                else
+                    // 一条都挂不上就别假装能等到通知
+                    finish(fun () -> tcs.TrySetException ex |> ignore)
+                    false
+
+        if subscribe 0 then
             // ── 2. 时限与取消（从「启动」开始算，不是从订阅开始算）
             match options.Timeout with
             | Some limit when limit > TimeSpan.Zero ->

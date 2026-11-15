@@ -115,6 +115,26 @@ module internal AcadJoinName =
 
 type AcadJoinTest(output: ITestOutputHelper) =
 
+    /// 本 Fact 自己 Add 出来的文档。登记在这里，finally 统一关掉 —— 丢改动、绝不弹保存框；
+    /// 用户自己开着的图纸不在登记范围内。xUnit 每个 Fact 新建一个实例，所以这字段不会串。
+    let mutable mine: IAcadDocument option = None
+
+    /// 关掉自己 Add 的那个文档（幂等）。没登记就什么也不做。
+    /// 关闭同样会被 RPC_E_CALL_REJECTED 拒，所以走库里的忙重试版 —— 一次关不掉，
+    /// 空白 tab 就留在用户的 acad 里了。
+    let closeMine () =
+        match mine with
+        | Some doc ->
+            mine <- None
+
+            try
+                // finally 里不能 await，就地等这条 Task：它内部是「排队进 STA + 睡在**当前**线程」，
+                // 当前线程不是 STA，所以不会自等（这条规矩只对 Fact 正文适用）
+                (AutoCADTask.closeDrawingAsync 5000 doc).GetAwaiter().GetResult()
+            with _ ->
+                ()
+        | None -> ()
+
     [<Fact>]
     member this.``AutoCAD 把符号库 dwg 拼进一张新图``() : Task = task {
         Report.title output "acad　拼接符号库 dwg（新建一张图 → 网格排布 → 另存）"
@@ -142,15 +162,30 @@ type AcadJoinTest(output: ITestOutputHelper) =
         if File.Exists target then
             failwithf "成品已存在，不覆盖：%s（先挪走它，或设 XUNITHOST_SYMBOL_OUT 换个名字）" target
 
-        let sources =
+        // 只收 pipa-<数字>.dwg：成品 pipa-all.dwg 也在这个目录里，按通配符收会把自己再拼一遍
+        let candidates =
             Directory.GetFiles(dir, "pipa-*.dwg")
             |> Array.filter(fun path -> not ((Path.GetFileName path).StartsWith "~$"))
+
+        let sources =
+            candidates
+            |> Array.filter(fun path ->
+                AcadJoinName.numberOf path <> Int32.MaxValue
+                && not (String.Equals(path, target, StringComparison.OrdinalIgnoreCase)))
             |> Array.sortBy AcadJoinName.numberOf
 
+        let skipped =
+            candidates
+            |> Array.filter(fun path -> not (Array.contains path sources))
+            |> Array.map Path.GetFileName
+
         if sources.Length = 0 then
-            failwithf "目录里没有 pipa-*.dwg：%s" dir
+            failwithf "目录里没有 pipa-<数字>.dwg：%s" dir
 
         Report.line output "源" (sprintf "%s｜%d 份 dwg" dir sources.Length)
+
+        if skipped.Length > 0 then
+            Report.line output "跳过" (sprintf "%d 个：%s" skipped.Length (String.concat "、" skipped))
         Report.line output "目标" target
 
         // 纯 ASCII 临时目录：脚本里只出现 ASCII 路径，躲开 .lsp 的 GBK 读法
@@ -176,19 +211,6 @@ type AcadJoinTest(output: ITestOutputHelper) =
         )
 
         // 自己新建的那个文档，无论成败都要关掉（异常时不关，用户 acad 里就会留下一堆空白 tab）
-        let mutable mine: IAcadDocument option = None
-
-        let closeMine () =
-            match mine with
-            | Some doc ->
-                mine <- None
-
-                try
-                    STA.run(fun () -> doc.Close(box false, Type.Missing))
-                with _ ->
-                    ()
-            | None -> ()
-
         try
             let! acad = AutoCADTask.GetApplicationAsync pid
 
@@ -196,21 +218,18 @@ type AcadJoinTest(output: ITestOutputHelper) =
             let count = STA.run(fun () -> acad.Documents.Count)
             Report.line output "现场" (sprintf "PID %d｜打开着 %d 份文档" pid count)
 
-            // Documents.Add 不派 EndCommand，不能走 commandAsync，直接调 COM
-            let doc =
-                STA.run(fun () ->
-                    let added = acad.Documents.Add(Type.Missing)
-                    added :> IAcadDocument)
+            // Add 返回的那一刻新文档还不能用（订阅 EndLisp 会被 RPC_E_CALL_REJECTED 顶回来）：
+            // 库里那一条把「Add + 等它能应答」当一件事做，探活失败还会把半成品自己关掉
+            let! doc = AutoCADTask.addDrawingAsync 20000 acad
 
             mine <- Some doc
 
             Report.line output "新图" (STA.run(fun () -> doc.Name))
 
-            // 刚 Add 完 acad 还在初始化，这时候订阅 EndLisp 会被 RPC_E_CALL_REJECTED 顶回来：
-            // 先读一个数探活，忙就等（只读，重试无副作用）
-            let live = Busy.retry 20000 (fun () -> STA.run(fun () -> acad.Documents.Count))
-
-            Report.line output "探活" (sprintf "再读文档数 %d，acad 已能应答" live)
+            Report.line
+                output
+                "探活"
+                (sprintf "再读文档数 %d，acad 已能应答" (STA.run(fun () -> acad.Documents.Count)))
 
             let options =
                 { EventPair.defaults with
@@ -343,14 +362,10 @@ type AcadJoinTest(output: ITestOutputHelper) =
         try
             let! acad = AutoCADTask.GetApplicationAsync pid
 
-            let doc =
-                STA.run(fun () ->
-                    let added = acad.Documents.Add(Type.Missing)
-                    added :> IAcadDocument)
+            let! doc = AutoCADTask.addDrawingAsync 20000 acad
+            mine <- Some doc
 
             Report.line output "新图" (STA.run(fun () -> doc.Name))
-
-            Busy.retry 20000 (fun () -> STA.run(fun () -> acad.Documents.Count)) |> ignore
 
             let options =
                 { EventPair.defaults with
@@ -381,11 +396,13 @@ type AcadJoinTest(output: ITestOutputHelper) =
 
             Report.line output "能成的写法" (sprintf "%d 种" passed.Length)
 
-            STA.run(fun () -> doc.Close(box false, Type.Missing))
+            closeMine ()
             Report.line output "收尾" "探测文档已关（没保存），用户原来的图纸没动"
 
             Report.conclusion output (sprintf "探测完成：%d 种写法可用，详见上面的探测行" passed.Length)
         finally
+            closeMine ()
+
             try
                 Directory.Delete(temp, true)
             with _ ->
@@ -433,15 +450,16 @@ type AcadJoinTest(output: ITestOutputHelper) =
                 (sprintf "文档 %s" name)
                 (sprintf "落盘=%s｜模型空间 %d 个实体" (if saved = "" then "否" else saved) used)
 
-        // 两种垃圾：① 从未落盘的 DrawingN；② 落盘到我自己那条临时目录（xunit_pipa_*）的图
+        // 两种垃圾：① 从未落盘的空白 DrawingN；② 落盘到我那条临时目录（xunit_pipa_*）的图
+        // —— 临时目录是 GUID 起的名字，用户不可能往里存东西，所以那个路径下的文档一律算孤儿，
+        //    不管模型空间里有几个实体（失败了也一样得关掉）
         let victims =
             snapshot
             |> List.filter(fun (name, saved, used) ->
-                used = 0
-                && (if saved = "" then
-                        Regex.IsMatch(name, @"^Drawing\d+\.dwg$")
-                    else
-                        saved.Contains "xunit_pipa_"))
+                if saved = "" then
+                    used = 0 && Regex.IsMatch(name, @"^Drawing\d+\.dwg$")
+                else
+                    saved.Contains "xunit_pipa_")
             |> List.map(fun (name, _, _) -> name)
 
         for name in victims do

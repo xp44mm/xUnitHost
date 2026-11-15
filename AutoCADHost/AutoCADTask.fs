@@ -3,6 +3,9 @@
 /// 要排进固定 STA，套 `OsHost.Sta.runAsync(fun () -> AutoCADHost.AutoCADTask.xxx ...)`。
 module AutoCADHost.AutoCADTask
 open System
+open System.Diagnostics
+open System.Runtime.ExceptionServices
+open System.Threading
 open System.Threading.Tasks
 open Autodesk.AutoCAD.Interop
 open OsHost
@@ -17,6 +20,84 @@ let GetApplicationAsync (pid: int) : Task<IAcadApplication> =
     match Application.checkPid pid with
     | Error message -> Task.FromException<IAcadApplication>(InvalidOperationException(message) :> exn)
     | Ok() -> STA.runAsync(fun () -> Application.findOnSta pid |> Result.map fst |> Application.unwrap)
+
+// ── 忙重试：一句调用行不行，先看对方是不是「忙」 ────────────────
+//
+// 挂回活着的 acad 时，任何一次 COM 调用都可能被拒：新文档正在初始化、命令正在跑、
+// 界面正在重生成。这类拒绝（ComBusy）重试就好，别当失败处理 —— 但**必须带时限**，
+// 真卡死时要把最后一次的真实 HRESULT 抛出来，不能无限等。
+//
+// 这里的重试是同步的、跑在**调用方线程**上：每次尝试自己排队进 STA，间隔也睡在调用方。
+// 所以调用方不能是 STA 线程本身（那是自等），跟 STA.run 的规矩一样。
+
+/// 反复做一件事直到不忙。忙就退避重试（200ms→1s）；超时或碰上真错误就把最后一次异常抛出。
+let private retryWhileBusy (timeoutMs: int) (action: unit -> unit) : unit =
+    let clock = Stopwatch.StartNew()
+    let mutable succeeded = false
+    let mutable failure: exn = null
+    let mutable attempt = 0
+
+    while not succeeded && isNull failure do
+        try
+            action ()
+            succeeded <- true
+        with
+        | ex when ComBusy.test ex && clock.ElapsedMilliseconds < int64 timeoutMs ->
+            attempt <- attempt + 1
+            Thread.Sleep(min 1000 (200 * attempt))
+        | ex -> failure <- ex
+
+    if not (isNull failure) then
+        ExceptionDispatchInfo.Capture(failure).Throw()
+
+// ── 新建文档：Documents.Add 返回的那一刻，新文档还不能用 ──────
+//
+// 2026-11-15 踩到的：Add 一返回就去订阅 EndLisp，订阅被 RPC_E_CALL_REJECTED 顶回来 ——
+// acad 那边的 STA 还在给新文档做初始化，这期间任何跨线程调用都会被拒。
+// 所以「新建文档」在挂回通道里不是一次调用，而是一件事：Add → 等它能应答 → 交出去。
+// 漏掉中间那步的症状很难认：文档拿得到，紧接着发命令就炸，看着像「事件订阅写错了」。
+// （EventPair 那边对订阅本身也做了忙重试 —— 探活过关不等于连接点一定挂得上。）
+
+/// 新建一个文档，**等它能应答了再交回**。
+///
+/// Add 返回到调用方时，AutoCAD 那边的 STA 还在给新文档做初始化；紧接着订阅 EndLisp /
+/// 发命令会被 RPC_E_CALL_REJECTED 顶回来。这里 Add 完就地探活：反复读一个只读属性
+/// （Documents.Count），忙就退避重试，直到能应答才返回。探活是**只读**的，重试无副作用。
+///
+/// 探活最终没过（超时 / 非忙异常）：这个文档交出去也发不了命令，**就地关掉**再抛，
+/// 不给用户 acad 里留空白 tab。
+///
+/// 线程：必须在**非 STA** 的调用方 await（内部排 STA.runAsync，同 GetApplicationAsync）；
+/// 返回的文档只有包一层 OsHost.STA.run 才能用。
+let addDrawingAsync (timeoutMs: int) (app: IAcadApplication) : Task<IAcadDocument> =
+    task {
+        // Documents.Add 不派 EndCommand，套不进 commandAsync，只能直接调 COM
+        let! doc = STA.runAsync(fun () -> app.Documents.Add(Type.Missing) :> IAcadDocument)
+
+        try
+            retryWhileBusy timeoutMs (fun () -> STA.run(fun () -> app.Documents.Count) |> ignore)
+            return doc
+        with ex ->
+            try
+                // 半成品也关，闹脾气时重试几次；还是不行就认了（现场有清场那条兜底）
+                retryWhileBusy 5000 (fun () -> STA.run(fun () -> doc.Close(box false, Type.Missing)))
+            with _ ->
+                ()
+
+            // 原始异常原样抛回（保住栈），调用方看到的还是那个 HRESULT
+            ExceptionDispatchInfo.Capture(ex).Throw()
+            return Unchecked.defaultof<IAcadDocument>
+    }
+
+/// 关掉一个文档，**丢掉改动**（绝不弹保存框）。忙就重试 —— 关闭同样会被
+/// RPC_E_CALL_REJECTED 拒，一次关不掉就把空白 tab 留在用户的 acad 里。
+///
+/// 只用来关自己 Add 的那个；用户自己打开的图纸不该走到这里。
+/// 线程规矩同 addDrawingAsync：在非 STA 的调用方 await。
+let closeDrawingAsync (timeoutMs: int) (doc: IAcadDocument) : Task<unit> =
+    task {
+        retryWhileBusy timeoutMs (fun () -> STA.run(fun () -> doc.Close(box false, Type.Missing)))
+    }
 
 /// 任意启动动作，等 EndCommand；结果就是那条命令的名字。
 let commandAsync
