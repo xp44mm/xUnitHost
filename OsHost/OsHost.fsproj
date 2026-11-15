@@ -23,6 +23,8 @@
     <Compile Include="Process.fs" />
     <Compile Include="Win32.fs" />
     <Compile Include="COM.fs" />
+    <!-- COM 消息过滤器：把「对方忙」的拒绝变成 COM 自己重试（线程级，STA 启动时挂上） -->
+    <Compile Include="ComFilter.fs" />
     <!-- 签名在前、实现在后：对外只有 run / runAsync / here / shutdown 四个，其余全是 private -->
     <Compile Include="STA.fsi" />
     <Compile Include="STA.fs" />

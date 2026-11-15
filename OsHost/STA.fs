@@ -24,6 +24,11 @@ let private startGate = obj()
 let mutable private worker: Thread = null
 
 let private pump () =
+    // 接活之前先挂 COM 消息过滤器：此后这条线程上每一次「对方忙」的拒绝（RPC_E_CALL_REJECTED）
+    // 都由 COM 自己按 RetryRejectedCall 重发，不用每个调用点各写一遍循环。
+    // 机理与实测数据见 ComFilter.fs；关掉用 XUNITHOST_NO_COM_FILTER=1。
+    ComFilter.install ()
+
     for job in jobs.GetConsumingEnumerable() do
         job ()
 
