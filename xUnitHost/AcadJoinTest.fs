@@ -759,6 +759,202 @@ type AcadJoinTest(output: ITestOutputHelper) =
                 ()
     }
 
+    // ─────────────────── 并发两条 LISP 会不会串台 ───────────────────
+    //
+    // 串台的**定义性表现**：短的那条先收口，它的 EndLisp 把长的那条也放行了 ——
+    // 长的一侧「Task 返回了，活没干完」。库用 per-HWND 串行门堵这个。
+    //
+    // 判据不用秒表当尺子（实测同一段自旋第二次跑快 2.5 倍，时长不可比），改用两个硬证据：
+    //   ① **副作用**：每条 LISP 自己写结果文件；Task 返回的瞬间文件必须已经存在 ——
+    //      被提前放行时活还在跑，文件不在。这一步不经过 acad，COM 过滤器也掩盖不了。
+    //   ② **完成时序**：同一个 Stopwatch 记完成时刻，门生效则**长的先完成、短的后完成**；
+    //      串台时短的一完成就把长的放行，顺序反过来。
+    // ③ 组故意让两条首行**完全一样**（都以 `(progn` 开头）：FirstLine 认人救不了这种，
+    // 只剩门能挡 —— 这一组才是门存在的理由。
+
+    [<Fact>]
+    member this.``AutoCAD 并发两条 LISP 不串台``() : Task = task {
+        Report.title output "acad　并发两条 LISP：串行门挡串台"
+
+        let pidText = Environment.GetEnvironmentVariable "XUNITHOST_ACAD_PID"
+
+        if String.IsNullOrWhiteSpace pidText then
+            Assert.Skip("没设 XUNITHOST_ACAD_PID：这条要在活着的 acad 上做")
+
+        let pid = int pidText
+        let! acad = AutoCADTask.GetApplicationAsync pid
+        let! doc = AutoCADTask.addDrawingAsync 20000 acad
+
+        let dir = Path.Combine(Path.GetTempPath(), "xunithost-lisp-race")
+        Directory.CreateDirectory dir |> ignore
+
+        // AutoLISP 的 open 认正斜杠；反斜杠在 LISP 字符串里要转义，统一换掉
+        let slashed (path: string) = path.Replace('\\', '/')
+
+        let reset (name: string) =
+            let p = Path.Combine(dir, name + ".txt")
+            if File.Exists p then File.Delete p
+            p
+
+        // 长任务：**先写 started**（证明它真的开始在跑了），再自旋，最后写 done。
+        // 首行是 `(progn` —— ③④ 组让两条首行完全相同，FirstLine 认人就救不了。
+        let longCode (n: int) (tag: string) (started: string) (doneFile: string) =
+            [ "(progn"
+              sprintf "  (setq %s-f (open \"%s\" \"w\"))" tag (slashed started)
+              sprintf "  (if %s-f (progn (write-line \"started\" %s-f) (close %s-f)))" tag tag tag
+              sprintf "  (setq %s-i 0)" tag
+              sprintf "  (while (< %s-i %d) (setq %s-i (1+ %s-i)))" tag n tag tag
+              sprintf "  (setq %s-g (open \"%s\" \"w\"))" tag (slashed doneFile)
+              sprintf "  (if %s-g (progn (write-line \"done\" %s-g) (close %s-g)))" tag tag tag
+              ")" ]
+            |> String.concat "\n"
+
+        // 短任务：单行，首行不以 `(progn` 开头 —— ② 组用它让 FirstLine 认人也能生效
+        let shortCode (tag: string) (doneFile: string) =
+            sprintf
+                "(if (setq %s-f (open \"%s\" \"w\")) (progn (write-line \"done\" %s-f) (close %s-f)))"
+                tag
+                (slashed doneFile)
+                tag
+                tag
+
+        // 短任务的另一种：首行同样是 `(progn` —— ③④ 组用它把「认人」排除掉，只剩门
+        let shortProgn (tag: string) (doneFile: string) =
+            [ "(progn"
+              sprintf "  (setq %s-f (open \"%s\" \"w\"))" tag (slashed doneFile)
+              sprintf "  (if %s-f (progn (write-line \"done\" %s-f) (close %s-f)))" tag tag tag
+              ")" ]
+            |> String.concat "\n"
+
+        // 等长任务真的跑起来（它自己写了 started）再发第二条：
+        // 时序由 acad 决定，不靠 sleep 猜 —— 上版用 Delay 200，结果短任务常常先拿到门
+        let waitFile (file: string) (limitMs: int) =
+            let sw = System.Diagnostics.Stopwatch.StartNew()
+
+            while not (File.Exists file) && sw.ElapsedMilliseconds < int64 limitMs do
+                System.Threading.Thread.Sleep 20
+
+            File.Exists file
+
+        try
+            let clock = System.Diagnostics.Stopwatch.StartNew()
+
+            // ② 走门 + 首行不同：长任务先跑起来，再发短任务
+            let started2 = reset "started-diff"
+            let longDone2 = reset "long-diff"
+            let shortDone2 = reset "short-diff"
+
+            let longWork2 =
+                task {
+                    let! outcome = AutoCADTask.runLispAsync doc (longCode 2000000 "xh-d2" started2 longDone2)
+                    return outcome, clock.ElapsedMilliseconds, File.Exists longDone2
+                }
+
+            let! startedSeen2 = Task.Run(fun () -> waitFile started2 15000)
+
+            let shortWork2 =
+                task {
+                    let! outcome = AutoCADTask.runLispAsync doc (shortCode "xh-s2" shortDone2)
+                    return outcome, clock.ElapsedMilliseconds, File.Exists shortDone2
+                }
+
+            let! (longOutcome2, longEnd2, longDoneSeen2) = longWork2
+            let! (shortOutcome2, shortEnd2, shortDoneSeen2) = shortWork2
+
+            Report.line output "② 首行不同·长任务" (sprintf "%A 完成于 %d ms，返回时自己的文件已在=%b" longOutcome2 longEnd2 longDoneSeen2)
+            Report.line output "② 首行不同·短任务" (sprintf "%A 完成于 %d ms，返回时自己的文件已在=%b" shortOutcome2 shortEnd2 shortDoneSeen2)
+
+            // ③ 走门 + 首行相同（都是 `(progn`）：FirstLine 认人失效，只剩门能挡
+            let started3 = reset "started-same"
+            let longDone3 = reset "long-same"
+            let shortDone3 = reset "short-same"
+
+            let longWork3 =
+                task {
+                    let! outcome = AutoCADTask.runLispAsync doc (longCode 2000000 "xh-d3" started3 longDone3)
+                    return outcome, clock.ElapsedMilliseconds, File.Exists longDone3
+                }
+
+            let! startedSeen3 = Task.Run(fun () -> waitFile started3 15000)
+
+            let shortWork3 =
+                task {
+                    let! outcome = AutoCADTask.runLispAsync doc (shortProgn "xh-s3" shortDone3)
+                    return outcome, clock.ElapsedMilliseconds, File.Exists shortDone3
+                }
+
+            let! (longOutcome3, longEnd3, longDoneSeen3) = longWork3
+            let! (shortOutcome3, shortEnd3, shortDoneSeen3) = shortWork3
+
+            Report.line output "③ 首行相同·长任务" (sprintf "%A 完成于 %d ms，返回时自己的文件已在=%b" longOutcome3 longEnd3 longDoneSeen3)
+            Report.line output "③ 首行相同·短任务" (sprintf "%A 完成于 %d ms，返回时自己的文件已在=%b" shortOutcome3 shortEnd3 shortDoneSeen3)
+
+            // ④ 对照：**绕过串行门**，同样两条首行 `(progn`。这一组故意让串台有机会发生。
+            let started4 = reset "started-raw"
+            let longDone4 = reset "long-raw"
+            let shortDone4 = reset "short-raw"
+            let app = STA.run(fun () -> doc.Application)
+
+            let rawOptions =
+                { EventPair.defaults with
+                    Timeout = Some(TimeSpan.FromSeconds 15.0) }
+
+            let raw (code: string) =
+                (STA.runAsync(fun () ->
+                    AcadBeginEnd.runWith rawOptions (AcadBeginEnd.lispMatching app "(progn") (fun () ->
+                        doc.SendCommand(code + "\n"))))
+                    .Unwrap()
+
+            let rawLongWork =
+                task {
+                    let! outcome = raw (longCode 2000000 "xh-d4" started4 longDone4)
+                    return outcome, clock.ElapsedMilliseconds, File.Exists longDone4
+                }
+
+            let! startedSeen4 = Task.Run(fun () -> waitFile started4 15000)
+
+            let rawShortWork =
+                task {
+                    let! outcome = raw (shortProgn "xh-s4" shortDone4)
+                    return outcome, clock.ElapsedMilliseconds, File.Exists shortDone4
+                }
+
+            let! (rawLongOutcome, rawLongEnd, rawLongDoneSeen) = rawLongWork
+            let! (rawShortOutcome, rawShortEnd, rawShortDoneSeen) = rawShortWork
+
+            Report.line output "④ 不过门·长任务" (sprintf "%A 完成于 %d ms，返回时自己的文件已在=%b" rawLongOutcome rawLongEnd rawLongDoneSeen)
+
+            Report.line
+                output
+                "④ 不过门·短任务"
+                (sprintf
+                    "%A 完成于 %d ms，返回时自己的文件已在=%b（false = 被长任务的 EndLisp 放行，串台坐实）"
+                    rawShortOutcome
+                    rawShortEnd
+                    rawShortDoneSeen)
+
+            Report.conclusion output "判据：门内的两条，各自返回时自己的文件必须在（活真干完），且短任务不得抢在长任务之前收口"
+
+            Should.equal true startedSeen2
+            Should.equal true startedSeen3
+            Should.equal true startedSeen4
+            Should.equal Completed longOutcome2
+            Should.equal true longDoneSeen2
+            Should.equal Completed shortOutcome2
+            Should.equal true shortDoneSeen2
+            Should.equal true (shortEnd2 >= longEnd2)
+            Should.equal Completed longOutcome3
+            Should.equal true longDoneSeen3
+            Should.equal Completed shortOutcome3
+            Should.equal true shortDoneSeen3
+            Should.equal true (shortEnd3 >= longEnd3)
+        finally
+            try
+                (AutoCADTask.closeDrawingAsync 20000 doc).GetAwaiter().GetResult()
+            with _ ->
+                ()
+    }
+
     // ─────────────────── 探测：打开一份 dwg 是独立的一步 ───────────────────
     //
     // 「打开文档」不掺进 LISP、也不走命令行：COM 的 Documents.Open + 等 EndOpen。
