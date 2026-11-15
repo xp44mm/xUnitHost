@@ -3,10 +3,13 @@
 open System
 open System.Diagnostics
 open System.IO
+open System.Reflection
 open System.Text
 open System.Threading.Tasks
 open Xunit
 open FSharp.xUnit
+// 纯几何只有插件那一份：这里靠程序集引用拿 AcadMgdHost.StarGeometry，不是复制源码
+open AcadMgdHost
 
 /// 五角星：AcadMgdHost/XH_STAR 的纯几何自检 + accoreconsole 真机闭环。
 /// 真机那条只起无头 accoreconsole，种子 DWG 复制到 %TEMP%，不碰用户开着的 acad.exe。
@@ -162,4 +165,73 @@ type AcadMgdStarTest(output: ITestOutputHelper) =
         let leftovers = Report.procIds "accoreconsole"
         Report.line output "现场" (if leftovers.IsEmpty then "无 accoreconsole 残留" else string leftovers)
         Report.conclusion output "通过：桌面 DWG 已生成，读回 10 顶点与画的时候逐点一致"
+    }
+
+    /// 「纯几何只有一份」这个结构的护栏。
+    /// StarGeometry 住在插件程序集里，本进程会真的加载 AcadMgdHost.dll —— 只要它的公开签名里
+    /// 冒出一个 AutoCAD 类型，本进程一碰就 FileNotFoundException，而且是**运行期**才炸。
+    /// 两份源码副本时代，测试那份根本引不到 acdbmgd，编译期就挡住了；现在这道墙没了，
+    /// 所以在这里把签名扫一遍，把「运行期炸」提前成「这条 Fact 红」。
+    ///
+    /// 有个坑已经踩过：**不能写 `typeof<AcadMgdHost.Entry>`** 去拿程序集 —— Entry 实现
+    /// IExtensionApplication，取它的 Type 就要解析 acdbmgd，当场 FileNotFoundException。
+    /// 只能按名字 `Assembly.Load`，那个动作不会解析任何类型。
+    [<Fact>]
+    member this.``五角星 纯几何的公开签名不沾任何 AutoCAD 类型``() : Task = task {
+        Report.title output "五角星　纯几何的边界（本进程直接调用它）"
+
+        let asm = Assembly.Load "AcadMgdHost"
+        Report.line output "程序集" (asm.GetName().Name)
+
+        let geometry = asm.GetType "AcadMgdHost.StarGeometry"
+        Report.line output "类型" (if isNull geometry then "(缺失)" else geometry.FullName)
+        Assert.NotNull geometry
+
+        let flags = BindingFlags.Public ||| BindingFlags.Static ||| BindingFlags.DeclaredOnly
+
+        /// 判定一个类型是不是来自 AutoCAD：先看程序集名，再看命名空间兜底
+        let isAutodesk (t: Type) =
+            match t.Assembly.GetName().Name with
+            | "acdbmgd"
+            | "accoremgd"
+            | "acmgd" -> true
+            | _ ->
+                not (isNull t.Namespace)
+                && t.Namespace.StartsWith("Autodesk.AutoCAD", StringComparison.OrdinalIgnoreCase)
+
+        /// 取一个签名类型；解析不出来就是「它引用了缺失的程序集」，本身也是违规
+        let attempt (get: unit -> Type) =
+            try Ok(get ()) with ex -> Error ex.Message
+
+        let rows =
+            [ for m in geometry.GetMethods flags do
+                  yield m.Name, attempt (fun () -> m.ReturnType)
+                  for p in m.GetParameters() do
+                      yield sprintf "%s 的 %s" m.Name p.Name, attempt (fun () -> p.ParameterType)
+              for p in geometry.GetProperties flags do
+                  yield p.Name, attempt (fun () -> p.PropertyType)
+              for f in geometry.GetFields flags do
+                  yield f.Name, attempt (fun () -> f.FieldType) ]
+
+        let cad =
+            rows
+            |> List.choose (fun (name, resolved) ->
+                match resolved with
+                | Ok t when isAutodesk t -> Some(sprintf "%s ⇒ %s" name t.FullName)
+                | _ -> None)
+
+        let broken =
+            rows
+            |> List.choose (fun (name, resolved) ->
+                match resolved with
+                | Error message -> Some(sprintf "%s ⇒ %s" name message)
+                | _ -> None)
+
+        Report.line output "签名项" (string rows.Length)
+        Report.line output "AutoCAD" (if cad.IsEmpty then "0 处" else String.concat " | " cad)
+        Report.line output "解析失败" (if broken.IsEmpty then "0 处" else String.concat " | " broken)
+        Report.line output "判定" "纯几何能在本进程直接算，插件画图与测试断言共用同一份实现"
+        Assert.Empty cad
+        Assert.Empty broken
+        Report.conclusion output "通过：公开签名全是 BCL 类型，本进程调用安全"
     }

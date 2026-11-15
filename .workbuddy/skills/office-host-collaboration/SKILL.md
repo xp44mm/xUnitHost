@@ -343,7 +343,9 @@ Excel / PowerPoint 转完还要再确认一遍宏还在（读回来 `HasVBProjec
 
 **零链接原则**（用户 11-15 定）：`<Compile>` 一律指向本项目目录内的源文件，
 不用 `<Compile Include="..\..." Link="..." />`；文件物理放在哪个项目，就只由哪个项目编译，
-搬不动（依赖编不过）的就别搬。两边都要用的纯几何各放一份本地副本，改一处要同步另一处。
+搬不动（依赖编不过）的就别搬。两边都要用的纯几何**不再复制源码**：`xUnitHost` 用
+`ProjectReference` + `acdbmgd` / `accoremgd`（`Private=false`）引用插件程序集，拿同一份 `StarGeometry`；
+运行期只调纯几何、不碰 AutoCAD 类型，护栏 Fact 是 `*纯几何的公开签名*`。
 
 公用代码往上收（操作系统那类进 `OsHost`，测试杂活进 `Common.fs`），其余放测试项目前部。
 

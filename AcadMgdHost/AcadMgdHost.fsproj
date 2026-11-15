@@ -14,6 +14,11 @@
     - 不引用 OsHost：程序集跑在 accoreconsole 进程内部，不带任何 COM / Win32 依赖。
     - 不用 <Compile Include="..\..." Link="..." />：Compile 一律是本目录内的源文件，
       文件物理放在哪个项目，就只由哪个项目编译；不去链接别处的文件。
+
+    被 xUnitHost 当**程序集引用**（不是源码链接）：只为复用 StarGeometry 那一份纯几何。
+    xUnitHost 那边配了同样的两个 AutoCAD <Reference>（Private=false）供编译期解析本项目的签名，
+    运行期只调 StarGeometry，绝不碰 Entry / Commands / Star / Probe —— 碰了就要 AcDbMgd，
+    而那个进程里没有它。护栏：xUnitHost -method "*纯几何的公开签名*"。
   -->
   <PropertyGroup>
     <OutputType>Library</OutputType>
