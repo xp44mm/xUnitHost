@@ -28,6 +28,55 @@ type LispOutcome =
     | Cancelled
 
 [<RequireQualifiedAccess>]
+module AcadLisp =
+
+    /// 一行 LISP 的括号是否在这一行内闭合（跳过双引号字符串与 ; 行注释）。
+    /// 只服务一个判定：**多行裸发会不会被命令行拆成多次求值**，不是完整词法器。
+    let bracketsBalanced (line: string) : bool =
+        let mutable depth = 0
+        let mutable inString = false
+        let mutable inComment = false
+        let mutable i = 0
+
+        while i < line.Length && not inComment do
+            let c = line.[i]
+
+            if inString then
+                if c = '\\' then
+                    i <- i + 1 // 字符串里的转义：跳过下一个字符
+                elif c = '"' then
+                    inString <- false
+            else
+                match c with
+                | '"' -> inString <- true
+                | ';' -> inComment <- true
+                | '(' -> depth <- depth + 1
+                | ')' -> depth <- depth - 1
+                | _ -> ()
+
+            i <- i + 1
+
+        depth = 0 && not inString
+
+    /// AutoCAD 报给 BeginLisp 的 FirstLine 就是**送进去的第一个非空行**（实测已裁首尾空白）。
+    let firstLine (code: string) : string =
+        code.Split([| '\r'; '\n' |], StringSplitOptions.RemoveEmptyEntries)
+        |> Array.map(fun line -> line.Trim())
+        |> Array.tryFind(fun line -> line <> "")
+        |> Option.defaultValue ""
+
+    /// 多行裸发会不会被拆成多次求值：
+    /// 首行括号已闭合（`(setq a 1)` 这种）而后面还有内容 → 命令行逐行执行，各是一对 Begin/End。
+    /// 首行括号没闭合（`(progn` 开头）→ acad 等括号收齐才求值，是一整段。
+    let willSplit (code: string) : bool =
+        let lines =
+            code.Split([| '\r'; '\n' |], StringSplitOptions.RemoveEmptyEntries)
+            |> Array.map(fun line -> line.Trim())
+            |> Array.filter(fun line -> line <> "")
+
+        lines.Length > 1 && bracketsBalanced lines.[0]
+
+[<RequireQualifiedAccess>]
 module AcadBeginEnd =
 
     /// IAcadApplication → 事件接口（对 RCW 做一次 QI：真实对象是 AcadApplication，实现了这张接口）
@@ -145,6 +194,31 @@ module AcadBeginEnd =
                             events.remove_EndLisp ended
                             events.remove_LispCancelled cancelled
                     }
+        }
+
+
+    /// 只认「FirstLine 是我发的那一行」的 LISP 事件源 —— 串台的正面解法。
+    ///
+    /// 2026-11-15 实测（`AutoCAD 探测 BeginLisp 的 FirstLine 长什么样`）：
+    ///   · acad 自己的启动脚本会派 8 组 BeginLisp/EndLisp，FirstLine 是
+    ///     `(load "...acettest.fas")` / `(setq Acet:…)` / `s::startup` 这类；
+    ///   · 我们 SendCommand 的单行代码，FirstLine **逐字等于**那一行（acad 只裁掉首尾空白）；
+    ///   · 多行裸发会被拆成每行一次求值（各自一对 Begin/End）；包成 `(progn …)` 才是一次。
+    ///
+    /// 所以「这条 Begin 是不是我的」是可以判定的：比对 FirstLine。
+    /// 不是我的 Begin 就不置 began，随后的 EndLisp 会被 EventPair 的 RequireBegin 挡掉 ——
+    /// 别人的 LISP 再也冒充不了我的结束信号。
+    let lispMatching (app: IAcadApplication) (firstLine: string) : EventPairSource<string, LispOutcome> =
+        let inner = lisp app
+        let want = firstLine.Trim()
+
+        {
+            SubscribeBegin =
+                fun behavior ->
+                    inner.SubscribeBegin(fun actual ->
+                        if not (isNull actual) && actual.Trim() = want then
+                            behavior actual)
+            SubscribeEnd = inner.SubscribeEnd
         }
 
 

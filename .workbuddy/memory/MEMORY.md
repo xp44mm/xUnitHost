@@ -60,6 +60,9 @@ xUnitHost/bin/Debug/net10.0/xUnitHost.exe -method "*关键字*" -noColor -showLi
 - **`.lsp` 必须 GBK + CRLF**（AutoCAD 2020 R23.1 按本地 ANSI 读，UTF-8 带 BOM 的 `(load ...)` 直接失败）；生成前检查 GBK 字节不含 `"` `\` `(` `)`。
 - **`(getvar "PID")` 在 R23.1 返回 nil**；证明跑在哪只 AutoCAD 用 `(getvar "DWGNAME")` / `AutoCADVER`。写文件一律 `(vl-princ-to-string …)`，别用 `itoa`（nil/实数报错 → 0 字节文件 + 文件锁）。
 - **LISP 有事件**：`BeginLisp`/`EndLisp`/`LispCancelled`；`(progn …)` 内嵌 `(command …)` 的 Begin/EndCommand 先走完、**最后才 EndLisp** —— 等「跑完」只等 EndLisp。`EndLisp` ≠ 成功（求值错误只打印在命令行），要数据让代码自己写结果文件。
+  - **多行裸发会被拆成每行一次求值**（各一对 Begin/End），`sendLispAndWaitAsync` 只等得到第一段；整段包 `(progn …)` 才是一次。库里对「首行括号已闭合且后面还有行」直接 `invalidArg`。`(load "...lsp")` 是单行，整个文件一次跑完 —— 多行脚本优先走它。
+  - **FirstLine 能认出是谁的**：`BeginLisp` 回传的就是送进去的首行（acad 只裁首尾空白），acad 自己的启动脚本是 `s::startup` / `s::startup-load` / `(setq Acet:…)`。`AcadBeginEnd.lispMatching app firstLine` 只认匹配的 Begin，别人的 End 被 `RequireBegin` 挡掉。
+  - `sendLispAndWaitAsync` 已改成 task CE（内部自己排 STA，**不要再套 `STA.run`**），并带 per-HWND `SemaphoreSlim` 串行门（同一 acad 同时只有一个 LISP 在等）。
 - `task` CE 里 `let _ = xxxAsync` = fire-and-forget（「直线没画上」的根因），一律 `let!` / `do!`。
 - 递归扫跳过 `.` 开头 / `.idx_cache` / `~$`；项目根已 `git init`。
 - **`OsHost.STA` 的模块名是全大写 `STA`**（`module OsHost.STA`，代码里一律 `STA.run` / `STA.runAsync` / `STA.here`；`Sta.` 只留在旧注释和文档行文里）。改成 `Sta` 会立刻炸掉 host 库里 8 个调用点 —— F# 大小写敏感，别“顺手规范”它。

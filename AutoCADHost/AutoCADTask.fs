@@ -118,7 +118,7 @@ let closeDrawingAsync (timeoutMs: int) (doc: IAcadDocument) : Task =
         retryWhileBusy timeoutMs (fun () -> STA.run(fun () -> doc.Close(box false, Type.Missing)))
         retryWhileBusy timeoutMs (fun () -> STA.run(fun () -> app.Documents.Count) |> ignore)
     }
-
+    :> Task
 /// 任意启动动作，等 EndCommand；结果就是那条命令的名字。
 let commandAsync
     (options: EventPair.Options)
@@ -149,6 +149,7 @@ let sendCommandAsync
 /// 这里只等 EndModal（对话框关掉后 AutoCAD 才真正空下来）。
 let modalAsync (options: EventPair.Options) (app: IAcadApplication) : Task =
     AcadBeginEnd.runWith options (AcadBeginEnd.modal app) ignore
+        :> Task
 
 // ── open：BeginOpen → EndOpen ─────────────────────────────────
 
@@ -243,6 +244,17 @@ let loadLispAsync (doc: IAcadDocument) (lispPath: string) : Task =
 
 
 // ── LISP：等整段求值结束（EndLisp） ────────────────────────────
+//
+// 「同一时刻只有一个 LISP 在等」必须由库保证，不能指望调用方自觉。
+// 两段同时订阅时不报错也不卡住，而是**静默拿错信号**：第一段的 EndLisp 被两个 Task 抢，
+// 一个提前返回（后面在别人的信号上继续跑），最坏是拼图只插了一半就当成功。
+// 按 acad 实例（HWND）各一把锁：不同 acad 互不影响，同一个 acad 上严格排队。
+// 锁只覆盖「订阅 + 发送 + 等 EndLisp」，不含调用方之后的业务。
+
+let private lispGates = System.Collections.Concurrent.ConcurrentDictionary<int64, SemaphoreSlim>()
+
+let private gateOf (hwnd: int64) =
+    lispGates.GetOrAdd(hwnd, fun _ -> new SemaphoreSlim(1, 1))
 
 /// 发一行 LISP，等**整段求值结束**才返回。
 ///
@@ -250,22 +262,69 @@ let loadLispAsync (doc: IAcadDocument) (lispPath: string) : Task =
 /// 算一个整体 —— 里面 (command "_.LINE" ...) 的 Begin/EndCommand 先各自走完，最后才来 EndLisp。
 /// 用户按 Esc 时代替 EndLisp 来的是 LispCancelled，这里交回 Cancelled，不冒充成功。
 ///
+/// **只认自己那条 BeginLisp**（`AcadBeginEnd.lispMatching`）：FirstLine 与本次发送的首行比对，
+/// acad 自己的启动脚本、用户手敲的 LISP 都冒充不了。实测 FirstLine 逐字等于发出的首行。
+///
+/// 多行必须自带括号：首行括号已闭合而后面还有行，命令行会逐行执行、各是一对 Begin/End，
+/// 那这个入口只等得到第一段 —— 所以这种情况**直接报错**，不静默只跑一半。
+/// 要发多行就把整段包进 `(progn ...)`，或写 .lsp 用 `(load "...")`。
+///
 /// 只代表「求值结束」，不代表「成功」：AutoLISP 的求值错误不会回报给调用方
 /// （命令行打印一行错误就过去了），要拿结论就让代码自己写结果文件。
 ///
-/// 线程：SendCommand 与订阅都必须在挂着 RCW 的 STA 上（与 sendCommandAsync 一致）。
-///
-/// 默认策略认 BeginLisp（RequireBegin=true）：万一本机某版不派 BeginLisp（只在手敲时派），
-/// 会一直等不到开始 → 超时；这时传 `{ EventPair.defaults with RequireBegin = false }` 即可。
+/// 线程：内部自己排 STA（订阅与 SendCommand 都要在挂 RCW 的那条线程上），
+/// 所以**在非 STA 的调用方 await**，不要再套 OsHost.STA.run。
 let sendLispAndWaitAsync
     (options: EventPair.Options)
     (doc: IAcadDocument)
     (code: string)
     : Task<LispOutcome> =
-    AcadBeginEnd.runWith
-        options
-        (AcadBeginEnd.lisp doc.Application)
-        (fun () -> doc.SendCommand(code.TrimEnd() + "\n"))
+    task {
+        let trimmed = code.Trim()
+
+        if trimmed = "" then
+            invalidArg "code" "空代码：命令行把空回车当成「重复上一个命令」，什么也等不到"
+
+        if AcadLisp.willSplit trimmed then
+            invalidArg
+                "code"
+                "多行代码会被命令行拆成多次求值，这个入口只等得到第一段。整段包进 (progn ...) 再发，或写 .lsp 用 (load \"...\")"
+
+        let firstLine = AcadLisp.firstLine trimmed
+
+        let! app = STA.runAsync(fun () -> doc.Application)
+        let! hwnd = STA.runAsync(fun () -> int64 app.HWND)
+
+        // 同一个 acad 上严格串行：等前一个 LISP 收口，再发下一个
+        let gate = gateOf hwnd
+        do! gate.WaitAsync()
+
+        try
+            try
+                // STA.runAsync 交回的是「订阅那一步」的 Task，.Unwrap() 才是等 EndLisp 的那条
+                let! outcome =
+                    (STA.runAsync(fun () ->
+                        AcadBeginEnd.runWith
+                            options
+                            (AcadBeginEnd.lispMatching app firstLine)
+                            (fun () -> doc.SendCommand(trimmed + "\n"))))
+                        .Unwrap()
+
+                return outcome
+            with :? TimeoutException as ex ->
+                // 认不到自己的 BeginLisp 时，这条比「超时 30 秒」有用得多
+                return
+                    raise (
+                        TimeoutException(
+                            sprintf
+                                "等 EndLisp 超时：期望 BeginLisp 的 FirstLine 是「%s」。若这版 acad 的 FirstLine 格式不同或不派 BeginLisp，用 { EventPair.defaults with RequireBegin = false } 换回宽松匹配。"
+                                firstLine,
+                            ex
+                        )
+                    )
+        finally
+            gate.Release() |> ignore
+    }
 
 
 /// sendLispAndWaitAsync 的默认策略版：认 BeginLisp、30 秒时限、不取消

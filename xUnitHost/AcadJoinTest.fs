@@ -525,6 +525,240 @@ type AcadJoinTest(output: ITestOutputHelper) =
                 ()
     }
 
+    // ─────────────────── 探测：BeginLisp 的 FirstLine 长什么样 ───────────────────
+    //
+    // 串台（把别人的 EndLisp 当成自己的）想在库里头根治，唯一的路是**认出这条 BeginLisp
+    // 是不是我发的**。AcadBeginEnd 的注释说 FirstLine 就是 SendCommand 送进去的第一行，
+    // 但那是猜的、没实测。这条把三种情况各抓一遍：
+    //   A. Documents.Add 期间 acad 自己跑的那批 —— 「别人的」长什么样
+    //   B. 我自己 SendCommand 的一行      —— 「我们的」长什么样，能不能和 A 区分开
+    //   C. 前后带空格、内部有多行          —— 会不会被裁剪 / 截断
+    // 结论决定库里能不能加 Begin 过滤：认得出来就用文本比对根治，认不出来就只能靠串行。
+
+    [<Fact>]
+    member this.``AutoCAD 探测 BeginLisp 的 FirstLine 长什么样``() : Task = task {
+        Report.title output "acad　探测：BeginLisp 的 FirstLine 能不能认出「是不是我发的」"
+
+        let pidText = Environment.GetEnvironmentVariable "XUNITHOST_ACAD_PID"
+
+        if String.IsNullOrWhiteSpace pidText then
+            Assert.Skip("没设 XUNITHOST_ACAD_PID：这条要在活着的 acad 上做，先看进程号再设环境变量")
+
+        let pid = int pidText
+
+        let! acad = AutoCADTask.GetApplicationAsync pid
+
+        let log = ConcurrentQueue<string>()
+        // 事件可能来自不同线程，计数用 ref + Interlocked（别用 mutable 局部变量取地址）
+        let index = ref 0
+
+        /// 把控制字符摊开看：FirstLine 里到底有没有换行、制表符
+        let show (text: string) =
+            if isNull text then
+                "<null>"
+            else
+                text.Replace("\r", "\\r").Replace("\n", "\\n").Replace("\t", "\\t")
+
+        let note (text: string) = log.Enqueue text
+
+        let unsubscribe =
+            STA.run(fun () ->
+                let events = acad :?> _DAcadApplicationEvents_Event
+
+                let beginLisp =
+                    _DAcadApplicationEvents_BeginLispEventHandler(fun (firstLine: string) ->
+                        let n = System.Threading.Interlocked.Increment(&index.contents)
+
+                        log.Enqueue(
+                            sprintf
+                                "BeginLisp #%d len=%d｜%s"
+                                n
+                                (if isNull firstLine then -1 else firstLine.Length)
+                                (show firstLine)
+                        )
+                    )
+
+                let endLisp = _DAcadApplicationEvents_EndLispEventHandler(fun () -> log.Enqueue "EndLisp")
+
+                events.add_BeginLisp beginLisp
+                events.add_EndLisp endLisp
+
+                fun () ->
+                    events.remove_BeginLisp beginLisp
+                    events.remove_EndLisp endLisp)
+
+        let mutable doc: IAcadDocument = null
+
+        // 三段发文各自长什么样，先记下来，好跟收到的 FirstLine 逐字对照
+        let mineB = "(progn (setq xh-fl 1) (princ))"
+        // C1 多行（每行各自闭合）：拼接 Fact 发的就是多行代码，这条路到底派不派 BeginLisp 必须确认
+        let mineC1 = "(setq xh-fl 2)\n(princ)"
+        // C2 单行但前后带空格：现算法是 TrimEnd 后原样送出，前导空格会不会被当成「空回车」要看数据
+        let mineC2 = "   (progn (setq xh-fl 3) (princ))   "
+        // C3 多行但整段包进一个 (progn ...)：换行落在括号内部，求值器要等括号闭合才动手
+        //   —— 如果这也只派一次 BeginLisp，那「多行就拆开」是有解的，库里按这个规范就行
+        let mineC3 = "(progn\n  (setq xh-fl 4)\n  (princ)\n)"
+
+        try
+            note "── A: Documents.Add 期间，acad 自己跑的那批 ──"
+            doc <- STA.run(fun () -> acad.Documents.Add(Type.Missing) :> IAcadDocument)
+            do! Task.Delay 2500
+            note (sprintf "   A 期间共 %d 条事件" (log.Count - 1))
+
+            note (sprintf "── B: 单行｜%s ──" (show mineB))
+            let beforeB = log.Count
+            STA.run(fun () -> doc.SendCommand(mineB + "\n"))
+            do! Task.Delay 1500
+            note (sprintf "   B 期间事件 %d 条" (log.Count - beforeB))
+
+            note (sprintf "── C1: 多行（拼接 Fact 那种）｜%s ──" (show mineC1))
+            let beforeC1 = log.Count
+            STA.run(fun () -> doc.SendCommand(mineC1 + "\n"))
+            do! Task.Delay 1500
+            note (sprintf "   C1 期间事件 %d 条" (log.Count - beforeC1))
+
+            note (sprintf "── C2: 单行 + 前后空格｜%s ──" (show mineC2))
+            let beforeC2 = log.Count
+            STA.run(fun () -> doc.SendCommand(mineC2 + "\n"))
+            do! Task.Delay 1500
+            note (sprintf "   C2 期间事件 %d 条" (log.Count - beforeC2))
+
+            note (sprintf "── C3: 多行包在 (progn ...) 里｜%s ──" (show mineC3))
+            let beforeC3 = log.Count
+            STA.run(fun () -> doc.SendCommand(mineC3 + "\n"))
+            do! Task.Delay 1500
+            note (sprintf "   C3 期间事件 %d 条" (log.Count - beforeC3))
+
+            let lines = log.ToArray()
+
+            Report.line output "事件" (sprintf "%d 条" lines.Length)
+
+            for line in lines do
+                Report.line output "行" line
+
+            // 比对：收到的 FirstLine 里有没有逐字等于我发的那三段
+            let beginLines =
+                lines
+                |> Array.filter(fun line -> line.StartsWith "BeginLisp")
+                |> Array.map(fun line ->
+                    match line.IndexOf '｜' with
+                    | -1 -> ""
+                    | cut -> line.Substring(cut + 1))
+
+            let hits =
+                [ "B", mineB; "C1", mineC1; "C2", mineC2; "C3", mineC3 ]
+                |> List.map(fun (label, code) ->
+                    sprintf "%s=%b" label (beginLines |> Array.contains (show code)))
+                |> String.concat "｜"
+
+            Report.line output "逐字命中" hits
+
+            let looksOurs (text: string) = text.Contains "xh-fl"
+
+            Report.line
+                output
+                "含 xh-fl"
+                (sprintf
+                    "%d 条（我们的）/ %d 条（别的）"
+                    (beginLines |> Array.filter looksOurs |> Array.length)
+                    (beginLines |> Array.filter(looksOurs >> not) |> Array.length))
+
+            Report.conclusion output "探测完成：看上面的 len 与转义，决定库里能不能用 FirstLine 做 Begin 过滤"
+        finally
+            if not (isNull doc) then
+                try
+                    // finally 里不能 await，就地等：当前线程不是 STA，不会自等
+                    (AutoCADTask.closeDrawingAsync 5000 doc).GetAwaiter().GetResult()
+                with _ ->
+                    ()
+
+            try
+                STA.run(fun () -> unsubscribe ())
+            with _ ->
+                ()
+    }
+
+    // ─────────────────── LISP 收口的三条硬规矩 ───────────────────
+    //
+    // 2026-11-15 实测出来的三点，这条把它们钉住：
+    //   ① 只认自己那条 BeginLisp（FirstLine 比对）—— 首行不符就一直等不到，别人的冒充不了
+    //   ② 多行裸发会被命令行拆成多次求值 —— 库直接报错，要求包 (progn ...)
+    //   ③ 正常单行照旧 Completed（串行门与过滤都不挡正路）
+
+    [<Fact>]
+    member this.``AutoCAD LISP 只认自己的首行、多行必须包 progn``() : Task = task {
+        Report.title output "acad　LISP 收口：FirstLine 认人 + 多行必须包 progn"
+
+        let pidText = Environment.GetEnvironmentVariable "XUNITHOST_ACAD_PID"
+
+        if String.IsNullOrWhiteSpace pidText then
+            Assert.Skip("没设 XUNITHOST_ACAD_PID：这条要在活着的 acad 上做，先看进程号再设环境变量")
+
+        let pid = int pidText
+
+        let! acad = AutoCADTask.GetApplicationAsync pid
+        let! doc = AutoCADTask.addDrawingAsync 20000 acad
+
+        try
+            let options =
+                { EventPair.defaults with
+                    Timeout = Some(TimeSpan.FromSeconds 2.0)
+                    // 退订要回 STA，但不能阻塞等 STA：EndLisp 可能就在 STA 线程上送达
+                    Unsubscribe = fun s -> STA.runAsync(fun () -> s.Dispose()) |> ignore }
+
+            // ① 期望的首行永远不会出现：发的是另一段，过滤生效就该等不到
+            let app = STA.run(fun () -> doc.Application)
+
+            let mutable mismatched = ""
+
+            try
+                let! _ =
+                    (STA.runAsync(fun () ->
+                        AcadBeginEnd.runWith
+                            options
+                            (AcadBeginEnd.lispMatching app "(setq xh-never 1)")
+                            (fun () -> doc.SendCommand("(setq xh-other 1)\n"))))
+                        .Unwrap()
+
+                mismatched <- "完成了（没按 FirstLine 过滤，串台没挡住）"
+            with :? TimeoutException ->
+                mismatched <- "超时（正确：别人的 BeginLisp 不算数）"
+
+            Report.line output "首行不符" mismatched
+            Should.equal "超时（正确：别人的 BeginLisp 不算数）" mismatched
+
+            // ② 多行裸发：首行括号已闭合，后面还有行 → 会被拆成两次求值
+            let mutable splitSay = ""
+
+            try
+                let! _ = AutoCADTask.runLispAsync doc "(setq xh-a 1)\n(setq xh-b 2)"
+                splitSay <- "没报错（不对：等不到整段）"
+            with :? ArgumentException as ex ->
+                splitSay <- sprintf "报错：%s" (ex.Message.Split('。').[0])
+
+            Report.line output "多行裸发" splitSay
+            Should.equal true (splitSay.StartsWith "报错")
+
+            // ③ 多行包进 progn：一次求值，正常收口
+            let! wrapped =
+                AutoCADTask.runLispAsync doc "(progn\n  (setq xh-c 1)\n  (setq xh-d 2)\n)"
+
+            Report.line output "包 progn" (sprintf "%A" wrapped)
+            Should.equal Completed wrapped
+
+            // ④ 正常单行
+            let! plain = AutoCADTask.runLispAsync doc "(setq xh-ok 1)"
+            Report.line output "单行" (sprintf "%A" plain)
+            Should.equal Completed plain
+
+            Report.conclusion output "三条都对：首行不符等不到、裸多行报错、包 progn 与单行正常收口"
+        finally
+            try
+                (AutoCADTask.closeDrawingAsync 20000 doc).GetAwaiter().GetResult()
+            with _ ->
+                ()
+    }
+
     // ─────────────────── 探测：打开一份 dwg 是独立的一步 ───────────────────
     //
     // 「打开文档」不掺进 LISP、也不走命令行：COM 的 Documents.Open + 等 EndOpen。
