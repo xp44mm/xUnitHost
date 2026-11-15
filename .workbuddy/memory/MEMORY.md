@@ -39,6 +39,9 @@ xUnitHost/bin/Debug/net10.0/xUnitHost.exe -method "*关键字*" -noColor -showLi
   - **`open Microsoft.Office.Interop.Word` 的文件里，裸 `Task` 是 Word 的 `Microsoft.Office.Interop.Word.Task`（任务对象），不是 .NET 的 Task**：写 `: Task` 报 **FS0193 Task<unit> 与 Task 不兼容**，加 `:> Task` / `:?>` 都没用（转成一个 COM 对象）。写法是**全限定** `: System.Threading.Tasks.Task`，不需要任何 cast。`Task<unit>` 之所以编得过纯属侥幸——非泛型名字被占用后，泛型 `Task<unit>` 只能落到 .NET 那个。现存量已全改：DocSyncTest 2 处、StoveDocTest 3 处。
   - `}` 在缩进 4 结尾、后面接 `:> Task` 会被当成成员结束（offside），这也是别在 Fact 尾巴上做转换的另一个理由。
   - `Task<'T>` 只想要副作用用 `let! _ = work`，`do!` 会报类型错。
+- **host 库的 `xxxAsync` 入口也一律返非泛型 `Task`**（2026-11-15 `AutoCADTask` 的 `closeDrawingAsync` / `modalAsync` / `sendLispAsync` / `loadLispAsync` 已从 `Task<unit>` 改掉）：AutoCAD / Excel / PPT 的 interop 里没有 `Task` 类型，裸 `Task` 不会像 Word 那样被抢名，直接写 `: Task` 即可。全仓现在 **0 处 `Task<unit>`**。
+  - 改签名后要顺手看调用点：`STA.runAsync(fun () -> f())` 的结果从 `Task<Task<unit>>` 变成 `Task<Task>`，`.Unwrap()` 仍然可用。
+  - 这类不带返回值的入口在测试里验证：`acad.ActiveDocument` 要求 acad **有打开的文档**，清过场（0 份）之后再跑那种 Fact 会报「无法获取 Document 对象」——不是代码坏了。可以临时新建一张图，或直接用 FSI 挂库入口走一遍。
 - 模块级同步辅助函数（`fault` / `awaitResult` / `attach` / `build` / `survey`）里的 `GetAwaiter().GetResult()` 与 `Report.await` **保留**——它们不在 CE 里，改成 `let!` 直接编不过。
 
 ## Excel / XLL 的坑

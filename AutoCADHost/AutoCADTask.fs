@@ -110,7 +110,7 @@ let addDrawingAsync (timeoutMs: int) (app: IAcadApplication) : Task<IAcadDocumen
 ///
 /// 只用来关自己 Add / Open 的那个；用户自己打开的图纸不该走到这里。
 /// 线程规矩同 addDrawingAsync：在非 STA 的调用方 await。
-let closeDrawingAsync (timeoutMs: int) (doc: IAcadDocument) : Task<unit> =
+let closeDrawingAsync (timeoutMs: int) (doc: IAcadDocument) : Task =
     task {
         // doc 关掉之后就不能再向它要 Application 了，先取出来
         let app = STA.run(fun () -> doc.Application)
@@ -147,7 +147,7 @@ let sendCommandAsync
 
 /// 等一个模态对话框关掉。modal 没有「启动动作」——开始由开对话框的一方触发，
 /// 这里只等 EndModal（对话框关掉后 AutoCAD 才真正空下来）。
-let modalAsync (options: EventPair.Options) (app: IAcadApplication) : Task<unit> =
+let modalAsync (options: EventPair.Options) (app: IAcadApplication) : Task =
     AcadBeginEnd.runWith options (AcadBeginEnd.modal app) ignore
 
 // ── open：BeginOpen → EndOpen ─────────────────────────────────
@@ -226,19 +226,19 @@ let openDrawingFileAsync
 ///
 /// 返回只代表「已交给 AutoCAD」。要「跑完了再发下一条」，用下面的 runLispAsync：
 /// 它订阅 EndLisp，等整段求值结束才返回。
-let sendLispAsync (doc: IAcadDocument) (expression: string) : Task<unit> =
+let sendLispAsync (doc: IAcadDocument) (expression: string) : Task =
     try
         doc.SendCommand(expression.TrimEnd() + "\n")
-        Task.FromResult(())
+        Task.CompletedTask
     with ex ->
-        Task.FromException<unit>(ex)
+        Task.FromException ex
 
 
 /// 载入一个 .lsp 文件（不等它跑完）：路径给绝对路径（(load) 不认相对路径），反斜杠换成斜杠。
 ///
 /// 两个坑：① AutoCAD 2020 的 AutoLISP 按本地 ANSI(GBK) 读 .lsp，文件里有中文就可能读坏；
 /// ② SECURELOAD 非 0 时会拦路径 —— 纯 ASCII 且落在受信目录最省事。
-let loadLispAsync (doc: IAcadDocument) (lispPath: string) : Task<unit> =
+let loadLispAsync (doc: IAcadDocument) (lispPath: string) : Task =
     sendLispAsync doc (sprintf "(load \"%s\")" (lispPath.Replace('\\', '/')))
 
 
