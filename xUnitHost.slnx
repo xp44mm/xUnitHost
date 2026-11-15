@@ -5,5 +5,6 @@
   <Project Path="PowerPointHost/PowerPointHost.fsproj" />
   <Project Path="AutoCADHost/AutoCADHost.fsproj" />
   <Project Path="AcadMgdHost/AcadMgdHost.fsproj" />
+  <Project Path="AcadMgdHostXUnit/AcadMgdHostXUnit.fsproj" />
   <Project Path="xUnitHost/xUnitHost.fsproj" />
 </Solution>

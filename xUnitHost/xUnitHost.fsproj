@@ -65,9 +65,9 @@
     <!-- 山西太钢技术协议：挂回正开着的 Word，只读读出燃烧器的燃料量 / 助燃风量 -->
     <Compile Include="TaigangProtocolTest.fs" />
     <Compile Include="PptUpgradeTest.fs" />
-    <!-- 五角星：纯几何源文件链接进来，Fact 验的公式就是插件画图用的那一份 -->
-    <Compile Include="..\AcadMgdHost\StarGeometry.fs" Link="StarGeometry.fs" />
-    <Compile Include="AcadMgdStarTest.fs" />
+    <!-- accoreconsole / NETLOAD 插件那一整条线已独立到 AcadMgdHostXUnit 项目：
+         五角星几何与源码、插件合规守卫、DWG 离线探针的 Fact 都在那边。
+         本文件只留 Word / Excel / PPT / AutoCAD COM 通道的测试。 -->
     <!-- 一对 Begin/End 事件 → 一个 Task：假事件源离线自检（排在挂回之前，两者各自独立） -->
     <Compile Include="FakeEventPair.fs" />
     <Compile Include="EventPairTest.fs" />

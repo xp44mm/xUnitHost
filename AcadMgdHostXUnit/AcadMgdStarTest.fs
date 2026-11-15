@@ -1,4 +1,4 @@
-﻿namespace XUnitHost
+﻿namespace AcadMgdHostXUnit
 
 open System
 open System.Diagnostics

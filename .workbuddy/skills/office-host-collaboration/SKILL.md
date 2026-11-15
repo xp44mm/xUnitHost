@@ -8,11 +8,13 @@ agent_created: true
 
 ## 这个技巧解决什么
 
-整个解决方案有**七个项目**：操作系统层 `OsHost`（`Clock` / `Paths` / `Errors` / `Process` / `Win32` / `COM` / `STA` /
+整个解决方案有**八个项目**：操作系统层 `OsHost`（`Clock` / `Paths` / `Errors` / `Process` / `Win32` / `COM` / `STA` /
 `TextFile` / `Rot` / `Identity` 各一份）、四家 COM host 库
 （`WordHost` / `ExcelHost` / `PowerPointHost` / `AutoCADHost`）、accoreconsole 插件库 `AcadMgdHost`
-（**只引 acdbmgd + accoremgd，不走 COM**）、和测试程序 `xUnitHost`（xunit v3）。
+（**只引 acdbmgd + accoremgd，不走 COM**）、专门跑 accoreconsole 的 `AcadMgdHostXUnit`（用户 11-15 点名新增）、
+和测试程序 `xUnitHost`（xunit v3，Word/Excel/PPT/COM 那条线）。
 **不许私自新建项目**：往现有项目里加文件随时可以，要开新项目先问用户。
+**零链接原则**：`<Compile>` 一律指向本项目目录内的源文件，不用 `Link`；物理与编译归属一致，搬不动就别搬。
 测试项目的**前部**放公用件（顺序即 `xUnitHost.fsproj` 的顺序）：`Common.fs`（报告 / 认人 / 忙重试）、
 `Session.fs`（会话层 `Host.*`）、`ConvertCore.fs`（Item / Outcome / Paths）、
 `Convert.fs`（只分派）、`BlackboardText.fs`（黑板文本参考解析）；后面全是 Fact。
@@ -319,12 +321,13 @@ Excel / PowerPoint 转完还要再确认一遍宏还在（读回来 `HasVBProjec
 | 操作系统功课 | `OsHost` 各份（`STA` / `Process` / `Win32` / `COM` / `Clock` / `Paths` / `Errors` / `Rot` / `Identity` / `TextFile`） | STA 线程、进程账本、窗口 → 进程号、时间、COM 底层、现场快照 `Identity`；三家 host 共用 |
 | 读文本文件（认编码 / 切行） | `OsHost/TextFile.fs` | `open OsHost` 后 `lines path` / `dec path`（= `TextFile.decodeAllLinesAsync`，`Task<编码名 * 行数组>`）：BOM → ascii → UTF-8/GBK 严格试解码（歧义报 `utf-8\|gbk`）→ 按 `\r\n` / `\n` / `\r` 切行且末尾不多空行。**读任何来路不明的文本一律用它**，别写 `File.ReadAllLines`、别自己猜 Encoding、别手切行；自检 `-m "*文本读取*"`（离线） |
 | ROT 名 ↔ 进程号 | 通用切 / 拼 `OsHost/Rot.fs`；前缀固化在各家 `WordHost/Rot.fs`、`PowerPointHost/Rot.fs` | 通用层只有两件纯字符串活儿：`OsHost.Rot.parse`（`!WordVSTO.Instance.27232` → `Some(前缀, 27232)`）与 `OsHost.Rot.build`（前缀 + pid → 名字），**不认识任何具体前缀、不碰 COM**。各家的 `Rot.Prefix` 是 `[<Literal>]`，`Rot.pidOf` 只认自家前缀（别人的登记项一律 None），`Rot.nameOf` 由前缀拼出来。Excel / AutoCAD 现在只按 `Hwnd → pid` 认人，没有名字路径，所以没建各自的前缀。自检 `-m "*ROT 前缀*"`（离线） |
-| accoreconsole 插件 | `AcadMgdHost/{AcadMgdHost.fsproj,Commands.fs,Probe.fs,Star.fs,StarGeometry.fs,AssemblyInfo.fs}` + `test/run.cmd` | netstandard2.0 F#；**只引 `acdbmgd.dll` + `accoremgd.dll`（`Private=false`），不引 `acmgd.dll` 等 UI DLL、不引 `OsHost`**；`XH_HELLO` / `XH_DB` / `XH_STAR` 三个 CommandMethod + `Entry : IExtensionApplication`；`run.cmd` 用 `/i` 种子 DWG + 绝对路径 `/s`。与 `AutoCADHost` 的 COM 路线无关；`Console.Out` 被重定向到 `%TEMP%\accc*.tmp`，所以插件另按 `ACADMGDHOST_LOG` 写日志。细节见 `references/api.md` |
+| accoreconsole 插件 | `AcadMgdHost/{AcadMgdHost.fsproj,Probe.fs,StarGeometry.fs,Star.fs,Commands.fs,AssemblyInfo.fs}` + `test/run.cmd`；五角星源码就在插件目录**本地编译**（`XH_STAR` 用），不用 Link | netstandard2.0 F#；**只引 `acdbmgd.dll` + `accoremgd.dll`（`Private=false`），不引 `acmgd.dll` 等 UI DLL、不引 `OsHost`**；`XH_HELLO` / `XH_DB` / `XH_STAR` 三个 CommandMethod + `Entry : IExtensionApplication`；`run.cmd` 用 `/i` 种子 DWG + 绝对路径 `/s`。与 `AutoCADHost` 的 COM 路线无关；`Console.Out` 被重定向到 `%TEMP%\accc*.tmp`，所以插件另按 `ACADMGDHOST_LOG` 写日志。细节见 `references/api.md` |
+| accoreconsole 测试项目 | `AcadMgdHostXUnit/`（第 8 个项目，net10 Exe）：专门跑插件合规守卫（3 条）、DWG 离线探针（2 条）、五角星（2 条）；自带 `Report.fs` 与 `StarGeometry.fs` 本地副本，**零链接编译**；一键 `AcadMgdHostXUnit\dwg-probe.cmd "任意.dwg"` | exe：`AcadMgdHostXUnit/bin/Debug/net10.0/AcadMgdHostXUnit.exe -method "*AcadMgdGuardTest*" -noColor -showLiveOutput`；另有 `*DwgProbeTest*` / `*几何自检*` |
 | COM 细节 + 转换 | `WordHost` / `ExcelHost` / `PowerPointHost` / `AutoCADHost` | 与 Office 强相关的操作放对应库（六条转换也挂在各自 host 库末尾）；各自有 `Host.SelfImage` 说自己是哪个进程（`PowerPointHost` 只做方式一，没有会话层） |
 | acad 驱动（命令 / LISP / 打开 / 模态 / 挂回） | `AutoCADHost/AutoCADTask.fs`（`module AutoCADHost.AutoCADTask`） | **一律用这里的函数，不许手搓 `SendCommand` / 自己订阅事件**；命令等 EndCommand、LISP 等 EndLisp，详见上面「驱动 AutoCAD」一节 |
 | 成品 Task 入口（Excel / Word） | `ExcelHost/ExcelTask.fs`（`GetApplicationAsync pid` / `GetOrCreateApplicationAsync()`）、`WordHost/WordTask.fs`（`GetApplicationAsync info`） | 前置闸门同步判 → 排进 `Sta.runAsync` 固定 STA → `Result` 抛成 faulted Task；调用方直接 `let! app = …` |
 | 老 .xls 逐页抄 | `ExcelHost/SheetCopy.fs`（`module SheetCopy`） | 一张一张 `Worksheet.Copy` 进副本，再删新格式带不走的东西；原件只读不改 |
-| acad 的 Fact | `xUnitHost/AcadAttachTest.fs` + `AcadPdfTextTest.fs` + `AcadMgdStarTest.fs` | 离线 PID 闸门 + 真机（`*挂回 PID*` / `*acad 发内置命令*` / `*发一行 LISP*` / `*EndLisp*` / `*顶点*` / `*PDFSHXTEXT*`），真机全要 `XUNITHOST_ACAD_PID`，写图纸再加 `XUNITHOST_ACAD_TEXT=1` |
+| acad 的 Fact | `xUnitHost/AcadAttachTest.fs` + `AcadPdfTextTest.fs`（五角星 / 插件守卫 / DWG 探针的 Fact 已迁到 `AcadMgdHostXUnit`） | 离线 PID 闸门 + 真机（`*挂回 PID*` / `*acad 发内置命令*` / `*发一行 LISP*` / `*EndLisp*` / `*顶点*` / `*PDFSHXTEXT*`），真机全要 `XUNITHOST_ACAD_PID`，写图纸再加 `XUNITHOST_ACAD_TEXT=1` |
 | ppt 升级函数 | `PowerPointHost/PptIO.fs` + `PptUpgrade.fs`；验证 `xUnitHost/PptUpgradeTest.fs`（`-m "*pptUpgrade*"`） | `pptUpgrade app <路径>`：`PptIO.detectMacro` 判宏 → 纯规则 `route` → `PptToPptx`(24) / `PptToPptm`(25)；转完读回幻灯片文字指纹、已有同名先转临时文件、判不出宏失败且原件保留。PowerPoint 的 Open/SaveAs 是**强类型按值**参数；`WithWindow=msoFalse` 不弹窗口；`Application.Visible` 不许设 msoFalse |
 | 批量转格式 | `xUnitHost/ConvertCore.fs` + `Convert.fs`（**前部**）；`WordHost/DocIO.fs` + `DocUpgrade.fs`、`ExcelHost/BookIO.fs` + `XlsUpgrade.fs`（两个 host 库**末尾**） | 两侧对称：各一份文件放三个入口 —— 两条转换各自独立（格式码/后缀/核对/文案各归其主）+ 一个统一入口判宏 → 纯规则 `route` 选路；共用 COM 细节在各自的 `*IO.fs`；host 只回传 `(目标, 状态, 详情)`，`Convert.fs` 组装 Outcome、只留 `Paths.scan` / `Convert.all` / `readWordText` / `readBookPrint` / `canDelete`；真目录入口是两条按环境变量跑的 Fact（`ConvertTest.fs` 末段） |
 | 黑板展示文本参考解析 | `xUnitHost/BlackboardText.fs`（测试项目前部） | `module internal BlackboardText`：`caption` / `ofText` 把插件文本读成 `BoardApp`（`Image` / `Pid` / `Rot`，**只有 `Pid` 参与挂回**），`docOfText` 另给 `BoardDoc`（只进报告）；**`OsHost` 不认文本、也没有「参数表」概念** |
@@ -333,12 +336,17 @@ Excel / PowerPoint 转完还要再确认一遍宏还在（读回来 `HasVBProjec
 | 跨进程 | `xUnitHost/SecondProcessTest.fs` | 第二个进程 = 测试程序自己；地址 / 要说的话 / 回话文件都从环境变量来 |
 
 **项目的增减由用户定**：往现有项目里**加文件随时可以**（新 Fact、新公用模块都行）；但
-**不许私自新建项目**。现在的七个：`OsHost` / `WordHost` / `ExcelHost` / `PowerPointHost` /
-`AutoCADHost` / `AcadMgdHost` / `xUnitHost`（`xUnitHost.slnx` 就是这七行）。再要开新项目，先问用户。
+**不许私自新建项目**。现在八个：`OsHost` / `WordHost` / `ExcelHost` / `PowerPointHost` /
+`AutoCADHost` / `AcadMgdHost` / `AcadMgdHostXUnit`（用户 11-15 点名新增，专门跑 accoreconsole） /
+`xUnitHost`（`xUnitHost.slnx` 就是这八行）。再要开新项目，先问用户。
+
+**零链接原则**（用户 11-15 定）：`<Compile>` 一律指向本项目目录内的源文件，
+不用 `<Compile Include="..\..." Link="..." />`；文件物理放在哪个项目，就只由哪个项目编译，
+搬不动（依赖编不过）的就别搬。两边都要用的纯几何各放一份本地副本，改一处要同步另一处。
 
 公用代码往上收（操作系统那类进 `OsHost`，测试杂活进 `Common.fs`），其余放测试项目前部。
 
-- 测试**串行**跑（`xUnitHost/xunit.runner.json` 里 `parallelizeTestCollections: false`），别并行抢实例。
+- 测试**串行**跑（两个测试项目各自的 `xunit.runner.json` 里 `parallelizeTestCollections: false`），别并行抢实例。
 - xunit v3 **不能用 `dotnet test`**（VSTest 报不支持），直接跑 exe。
 - 测试要求「一开始没有对应进程在跑」时，在 Fact 开头用 `requireClean "WINWORD"` 之类显式声明；
   环境不干净就 **skip**（`Assert.Skip`），不要报失败，更不要为了跑通去关掉用户的 Word/Excel。
@@ -353,6 +361,11 @@ dotnet build xUnitHost.slnx -v q
 xUnitHost/bin/Debug/net10.0/xUnitHost.exe -method "*关键字*" -noColor -showLiveOutput
 xUnitHost/bin/Debug/net10.0/xUnitHost.exe -method "*派发*" -noColor -showLiveOutput          # 同步版两条命令
 xUnitHost/bin/Debug/net10.0/xUnitHost.exe -method "*pptUpgrade*" -noColor -showLiveOutput    # ppt 升级（两条 Fact）
+
+# accoreconsole 那条线在独立测试项目里（插件守卫 / DWG 探针 / 五角星）
+AcadMgdHostXUnit/bin/Debug/net10.0/AcadMgdHostXUnit.exe -method "*AcadMgdGuardTest*" -noColor -showLiveOutput
+AcadMgdHostXUnit/bin/Debug/net10.0/AcadMgdHostXUnit.exe -method "*DwgProbeTest*" -noColor -showLiveOutput
+AcadMgdHostXUnit\dwg-probe.cmd "任意.dwg"          # 一键探针，输出在 %TEMP%\xUnitHost-dwgprobe\
 
 # 全量（约 55–60 秒）。注意：会把三类程序都拉起来（acad 除外，见下面的闸门）
 xUnitHost/bin/Debug/net10.0/xUnitHost.exe -noColor -showLiveOutput

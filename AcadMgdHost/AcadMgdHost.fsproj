@@ -5,10 +5,15 @@
     照 Autodesk 官方与 batchplot-plugin 的样例：只引用 acdbmgd.dll + accoremgd.dll，
     **绝不引用 acmgd.dll / AcCui / AdUIMgd 等 UI 程序集** —— Core Console 没有 UI。
 
-    两处与其它 host 库刻意不同的地方：
+    改这里的引用之前，先跑 AcadMgdHostXUnit.exe -method "*AcadMgdGuardTest*"：
+    守卫会读编译产物的 AssemblyRef 表，误加 acmgd.dll / 漏设 Private=false 都会当场失败。
+
+    三处与其它 host 库刻意不同的地方：
     - Private=false（Copy Local = False）：这两个 DLL AutoCAD 自带，复制到输出目录会变成两份，
       Autodesk 官方明确要求 false。其它 host 库的 COM 互操作程序集不在 GAC，才用 true。
     - 不引用 OsHost：程序集跑在 accoreconsole 进程内部，不带任何 COM / Win32 依赖。
+    - 不用 <Compile Include="..\..." Link="..." />：Compile 一律是本目录内的源文件，
+      文件物理放在哪个项目，就只由哪个项目编译；不去链接别处的文件。
   -->
   <PropertyGroup>
     <OutputType>Library</OutputType>
@@ -25,7 +30,8 @@
   <ItemGroup>
     <!-- 公用日志：Commands.fs 与 Star.fs 都用它，故排在最前 -->
     <Compile Include="Probe.fs" />
-    <!-- 五角星：先算纯几何，再建模 / 另存；Commands.fs 用到 Star，故排在它之前 -->
+    <!-- 五角星是一次性实验：两份源码就在本项目，本地编译（不链接别处的文件）。
+         顺序不能变：先纯几何，再建模 / 另存，Commands.fs 才认得 Star.run。 -->
     <Compile Include="StarGeometry.fs" />
     <Compile Include="Star.fs" />
     <Compile Include="Commands.fs" />
