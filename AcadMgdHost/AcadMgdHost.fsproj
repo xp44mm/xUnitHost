@@ -15,10 +15,9 @@
     - 不用 <Compile Include="..\..." Link="..." />：Compile 一律是本目录内的源文件，
       文件物理放在哪个项目，就只由哪个项目编译；不去链接别处的文件。
 
-    被 xUnitHost 当**程序集引用**（不是源码链接）：只为复用 StarGeometry 那一份纯几何。
-    xUnitHost 那边配了同样的两个 AutoCAD <Reference>（Private=false）供编译期解析本项目的签名，
-    运行期只调 StarGeometry，绝不碰 Entry / Commands / Star / Probe —— 碰了就要 AcDbMgd，
-    而那个进程里没有它。护栏：xUnitHost -method "*纯几何的公开签名*"。
+    本项目只有「能加载 / 能读库」两个探测命令：XH_HELLO、XH_DB。
+    五角星那套实验代码（Star.fs / StarGeometry.fs）已搬到 xUnitHost —— 它是实验，
+    不该占着插件，也不该为了留住 XH_STAR 去反向链接别处的文件（那是把物理和逻辑拆开）。
   -->
   <PropertyGroup>
     <OutputType>Library</OutputType>
@@ -33,12 +32,10 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- 公用日志：Commands.fs 与 Star.fs 都用它，故排在最前 -->
+    <!-- 公用日志：Commands.fs 用它 -->
     <Compile Include="Probe.fs" />
-    <!-- 五角星是一次性实验：两份源码就在本项目，本地编译（不链接别处的文件）。
-         顺序不能变：先纯几何，再建模 / 另存，Commands.fs 才认得 Star.run。 -->
-    <Compile Include="StarGeometry.fs" />
-    <Compile Include="Star.fs" />
+    <!-- 五角星（Star.fs / StarGeometry.fs）已搬到 xUnitHost：那是实验代码，不该占着插件。
+         插件这边只留「能不能加载、能不能读库」两个探测命令，不反向链接别处的文件。 -->
     <Compile Include="Commands.fs" />
     <!-- 程序集级 ExtensionApplication 属性必须在编译顺序最后一个文件 -->
     <Compile Include="AssemblyInfo.fs" />

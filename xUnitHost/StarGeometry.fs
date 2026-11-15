@@ -1,10 +1,10 @@
-﻿namespace AcadMgdHost
+﻿namespace XUnitHost
 
 open System
 
 /// 五角星的纯几何：只算 (x, y)，不碰任何 AutoCAD 类型。
-/// 唯一一份源码就在本插件项目里；xUnitHost 通过**程序集引用**（不是 Link）拿到它，
-/// 所以插件画图与测试断言用的是同一份二进制实现，不存在两份副本要同步。
+/// 全仓唯一一份，就住在本测试项目；插件里已没有五角星（`XH_STAR` 随实验撤掉），
+/// 所以不存在「两份副本要同步」这件事。Star.fs 与几何自检都直接用它。
 module StarGeometry =
 
     /// 内凹顶点 / 外凸顶点的半径比：sin18° / sin54° = 1/φ² ≈ 0.381966。

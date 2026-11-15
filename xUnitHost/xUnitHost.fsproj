@@ -70,7 +70,10 @@
     <!-- accoreconsole / NETLOAD 插件那条线：与 Office 的 Fact 住在同一个 exe。
          跨软件传数据（Excel 读出的参数直接拿去画 DWG）因此是一个 task {} 顺序调用，不用跨进程传。
          这里只起外部 accoreconsole 进程，与本进程加载的 AutoCAD COM Interop 互不相干。 -->
-    <!-- 五角星纯几何只有一份：插件 AcadMgdHost/StarGeometry.fs，这里靠程序集引用拿到，不复制源码 -->
+    <!-- 五角星（实验代码，全仓只有这一份）：纯几何 + 画图 / 读回。Star 要 acdbmgd，
+         只有 accoreconsole 里才跑得起来，本进程不调用它，靠下面两个 Reference 编译。 -->
+    <Compile Include="StarGeometry.fs" />
+    <Compile Include="Star.fs" />
     <Compile Include="AcadMgdStarTest.fs" />
     <!-- 插件合规守卫：产物 AssemblyRef / fsproj 引用 / 源码 / 输出目录 / 真机 NETLOAD -->
     <Compile Include="AcadMgdGuardTest.fs" />
@@ -115,9 +118,8 @@
     <ProjectReference Include="..\WordHost\WordHost.fsproj" />
     <ProjectReference Include="..\ExcelHost\ExcelHost.fsproj" />
     <ProjectReference Include="..\PowerPointHost\PowerPointHost.fsproj" />
-    <!-- 真当程序集引用：只为拿 AcadMgdHost.StarGeometry 那一份纯几何（配套下面两个 AutoCAD 引用）。
-         运行期不碰任何 AutoCAD 类型，所有 API 调用都在 accoreconsole 子进程里发生。 -->
-    <ProjectReference Include="..\AcadMgdHost\AcadMgdHost.fsproj" />
+    <!-- 只声明构建顺序：插件是 netstandard2.0 且带 AutoCAD DLL 引用，不给本项目当程序集引用 -->
+    <ProjectReference Include="..\AcadMgdHost\AcadMgdHost.fsproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
   <ItemGroup>
@@ -142,8 +144,8 @@
       <HintPath>C:\Program Files\Autodesk\AutoCAD 2020\Autodesk.AutoCAD.Interop.Common.dll</HintPath>
       <EmbedInteropTypes>false</EmbedInteropTypes>
     </Reference>
-    <!-- 只为编译期能解析 AcadMgdHost.dll 的签名（它的模块签名里有 acdbmgd 类型）。
-         Private=false 不复制到输出目录，与插件同一个口径；运行期不会调用这里面的任何 API。 -->
+    <!-- Star.fs（accoreconsole 里画五角星、读回核对）需要这两个的元数据。它是留档代码，
+         本进程不调用，所以 Private=false 不复制到输出目录，运行期也不会加载 AutoCAD 类型。 -->
     <Reference Include="AcDbMgd">
       <HintPath>C:\Program Files\Autodesk\AutoCAD 2020\acdbmgd.dll</HintPath>
       <Private>false</Private>

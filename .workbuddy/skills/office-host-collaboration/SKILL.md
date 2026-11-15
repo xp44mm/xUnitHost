@@ -321,8 +321,8 @@ Excel / PowerPoint 转完还要再确认一遍宏还在（读回来 `HasVBProjec
 | 操作系统功课 | `OsHost` 各份（`STA` / `Process` / `Win32` / `COM` / `Clock` / `Paths` / `Errors` / `Rot` / `Identity` / `TextFile`） | STA 线程、进程账本、窗口 → 进程号、时间、COM 底层、现场快照 `Identity`；三家 host 共用 |
 | 读文本文件（认编码 / 切行） | `OsHost/TextFile.fs` | `open OsHost` 后 `lines path` / `dec path`（= `TextFile.decodeAllLinesAsync`，`Task<编码名 * 行数组>`）：BOM → ascii → UTF-8/GBK 严格试解码（歧义报 `utf-8\|gbk`）→ 按 `\r\n` / `\n` / `\r` 切行且末尾不多空行。**读任何来路不明的文本一律用它**，别写 `File.ReadAllLines`、别自己猜 Encoding、别手切行；自检 `-m "*文本读取*"`（离线） |
 | ROT 名 ↔ 进程号 | 通用切 / 拼 `OsHost/Rot.fs`；前缀固化在各家 `WordHost/Rot.fs`、`PowerPointHost/Rot.fs` | 通用层只有两件纯字符串活儿：`OsHost.Rot.parse`（`!WordVSTO.Instance.27232` → `Some(前缀, 27232)`）与 `OsHost.Rot.build`（前缀 + pid → 名字），**不认识任何具体前缀、不碰 COM**。各家的 `Rot.Prefix` 是 `[<Literal>]`，`Rot.pidOf` 只认自家前缀（别人的登记项一律 None），`Rot.nameOf` 由前缀拼出来。Excel / AutoCAD 现在只按 `Hwnd → pid` 认人，没有名字路径，所以没建各自的前缀。自检 `-m "*ROT 前缀*"`（离线） |
-| accoreconsole 插件 | `AcadMgdHost/{AcadMgdHost.fsproj,Probe.fs,StarGeometry.fs,Star.fs,Commands.fs,AssemblyInfo.fs}` + `test/run.cmd`；五角星源码就在插件目录**本地编译**（`XH_STAR` 用），不用 Link | netstandard2.0 F#；**只引 `acdbmgd.dll` + `accoremgd.dll`（`Private=false`），不引 `acmgd.dll` 等 UI DLL、不引 `OsHost`**；`XH_HELLO` / `XH_DB` / `XH_STAR` 三个 CommandMethod + `Entry : IExtensionApplication`；`run.cmd` 用 `/i` 种子 DWG + 绝对路径 `/s`。与 `AutoCADHost` 的 COM 路线无关；`Console.Out` 被重定向到 `%TEMP%\accc*.tmp`，所以插件另按 `ACADMGDHOST_LOG` 写日志。细节见 `references/api.md` |
-| accoreconsole 的 Fact | `xUnitHost/AcadMgdGuardTest.fs`（3 条）+ `DwgProbeHost.fs` / `DwgProbeTest.fs`（2 条）+ `AcadMgdStarTest.fs`（2 条），与 Office 的 Fact **同一个 exe**（跨软件传数据就是一个 `task {}` 顺序调用）；纯几何 `StarGeometry.fs` 本地副本；一键 `xUnitHost\dwg-probe.cmd "任意.dwg"` | exe：`xUnitHost/bin/Debug/net10.0/xUnitHost.exe -method "*AcadMgdGuardTest*" -noColor -showLiveOutput`；另有 `*DwgProbeTest*` / `*几何自检*` |
+| accoreconsole 插件 | `AcadMgdHost/{AcadMgdHost.fsproj,Probe.fs,Commands.fs,AssemblyInfo.fs}` + `test/run.cmd` | netstandard2.0 F#；**只引 `acdbmgd.dll` + `accoremgd.dll`（`Private=false`），不引 `acmgd.dll` 等 UI DLL、不引 `OsHost`**；只有 `XH_HELLO` / `XH_DB` 两个探测命令 + `Entry : IExtensionApplication`（五角星 `XH_STAR` 已随实验代码撤掉）；`run.cmd` 用 `/i` 种子 DWG + 绝对路径 `/s`。与 `AutoCADHost` 的 COM 路线无关；`Console.Out` 被重定向到 `%TEMP%\accc*.tmp`，所以插件另按 `ACADMGDHOST_LOG` 写日志。细节见 `references/api.md` |
+| accoreconsole 的 Fact | `xUnitHost/AcadMgdGuardTest.fs`（3 条）+ `DwgProbeHost.fs` / `DwgProbeTest.fs`（2 条）+ `AcadMgdStarTest.fs`（2 条），与 Office 的 Fact **同一个 exe**（跨软件传数据就是一个 `task {}` 顺序调用）；五角星源码 `StarGeometry.fs` + `Star.fs` 也住这里（`Star.fs` 只能在 accoreconsole 里跑，测试进程不调用）；一键 `xUnitHost\dwg-probe.cmd "任意.dwg"` | exe：`xUnitHost/bin/Debug/net10.0/xUnitHost.exe -method "*AcadMgdGuardTest*" -noColor -showLiveOutput`；另有 `*DwgProbeTest*` / `*几何自检*` / `*纯几何的公开签名*` |
 | COM 细节 + 转换 | `WordHost` / `ExcelHost` / `PowerPointHost` / `AutoCADHost` | 与 Office 强相关的操作放对应库（六条转换也挂在各自 host 库末尾）；各自有 `Host.SelfImage` 说自己是哪个进程（`PowerPointHost` 只做方式一，没有会话层） |
 | acad 驱动（命令 / LISP / 打开 / 模态 / 挂回） | `AutoCADHost/AutoCADTask.fs`（`module AutoCADHost.AutoCADTask`） | **一律用这里的函数，不许手搓 `SendCommand` / 自己订阅事件**；命令等 EndCommand、LISP 等 EndLisp，详见上面「驱动 AutoCAD」一节 |
 | 成品 Task 入口（Excel / Word） | `ExcelHost/ExcelTask.fs`（`GetApplicationAsync pid` / `GetOrCreateApplicationAsync()`）、`WordHost/WordTask.fs`（`GetApplicationAsync info`） | 前置闸门同步判 → 排进 `Sta.runAsync` 固定 STA → `Result` 抛成 faulted Task；调用方直接 `let! app = …` |
@@ -343,9 +343,10 @@ Excel / PowerPoint 转完还要再确认一遍宏还在（读回来 `HasVBProjec
 
 **零链接原则**（用户 11-15 定）：`<Compile>` 一律指向本项目目录内的源文件，
 不用 `<Compile Include="..\..." Link="..." />`；文件物理放在哪个项目，就只由哪个项目编译，
-搬不动（依赖编不过）的就别搬。两边都要用的纯几何**不再复制源码**：`xUnitHost` 用
-`ProjectReference` + `acdbmgd` / `accoremgd`（`Private=false`）引用插件程序集，拿同一份 `StarGeometry`；
-运行期只调纯几何、不碰 AutoCAD 类型，护栏 Fact 是 `*纯几何的公开签名*`。
+搬不动（依赖编不过）的就别搬。五角星（`Star.fs` / `StarGeometry.fs`）整份住在 `xUnitHost/`，
+插件里已没有它，所以不存在「两份副本要同步」；`xUnitHost` 为了编译 `Star.fs` 引
+`acdbmgd` / `accoremgd`（`Private=false`，不复制），护栏 Fact `*纯几何的公开签名*` 保证
+`StarGeometry` 的公开签名不许沾 AutoCAD 类型。
 
 公用代码往上收（操作系统那类进 `OsHost`，测试杂活进 `Common.fs`），其余放测试项目前部。
 

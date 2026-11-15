@@ -31,8 +31,3 @@ type Commands() =
     [<CommandMethod("XH_DB")>]
     member _.Db() =
         Probe.database()
-
-    /// 画一个五角星并另存到桌面：清空种子模型空间 → 闭合十顶点多段线 → SaveAs → 读回核对。
-    [<CommandMethod("XH_STAR")>]
-    member _.Star() =
-        Star.run()

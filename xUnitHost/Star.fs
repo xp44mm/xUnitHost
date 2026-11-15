@@ -1,4 +1,4 @@
-﻿namespace AcadMgdHost
+﻿namespace XUnitHost
 
 open System
 open System.IO
@@ -8,6 +8,15 @@ open Autodesk.AutoCAD.Geometry
 
 /// 在 accoreconsole 的 WorkingDatabase 里画一个五角星，另存到桌面，
 /// 再从磁盘重新打开、逐点读回核对（和格式转换「转一份、读回比一份」同一口径）。
+///
+/// 【它住在测试项目，但**不在测试进程里跑**】
+///   `run()` 要 `new Database` / `HostApplicationServices.WorkingDatabase`，那些是 ObjectARX
+///   的托管封装，只有 accoreconsole 或 acad 进程里才成立 —— 在 xUnit 进程里调用必崩。
+///   而 accoreconsole 只认 .NET Framework 程序集，NETLOAD 不了 net10.0 的 xUnitHost.exe；
+///   插件那边的 `XH_STAR` 也已随本次搬家撤掉，所以这份代码目前**没有执行入口**，是留档。
+///   真要用，把它搬回 AcadMgdHost 并恢复 `Commands.fs` 里那三行命令即可。
+///   编译它只要 acdbmgd 的元数据（`xUnitHost.fsproj` 有 Reference，`Private=false`），
+///   不调用就不会加载任何 AutoCAD 类型 —— 与本项目里 Office 的 Fact 互不影响。
 module internal Star =
 
     let private centerX = 0.0
@@ -38,7 +47,9 @@ module internal Star =
                 |> String.concat "\r\n"
             File.WriteAllText(path, text + "\r\n", UTF8Encoding(false))
 
-    let private say (key: string) (text: string) = Probe.line key text
+    /// 原来走插件的 `Probe.line`（按 ACADMGDHOST_LOG 追日志）；搬出插件后没那个模块了，
+    /// 直接写标准输出。真正的结果仍然落在 writeReport 那份 UTF-8 报告里。
+    let private say (key: string) (text: string) = Console.WriteLine("[Star] " + key + "  " + text)
 
     let private headerOf (path: string) =
         use fs = File.OpenRead path
@@ -104,7 +115,8 @@ module internal Star =
 
         (polylines, List.length points, delta)
 
-    /// XH_STAR 的本体：画 → 另存 → 读回 → 写报告。任何一步出错都写进报告，不静默。
+    /// 画 → 另存 → 读回 → 写报告。任何一步出错都写进报告，不静默。
+    /// 原来由插件的 `XH_STAR` 命令调用；命令撤掉后没有入口了，见文件顶上的说明。
     let run () =
         let target = outputPath ()
         say "star" ("目标 " + target)
