@@ -67,3 +67,25 @@ AcadMgdHostXUnit/bin/Debug/net10.0/AcadMgdHostXUnit.exe -method "*关键字*" -n
 
 ## 转换规则（默认不问）
 Word 宏一律不保留，统一 `.docx`（用户 11-11 定）；`DocToDocm` 留着，`XUNITHOST_DOC_KEEP_MACRO=1` 才走。`.xls`→`.xlsx`／`.xlsm`；`.ppt`→`.pptx`／`.pptm`。转一份读回比一份；只删 `canDelete`，删前备份。常驻 Excel 挂回式通道（`.xls` 只走这条）：只用 `ExcelTask.GetApplicationAsync pid`，不新建不 Quit 不 kill，只关自己那本；打开老 `.xls` 会改写原件 → 失败前从备份还原；卡住就重启 Excel。
+
+## P&ID 管线规整（11-16 新增，`PidPipe` / `PidApply` / `PidPipeTest`）
+- **规则与执行分离**：`PidPipe.fs` 纯函数（几何 → 施工单纯文本 `LAYER|/DEL|/RUN|/MOVEBLK|/SETLAYER|`，可 diff 可手改）；`PidApply.fs` 起 accoreconsole 执行，工作目录 `%TEMP%\xUnitHost-pidpipe`，**原件只读**，改完 `File.Copy` 到目标。三条 Fact：`*真图清点*`（只读）、`*真图执行*`（另存+读回核对）、`*规则自检*`（离线）。环境变量 `XUNITHOST_PID_DWG`／`_SPEC`／`_OUT`／`_ACCORECONSOLE`。
+- **三个容差是被真图逼出来的**：`tolerance=0.35`（轴线聚类，原图最大歪斜 0.25、平行管间距约 2.4）、`joinGap=0.6`（端点吸到块端子，原图最大间隙约 0.5）、`mergeGap=0.06`（同轴合并允许缝）。
+- **幂等是硬指标**：二次规整必须「挪块 0」。第一版报「挪块 13」，根因是泵 rot=3π/2 时 `sin` 残留 1e-6 → 坐标带 `-1.2e-6` → 判定要挪。解法：`trig` 里 `cos`/`sin` < 1e-3 归零 + 移动阈值 1e-3。
+- **施工单与解析必须一一对应**：`xh-pl` 按 `;` 切点串却拿到 `x1,y1|x2,y2` 整串 → 只画出 1 个点。补 `xh-p1` 单点解析。别用「通用切分」偷懒。
+- **中文图层的施工单必须 GBK(936) 写**，否则 LISP 侧图层名乱码、图层建不出。
+- **断言按图层过滤**，别对全图几何下判断（原图箭头块 `2A8` 不在参数表，被误报成斜段）。
+- `entget` 组码 50 是**弧度**；`entmod` 改 INSERT 组码 10 **必须三维点**（`(list x y (caddr old))`），二维报 `DXF 组不正确: (10)`；`entmake` LWPOLYLINE 必须有 `(100 . "AcDbEntity")(8 . layer)(100 . "AcDbPolyline")(90 n)(70 0)`。
+- LISP 遍历 `entnext` 一律 `(and ee ...)` + 计数上限：`(entget nil)` 不报错只空转，曾写出 216MB 文件。
+- **`-m` 已废弃**（11-16 实测）：本机 `xUnit.net v3 In-Process Runner v4.0.3`，`-m "*键*"` 报 `error: unknown option: -m` 且**退出码仍为 0**（极易误判为通过）。过滤一律用 `-method "*关键字*"`（另有 `-class`／`-displayName`，带 `-` 后缀为排除），实时输出 `-showLiveOutput`。
+- **规整前后的句柄不通用**：旧线 `DEL` + 新线 `RUN` 后句柄全变，原参数表只能对原件用一次。`真图清点` 已加分支：`spec.Assign` 全缺 **且** 图上已有标准图层实体 → 判「已规整」并 Skip；全缺且无标准层仍是「参数表过期」要红。
+- **容差必须按图配**（11-16 第二张图）：`Spec.Tol` + 参数表 `TOL|` / `JOIN|` / `MERGE|` 三行，默认 0.35/0.6/0.06。定 `MERGE` 前先量同轴相邻线段的缝分布——缝会聚成几档，每档对应一种符号占位（例：1.0=废断口、2.0=扩张节、4.0=阀门±2、6.0=风机±3），取值要落在「最小那档之上、次小那档之下」。跨图套用 0.06 等于完全不合并。
+- **执行机构与阀门同点**：`Piston Actuator Topology` / `Diaphragm Topology` 的插入点与阀门完全重合（d=0.00），必须给和阀门一样的 ±2 + `Holds=true`，否则气动头会被挪到管轴上。
+- `Offpage CONNECTOR` 的「断头」是块内自带引线（本图 6 个全是 28.75），不是缺陷；`Fan Topology` 块自带 ±3 断口且两台风机的画法不一样，别当统一占位处理。
+
+## ISO 线型图（11-16 新增，`LtypeSheet` / `LtypeSheetTest`）
+- 任务形态：模板新建 DWG → 加载整份 .lin → 逐条画样本线 → 另存。`-method "*ISO 模板*"`，`XUNITHOST_LTYPE_TEMPLATE`／`_LIN`／`_OUT` 可覆盖。
+- **加载全部线型用原生命令** `(command "_.-LINETYPE" "_L" "*" xh-lin "")`，别自己解析图案。种子只有 Continuous，加载后 60 条（acadiso.lin 59 条 + Continuous）。
+- 模板在 `%LocalAppData%\Autodesk\AutoCAD 2020\R23.1\chs\Template\acadiso.dwt`（**不在** Program Files），.lin 在 `%AppData%\...\chs\Support\`；两处路径都带空格，必须先复制进 `%TEMP%` 纯 ASCII 目录再交给 LISP。
+- **LISP 源码用 F# 三引号原样字符串生成**，不要用 `@"..."` 逐行拼手工数括号：多一个右括号时 accoreconsole 只回「错误: 输入的列表有缺陷」，不给行号，报告文件根本不会生成。每个 `defun` 单独闭合、每行自平衡、`(cons k v)` 代替点对引号。
+- `(command "_.SAVEAS" "" path)` 空回复 = 默认 2018（成品头 AC1032）。画在纯 ASCII 临时路径、再由本进程 `File.Copy` 到中文目标。

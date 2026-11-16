@@ -80,6 +80,13 @@
     <!-- 主机侧驱动：复制图纸到 %TEMP%，另起 accoreconsole 导出线型/图层/实体；插件 fsproj 不登记它 -->
     <Compile Include="DwgProbeHost.fs" />
     <Compile Include="DwgProbeTest.fs" />
+    <!-- ISO 模板新建一张图，把 .lin 里全部线型加载并逐条画出来另存（LISP 画、本进程读回核对） -->
+    <Compile Include="LtypeSheet.fs" />
+    <Compile Include="LtypeSheetTest.fs" />
+    <!-- P&ID 管线规整：纯规则（正交化 / 同轴合并 / 对齐块端子）→ 施工单 → accoreconsole 无头执行 -->
+    <Compile Include="PidPipe.fs" />
+    <Compile Include="PidApply.fs" />
+    <Compile Include="PidPipeTest.fs" />
     <!-- 一对 Begin/End 事件 → 一个 Task：假事件源离线自检（排在挂回之前，两者各自独立） -->
     <Compile Include="FakeEventPair.fs" />
     <Compile Include="EventPairTest.fs" />
