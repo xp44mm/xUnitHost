@@ -112,7 +112,8 @@ module LtypeSheet =
     /// 报告行格式（`template` / `insunits` / `acadver` / `load sent` /
     /// `ltypes-in-table` / `ok <名> y=` / `fail <名>` / `drawn <n> bad <n>` /
     /// `saveas` / `done`）由 .lsp 自己负责，纯 ASCII（2020 按本地 ANSI 读）。
-    let private lispSource (template: string) (reportPath: string) (linPath: string) (savePath: string) =
+    /// 对外（不 private）只为让离线 Fact 能把正文过一遍语法闸门，别让 acad 去当第一个读者。
+    let lispSource (template: string) (reportPath: string) (linPath: string) (savePath: string) =
         let body = File.ReadAllText(template, Encoding.ASCII)
 
         for token in [ "XH_OUT"; "XH_LIN"; "XH_SAVE" ] do
@@ -171,7 +172,8 @@ module LtypeSheet =
         File.SetAttributes(seed, FileAttributes.Normal)
         // 保留原始 GBK 字节：LISP 按本地 ANSI 读，别在这里转码
         File.Copy(lin, linCopy, true)
-        File.WriteAllText(lisp, lispSource (lispTemplatePath ()) report linCopy saved + "\r\n", Encoding.ASCII)
+        // 独立源文件那侧的正文也过闸门：模板里一个括号错位，accoreconsole 只回无行号的错
+        LispCheck.writeScript lisp (lispSource (lispTemplatePath ()) report linCopy saved + "\r\n")
         File.WriteAllText(scr, scriptSource lisp + "\r\n", Encoding.ASCII)
 
         let psi = ProcessStartInfo(exe)

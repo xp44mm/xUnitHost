@@ -61,7 +61,8 @@ module PidApply =
 
     /// 每行一个实体：`E|句柄|类型|图层|颜色|线宽|线型|…`
     /// 只导出 modelspace 的直线、多段线、块参照（块参照带块名/插入点/旋转/比例）。
-    let private dumpLisp (reportPath: string) =
+    /// 对外（不 private）只为让离线 Fact 过语法闸门
+    let dumpLisp (reportPath: string) =
         [ @"(defun xh-num (v) (if (numberp v) (vl-princ-to-string (float v)) ""nil""))"
           @"(defun xh-p (pt) (strcat (xh-num (car pt)) "","" (xh-num (cadr pt))))"
           @"(defun xh-s (code e / v) (setq v (cdr (assoc code e))) (if (= (type v) 'STR) v """"))"
@@ -97,7 +98,7 @@ module PidApply =
     // ───────────────────────── LISP：执行施工单 ─────────────────────────
 
     /// 施工单格式见 PidPipe.recipe。这里只做「照单执行」，不做任何几何判断。
-    let private applyLisp (recipePath: string) =
+    let applyLisp (recipePath: string) =
         [ @"(defun xh-split (s sep / out pos)"
           @"  (setq out '())"
           @"  (while (setq pos (vl-string-search sep s))"
@@ -220,7 +221,8 @@ module PidApply =
 
         File.Copy(source, copy, true)
         File.SetAttributes(copy, FileAttributes.Normal)
-        File.WriteAllText(lisp, dumpLisp report + "\r\n", Encoding.ASCII)
+        // 几何导出那一大段正文先过闸门再写盘
+        LispCheck.writeScript lisp (dumpLisp report + "\r\n")
         File.WriteAllText(scr, scriptSource lisp + "\r\n", Encoding.ASCII)
 
         let! exitCode, timedOut, done_, tail = run exe copy scr stdoutPath "XH-PID-DUMP-DONE"
@@ -256,7 +258,7 @@ module PidApply =
         // 中文图层名必须 GBK：AutoCAD 2020 按本地 ANSI 读施工单
         Encoding.RegisterProvider CodePagesEncodingProvider.Instance
         File.WriteAllText(recipe, recipeText, Encoding.GetEncoding(936))
-        File.WriteAllText(lisp, applyLisp recipe + "\r\n", Encoding.ASCII)
+        LispCheck.writeScript lisp (applyLisp recipe + "\r\n")
         File.WriteAllText(scr, scriptSource lisp + "\r\n", Encoding.ASCII)
 
         let! exitCode, timedOut, done_, tail = run exe copy scr stdoutPath "XH-PID-APPLY-DONE"

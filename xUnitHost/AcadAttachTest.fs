@@ -98,6 +98,20 @@ module internal AcadScript =
         |> Array.tryFind(fun token -> token.StartsWith "handle=")
         |> Option.map(fun token -> token.Substring "handle=".Length)
 
+    /// 一段脚本的完整正文：bet-write 收口工具 + 要做的事 + (princ) 收尾。
+    /// 抽成函数是为了离线 Fact 能拿**同一份**正文过语法闸门（LispCheckTest），
+    /// 别让 acad 当第一个读者。
+    let scriptLines (body: string list) (resultPath: string) =
+        [ ";; Pure ASCII on purpose: AutoCAD 2020 evaluates .lsp in the local ANSI code page."
+          "(defun bet-write (path text / f)"
+          "  (setq f (open path \"w\"))"
+          "  (write-line text f)"
+          "  (close f)"
+          "  (princ)"
+          ")" ]
+        @ (body |> List.map(fun line -> line.Replace("{OUT}", lispPath resultPath)))
+        @ [ "(princ)" ]
+
 /// 挂回活着的 acad：离线三条闸门 + 真机一条命令通道。
 type AcadAttachTest(output: ITestOutputHelper) =
 
@@ -193,18 +207,10 @@ type AcadAttachTest(output: ITestOutputHelper) =
                     if File.Exists result then
                         File.Delete result
 
-                    let lines =
-                        [ ";; Pure ASCII on purpose: AutoCAD 2020 evaluates .lsp in the local ANSI code page."
-                          "(defun bet-write (path text / f)"
-                          "  (setq f (open path \"w\"))"
-                          "  (write-line text f)"
-                          "  (close f)"
-                          "  (princ)"
-                          ")" ]
-                        @ (body |> List.map(fun line -> line.Replace("{OUT}", AcadScript.lispPath result)))
-                        @ [ "(princ)" ]
+                    let lines = AcadScript.scriptLines body result
 
-                    File.WriteAllText(script, String.Join("\r\n", lines) + "\r\n", Encoding.ASCII)
+                    // 闸门：先查语法再写盘。这段正文是拼出来的，括号错位最难看出来。
+                    LispCheck.writeScript script (String.Join("\r\n", lines) + "\r\n")
 
                     // LISP 不是命令，没有 EndCommand 可等：loadLispAsync 只保证「已交出去」
                     do! STA.runAsync(fun () -> AutoCADTask.loadLispAsync acad.ActiveDocument script).Unwrap()
@@ -291,6 +297,9 @@ type AcadAttachTest(output: ITestOutputHelper) =
                 sprintf
                     "(progn (if bet-f (close bet-f)) (setq bet-f (open \"%s\" \"w\")) (write-line \"hello\" bet-f) (write-line (vl-princ-to-string (getvar \"ACADVER\")) bet-f) (write-line (vl-princ-to-string (getvar \"DWGNAME\")) bet-f) (close bet-f) (setq bet-f nil))"
                     (AcadScript.lispPath target)
+
+            // 一行式也过闸门：这么长一串 (progn ...)，括号多一个少一个 acad 只回「malformed list」
+            Report.line output "闸门" (LispCheck.check "sendLispAsync 的一行式" code)
 
             // 挂回时从 COM 读到的图纸名，等会儿和 LISP 自己报的对照
             let docName = STA.run(fun () -> acad.ActiveDocument.Name)

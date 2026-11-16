@@ -25,6 +25,9 @@
     <None Include="lisp\ltype-sheet.lsp" CopyToOutputDirectory="PreserveNewest" />
     <!-- 公用在最前，测试在后 -->
     <Compile Include="Common.fs" />
+    <!-- 语法闸门：所有 .lsp 写盘前都过一遍 FSharp.AutoLisp（词法 + S-表达式 + 特殊形式），
+         别等 acad 回一句没有行号的 malformed list。放在最前面，后面每个写脚本的地方都能用。 -->
+    <Compile Include="LispCheck.fs" />
     <Compile Include="Session.fs" />
     <Compile Include="ConvertCore.fs" />
     <Compile Include="Convert.fs" />
@@ -113,6 +116,9 @@
     <Compile Include="StoveQuoteTest.fs" />
     <Compile Include="StoveDocTest.fs" />
     <Compile Include="StoveNoXllTest.fs" />
+    <!-- 语法闸门自己的验证：放行 / 拒绝（带行号）/ 仓里每一份 .lsp 正文逐个过一遍。
+         放在最后：它要用到前面各模块的正文构造器。 -->
+    <Compile Include="LispCheckTest.fs" />
   </ItemGroup>
 
   <ItemGroup>
@@ -123,6 +129,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\OsHost\OsHost.fsproj" />
+    <!-- 送进 acad 之前的 LISP 语法闸门：fslex/fsyacc 生成的词法与语法分析器（本机另一只仓库） -->
+    <ProjectReference Include="..\..\FSharp.AutoLisp\FSharp.AutoLisp\FSharp.AutoLisp.fsproj" />
     <ProjectReference Include="..\AutoCADHost\AutoCADHost.fsproj" />
     <ProjectReference Include="..\WordHost\WordHost.fsproj" />
     <ProjectReference Include="..\ExcelHost\ExcelHost.fsproj" />

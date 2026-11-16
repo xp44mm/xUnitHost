@@ -789,7 +789,7 @@ type AcadPdfTextTest(output: ITestOutputHelper) =
         if File.Exists PdfTextPick.dumpFile then
             File.Delete PdfTextPick.dumpFile
 
-        File.WriteAllText(lspFile, PdfTextDump.script PdfTextPick.handles PdfTextPick.dumpFile, Encoding.ASCII)
+        LispCheck.writeScript lspFile (PdfTextDump.script PdfTextPick.handles PdfTextPick.dumpFile)
 
         Report.line output "脚本" (sprintf "%s（%d 条句柄）" lspFile PdfTextPick.handles.Length)
         Report.line output "落点" PdfTextPick.dumpFile
@@ -872,11 +872,9 @@ type AcadPdfTextTest(output: ITestOutputHelper) =
                 Report.line output "字串" (sprintf "「%s」（%d 条多段线合起来）" PdfTextPick.word PdfTextPick.handles.Length)
                 Report.line output "包围盒" (sprintf "左下 %.4f, %.4f　宽 %.4f　高 %.4f" x0 y0 w h)
 
-                File.WriteAllText(
-                    lspFile,
-                    PdfTextDump.writeScript PdfTextPick.word PdfTextPick.handles x0 y0 w h logFile,
-                    Encoding.ASCII
-                )
+                LispCheck.writeScript
+                    lspFile
+                    (PdfTextDump.writeScript PdfTextPick.word PdfTextPick.handles x0 y0 w h logFile)
 
                 let! acad = AutoCADHost.AutoCADTask.GetApplicationAsync pid
 
@@ -979,7 +977,7 @@ type AcadPdfTextTest(output: ITestOutputHelper) =
               """(close xh-f)"""
               """(princ)""" ]
 
-        File.WriteAllText(lspFile, String.Join("\r\n", body) + "\r\n", Encoding.ASCII)
+        LispCheck.writeScript lspFile (String.Join("\r\n", body) + "\r\n")
 
         let work =
             task {
@@ -1054,11 +1052,9 @@ type AcadPdfTextTest(output: ITestOutputHelper) =
             |> Option.map(fun row -> int (row.Substring prefix.Length))
             |> Option.defaultValue -1
 
-        File.WriteAllText(
-            lspFile,
-            ShxRun.script ShxPick.handles ShxPick.dumpFile ShxPick.logFile,
-            Encoding.ASCII
-        )
+        LispCheck.writeScript
+            lspFile
+            (ShxRun.script ShxPick.handles ShxPick.dumpFile ShxPick.logFile)
 
         Report.line output "脚本" (sprintf "%s（%d 条句柄）" lspFile ShxPick.handles.Length)
         Report.line output "落点" (sprintf "%s　＋　%s" ShxPick.dumpFile ShxPick.logFile)
@@ -1154,11 +1150,9 @@ type AcadPdfTextTest(output: ITestOutputHelper) =
                 Report.line output "字串" (sprintf "「%s」（本地渲图认出：S S 3 0 4）" ShxPick.word)
                 Report.line output "包围盒" (sprintf "左下 %.8f, %.8f　宽 %.8f　高 %.8f" x0 y0 w h)
 
-                File.WriteAllText(
-                    lspFile,
-                    ShxRun.rescueScript ShxPick.word x0 y0 w h ShxPick.layerFrom logFile,
-                    Encoding.ASCII
-                )
+                LispCheck.writeScript
+                    lspFile
+                    (ShxRun.rescueScript ShxPick.word x0 y0 w h ShxPick.layerFrom logFile)
 
                 let! acad = AutoCADHost.AutoCADTask.GetApplicationAsync pid
 
@@ -1217,11 +1211,9 @@ type AcadPdfTextTest(output: ITestOutputHelper) =
                 with _ ->
                     ()
 
-        File.WriteAllText(
-            lspFile,
-            BigRun.script BigPick.handles BigPick.wordBytes BigPick.dumpFile BigPick.logFile,
-            Encoding.ASCII
-        )
+        LispCheck.writeScript
+            lspFile
+            (BigRun.script BigPick.handles BigPick.wordBytes BigPick.dumpFile BigPick.logFile)
 
         Report.line
             output
@@ -1317,7 +1309,7 @@ type AcadPdfTextTest(output: ITestOutputHelper) =
               """(close xh-f)"""
               """(princ)""" ]
 
-        File.WriteAllText(lspFile, String.Join("\r\n", body) + "\r\n", Encoding.ASCII)
+        LispCheck.writeScript lspFile (String.Join("\r\n", body) + "\r\n")
 
         let work =
             task {

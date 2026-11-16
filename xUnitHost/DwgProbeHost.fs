@@ -201,7 +201,8 @@ module DwgProbe =
 
     let private posix (path: string) = path.Replace('\\', '/')
 
-    let private lispSource (reportPath: string) =
+    /// 对外（不 private）只为让离线 Fact 过语法闸门
+    let lispSource (reportPath: string) =
         [ @"(progn"
           @"  (setq f (open ""XH_REPORT"" ""w""))"
           @"  (write-line ""=== HEADER ==="" f)"
@@ -283,7 +284,7 @@ module DwgProbe =
 
         File.Copy(source, copy, true)
         File.SetAttributes(copy, FileAttributes.Normal)
-        File.WriteAllText(lisp, lispSource reportPath + "\r\n", Encoding.ASCII)
+        LispCheck.writeScript lisp (lispSource reportPath + "\r\n")
         File.WriteAllText(scr, scriptSource lisp + "\r\n", Encoding.ASCII)
 
         let psi = ProcessStartInfo(exe)

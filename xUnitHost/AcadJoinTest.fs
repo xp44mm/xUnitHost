@@ -205,11 +205,8 @@ type AcadJoinTest(output: ITestOutputHelper) =
         let resultPath = Path.Combine(temp, "join.txt")
         let savePath = Path.Combine(temp, "pipa-all.dwg")
 
-        File.WriteAllText(
-            scriptPath,
-            String.Join("\r\n", AcadJoin.script temp names resultPath savePath) + "\r\n",
-            Encoding.ASCII
-        )
+        // 先过语法闸门再写盘：拼图脚本 30 多行，一个多余的括号就能让 acad 报无行号的错
+        LispCheck.writeScript scriptPath (String.Join("\r\n", AcadJoin.script temp names resultPath savePath) + "\r\n")
 
         // 自己新建的那个文档，无论成败都要关掉（异常时不关，用户 acad 里就会留下一堆空白 tab）
         try
@@ -358,7 +355,7 @@ type AcadJoinTest(output: ITestOutputHelper) =
               "(xh-log xh-out \"done\")"
               "(princ)" ]
 
-        File.WriteAllText(scriptPath, String.Join("\r\n", body) + "\r\n", Encoding.ASCII)
+        LispCheck.writeScript scriptPath (String.Join("\r\n", body) + "\r\n")
 
         try
             let! acad = AutoCADTask.GetApplicationAsync pid
