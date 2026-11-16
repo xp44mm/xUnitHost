@@ -7,7 +7,8 @@
 ///
 /// 跑法：
 ///   xUnitHost.exe -method "*acadiso 线型*" -noColor -showLiveOutput
-/// 可覆盖：XUNITHOST_LTYPE_OUT（成品全名）、XUNITHOST_LTYPE_TEMPLATE、XUNITHOST_LTYPE_LIN
+/// 可覆盖：XUNITHOST_LTYPE_OUT（成品全名）、XUNITHOST_LTYPE_TEMPLATE、XUNITHOST_LTYPE_LIN、
+///         XUNITHOST_LTYPE_LISP（LISP 源文件，默认 lisp/ltype-sheet.lsp）
 namespace XUnitHost
 
 open System
@@ -35,6 +36,7 @@ type LtypeSheetTest(output: ITestOutputHelper) =
 
         let template = LtypeSheet.templatePath ()
         let lin = LtypeSheet.linPath ()
+        let lispTemplate = LtypeSheet.lispTemplatePath ()
 
         let target =
             match Environment.GetEnvironmentVariable "XUNITHOST_LTYPE_OUT" with
@@ -66,6 +68,7 @@ type LtypeSheetTest(output: ITestOutputHelper) =
 
         Report.line output "模板" (sprintf "%s｜%d 字节" template (FileInfo(template).Length))
         Report.line output "线型源" (sprintf "%s｜%d 字节｜编码 %s" lin (FileInfo(lin).Length) linEncoding)
+        Report.line output "LISP 源" (sprintf "%s｜%d 字节（独立源文件，非 F# 内嵌）" lispTemplate (FileInfo(lispTemplate).Length))
         Report.line output "期望" (sprintf "%d 条线型｜首 %s｜末 %s" expected.Length expected.[0] expected.[expected.Length - 1])
         Report.line output "成品" target
 
@@ -92,6 +95,12 @@ type LtypeSheetTest(output: ITestOutputHelper) =
 
         let okLines = run.Lines |> Array.filter (fun line -> line.StartsWith("ok ", StringComparison.Ordinal))
         Report.line output "画上" (sprintf "%d 条（ok 行）" okLines.Length)
+
+        // 生成的临时 .lsp 必须来自那份源文件，且三个占位符都已替换
+        let generated = File.ReadAllText(run.Lisp, Encoding.ASCII)
+
+        Should.equal true (generated.Contains "(defun xh-sample")
+        Should.equal false (generated.Contains "XH_OUT")
 
         let drawn =
             match field "drawn " run.Lines with

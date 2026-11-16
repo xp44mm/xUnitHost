@@ -21,6 +21,8 @@
 
   <ItemGroup>
     <None Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- ISO 线型图的 LISP 正文：独立源文件，运行时读它替换路径占位符，不嵌在 F# 里 -->
+    <None Include="lisp\ltype-sheet.lsp" CopyToOutputDirectory="PreserveNewest" />
     <!-- 公用在最前，测试在后 -->
     <Compile Include="Common.fs" />
     <Compile Include="Session.fs" />

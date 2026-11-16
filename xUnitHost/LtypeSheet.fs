@@ -11,6 +11,8 @@
 ///   比自己解析图案、拼 spline/shape 组码可靠。绘制这一侧才由 LISP 逐行读文件取名字。
 ///
 /// 已踩过的坑（沿用前两份的结论）：
+///   · 复杂 LISP 写成独立源文件 `lisp/ltype-sheet.lsp`，F# 只读文件 + 替换路径占位符，
+///     绝不在 F# 源码里拼脚本（一个多余的右括号就够让 accoreconsole 报一句无行号的错）；
 ///   · .lsp / .scr 纯 ASCII + CRLF 无 BOM（AutoCAD 2020 按本地 ANSI 读）；
 ///   · LISP 里路径必须正斜杠；含空格的路径（本机 acadiso.lin 在 "AutoCAD 2020" 目录下）
 ///     一律先复制到纯 ASCII 的临时目录再交给 LISP；
@@ -91,77 +93,33 @@ module LtypeSheet =
                   @"C:\Program Files\Autodesk\AutoCAD 2020\Support\acadiso.lin" ]
         | value -> value.Trim([| '"' |])
 
-    /// 报告一行一条事实：
-    ///   `template` / `insunits` / `acadver` / `load sent` / `ltypes-in-table` /
-    ///   `ok <名> y=` / `fail <名>` / `drawn <n> bad <n>` / `saveas` / `done`
-    /// 纯 ASCII：2020 按本地 ANSI 读 .lsp，中文会读坏。
-    let private lispSource (reportPath: string) (linPath: string) (savePath: string) =
-        // 三引号原样字符串：LISP 里到处都是双引号，不用一层层写 ""。
-        // 每个 defun 单独闭合、每行自平衡，省得手工数括号（上一版就是多数一个右括号，
-        // accoreconsole 只回一句「错误: 输入的列表有缺陷」，看不出在哪一行）。
-        let body =
-            """
-;; draw every linetype defined in a .lin file; pure ASCII on purpose
-(defun xh-log (path text / f)
-  (setq f (open path "a"))
-  (if f (progn (write-line text f) (close f)))
-  (princ)
-)
-(defun xh-title (txt h y)
-  (entmake (list (cons 0 "TEXT") (cons 8 "0") (cons 62 7) (cons 10 (list 0.0 y 0.0)) (cons 40 h) (cons 1 txt)))
-)
-(defun xh-sample (nm y)
-  (entmake (list (cons 0 "LINE") (cons 8 "0") (cons 62 7) (cons 6 nm) (cons 10 (list 60.0 y 0.0)) (cons 11 (list 400.0 y 0.0))))
-  (entmake (list (cons 0 "TEXT") (cons 8 "0") (cons 62 7) (cons 10 (list 0.0 (- y 3.0) 0.0)) (cons 40 5.0) (cons 1 nm)))
-)
-(progn
-  (setq xh-out "XH_OUT")
-  (setq xh-lin "XH_LIN")
-  (setq xh-save "XH_SAVE")
-  (xh-log xh-out (strcat "template " (vl-princ-to-string (getvar "DWGNAME"))))
-  (xh-log xh-out (strcat "insunits " (vl-princ-to-string (getvar "INSUNITS"))))
-  (xh-log xh-out (strcat "acadver " (vl-princ-to-string (getvar "ACADVER"))))
-  ;; native LINETYPE Load: the * wildcard loads every definition in the file
-  (command "_.-LINETYPE" "_L" "*" xh-lin "")
-  (xh-log xh-out "load sent")
-  (setq xh-lt (tblnext "LTYPE" T) xh-c 0)
-  (while xh-lt (setq xh-c (1+ xh-c)) (setq xh-lt (tblnext "LTYPE" nil)))
-  (xh-log xh-out (strcat "ltypes-in-table " (vl-princ-to-string xh-c)))
-  (setvar "LTSCALE" 1.0)
-  (xh-title "acadiso.lin: every linetype (ISO metric template, AutoCAD 2020)" 12.0 30.0)
-  (xh-title "sample length 340 | LTSCALE 1.0 | layer 0 | linetype on the entity" 6.0 12.0)
-  (setq xh-y 0.0 xh-n 0 xh-bad 0 xh-f (open xh-lin "r"))
-  (while (setq xh-line (read-line xh-f))
-    (if (= "*" (substr xh-line 1 1))
-      (progn
-        (setq xh-nm (substr xh-line 2) xh-p (vl-string-search "," xh-nm))
-        (if xh-p (setq xh-nm (substr xh-nm 1 xh-p)))
-        (setq xh-nm (vl-string-trim " " xh-nm))
-        (if (tblsearch "LTYPE" xh-nm)
-          (progn
-            (setq xh-y (- xh-y 16.0))
-            (xh-sample xh-nm xh-y)
-            (setq xh-n (1+ xh-n))
-            (xh-log xh-out (strcat "ok " xh-nm " y=" (rtos xh-y 2 0)))
-          )
-          (progn
-            (setq xh-bad (1+ xh-bad))
-            (xh-log xh-out (strcat "fail " xh-nm))
-          )
-        )
-      )
-    )
-  )
-  (close xh-f)
-  (xh-log xh-out (strcat "drawn " (vl-princ-to-string xh-n) " bad " (vl-princ-to-string xh-bad)))
-  (command "_.ZOOM" "_E")
-  (command "_.SAVEAS" "" xh-save)
-  (xh-log xh-out (strcat "saveas " (vl-princ-to-string (getvar "DWGNAME"))))
-  (xh-log xh-out "done")
-  (princ "XH-LTYPE-DONE")
-)
-"""
-        body.Trim().Replace("XH_OUT", posix reportPath).Replace("XH_LIN", posix linPath).Replace("XH_SAVE", posix savePath)
+    /// LISP 正文住在独立源文件 `lisp/ltype-sheet.lsp`，不写在 F# 里。
+    /// 复杂 LISP 用源文件：编辑器能查括号、能单独跑括号平衡检查；嵌在 F# 字符串里
+    /// 拼出来的脚本，一个多余的右括号就只换来 accoreconsole 一句「输入的列表有缺陷」，
+    /// 连行号都没有（事故已发生一次）。
+    /// 找文件的顺序：可覆盖的环境变量 → 输出目录副本 → 源码目录（本机不部署也能跑）。
+    let lispTemplatePath () =
+        match Environment.GetEnvironmentVariable "XUNITHOST_LTYPE_LISP" with
+        | null
+        | "" ->
+            firstExisting
+                "LISP 源文件 ltype-sheet.lsp"
+                [ Path.Combine(AppContext.BaseDirectory, "lisp", "ltype-sheet.lsp")
+                  Path.Combine(__SOURCE_DIRECTORY__, "lisp", "ltype-sheet.lsp") ]
+        | value -> value.Trim([| '"' |])
+
+    /// 只读源文件 + 替换三个位置占位符；不在这里拼任何 LISP 语句。
+    /// 报告行格式（`template` / `insunits` / `acadver` / `load sent` /
+    /// `ltypes-in-table` / `ok <名> y=` / `fail <名>` / `drawn <n> bad <n>` /
+    /// `saveas` / `done`）由 .lsp 自己负责，纯 ASCII（2020 按本地 ANSI 读）。
+    let private lispSource (template: string) (reportPath: string) (linPath: string) (savePath: string) =
+        let body = File.ReadAllText(template, Encoding.ASCII)
+
+        for token in [ "XH_OUT"; "XH_LIN"; "XH_SAVE" ] do
+            if not (body.Contains token) then
+                failwithf "LISP 源文件缺少占位符 %s：%s" token template
+
+        body.Replace("XH_OUT", posix reportPath).Replace("XH_LIN", posix linPath).Replace("XH_SAVE", posix savePath)
 
     let private scriptSource (lispPath: string) =
         [ "(setvar \"secureload\" 0)"
@@ -213,7 +171,7 @@ module LtypeSheet =
         File.SetAttributes(seed, FileAttributes.Normal)
         // 保留原始 GBK 字节：LISP 按本地 ANSI 读，别在这里转码
         File.Copy(lin, linCopy, true)
-        File.WriteAllText(lisp, lispSource report linCopy saved + "\r\n", Encoding.ASCII)
+        File.WriteAllText(lisp, lispSource (lispTemplatePath ()) report linCopy saved + "\r\n", Encoding.ASCII)
         File.WriteAllText(scr, scriptSource lisp + "\r\n", Encoding.ASCII)
 
         let psi = ProcessStartInfo(exe)

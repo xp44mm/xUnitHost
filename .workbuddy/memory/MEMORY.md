@@ -87,5 +87,5 @@ Word 宏一律不保留，统一 `.docx`（用户 11-11 定）；`DocToDocm` 留
 - 任务形态：模板新建 DWG → 加载整份 .lin → 逐条画样本线 → 另存。`-method "*ISO 模板*"`，`XUNITHOST_LTYPE_TEMPLATE`／`_LIN`／`_OUT` 可覆盖。
 - **加载全部线型用原生命令** `(command "_.-LINETYPE" "_L" "*" xh-lin "")`，别自己解析图案。种子只有 Continuous，加载后 60 条（acadiso.lin 59 条 + Continuous）。
 - 模板在 `%LocalAppData%\Autodesk\AutoCAD 2020\R23.1\chs\Template\acadiso.dwt`（**不在** Program Files），.lin 在 `%AppData%\...\chs\Support\`；两处路径都带空格，必须先复制进 `%TEMP%` 纯 ASCII 目录再交给 LISP。
-- **LISP 源码用 F# 三引号原样字符串生成**，不要用 `@"..."` 逐行拼手工数括号：多一个右括号时 accoreconsole 只回「错误: 输入的列表有缺陷」，不给行号，报告文件根本不会生成。每个 `defun` 单独闭合、每行自平衡、`(cons k v)` 代替点对引号。
+- **复杂 LISP 一律写成独立源文件**（11-16 用户明确要求）：`xUnitHost/lisp/ltype-sheet.lsp` 纯 ASCII + CRLF，fsproj 里 `CopyToOutputDirectory`；F# 只负责读文件 + 替换 `XH_OUT` / `XH_LIN` / `XH_SAVE` 三个占位符（`XUNITHOST_LTYPE_LISP` 可覆盖源文件）。**不许嵌在 F# 里拼**——`@""` 逐行拼和三引号原样字符串都不行：一个多余的右括号只换来 accoreconsole 一句「错误: 输入的列表有缺陷」，不给行号，报告文件根本不会生成。脚本每个 `defun` 单独闭合、每行自平衡、`(cons k v)` 代替点对引号，改完单独跑括号平衡检查。
 - `(command "_.SAVEAS" "" path)` 空回复 = 默认 2018（成品头 AC1032）。画在纯 ASCII 临时路径、再由本进程 `File.Copy` 到中文目标。
