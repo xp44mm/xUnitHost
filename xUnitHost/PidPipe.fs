@@ -80,6 +80,19 @@ module PidPipe =
           "Flow Element Topology", { A = pt -4.0 0.0; B = pt 4.0 0.0; Holds = true }
           "Piston Actuator Topology", { A = pt -2.0 0.0; B = pt 2.0 0.0; Holds = true }
           "Diaphragm Topology", { A = pt -2.0 0.0; B = pt 2.0 0.0; Holds = true }
+          // 下面六条按 SGH 加热蒸汽及疏水系统那张图实测（间隙是「插入点到同轴最近线端」的最小值）。
+          // 前两组写成 Topology 后缀，跟 Y-TYPE STRAINER 是两套块名，不能合并。
+          "Butterfly Valve Topology", { A = pt -1.0 0.0; B = pt 1.0 0.0; Holds = true }
+          "Strainer Topology", { A = pt -1.0 0.0; B = pt 1.0 0.0; Holds = true }
+          "Steam Trap Topology", { A = pt -2.0 0.0; B = pt 2.0 0.0; Holds = true }
+          "Swing Check Valve Topology", { A = pt -2.0 0.0; B = pt 2.0 0.0; Holds = true }
+          "Solenoid Actuator Topology", { A = pt -2.0 0.0; B = pt 2.0 0.0; Holds = true }
+          // 电动执行机构与蝶阀同点 3/4、与闸阀同点 1/4，沿管轴占位以阀体为准，取 ±1.0。
+          "Motor Actuator Topology", { A = pt -1.0 0.0; B = pt 1.0 0.0; Holds = true }
+          // 注意：`sensing tap`（取压口标记）**故意不登记**。它确实占 1.0 的位（SGH 图上 21 处
+          // 1.00 的缝全部正对它），但它的插入点普遍不在管轴上（实测偏 0.58 / 0.67 / 1.00），
+          // 一旦作为 Holds=true 端子，就会以 priority 3 把簇代表值拽到自己身上，
+          // 结果整条主管被平移 1.0 到引线的 y 上。缝本来就在图上，MERGE 只要 < 1.0 就会保留。
           "Insulated Pipe", { A = pt -6.0 0.0; B = pt 6.0 0.0; Holds = false }
           "Flow Arrow", { A = pt 0.0 0.0; B = pt 1.0 0.0; Holds = false }
           "Offpage CONNECTOR", { A = pt 0.0 0.0; B = pt 1.0 0.0; Holds = false } ]
@@ -227,36 +240,43 @@ module PidPipe =
 
     // 三个容差的含义见 Tolerance；plan 从 Spec.Tol 里取（参数表 TOL| / JOIN| / MERGE| 可覆盖）。
 
-    let private cluster (tol: float) (cands: (AxisKind * float * int) list) : Axis list =
+    /// 候选坐标 → 轴线。第三项是权重：线段给**段长**，块端子给 0。
+    let private cluster (tol: float) (cands: (AxisKind * float * float) list) : Axis list =
         cands
         |> List.groupBy (fun (k, _, _) -> k)
         |> List.collect (fun (kind, rows) ->
-            let sorted = rows |> List.map (fun (_, v, p) -> v, p) |> List.sortBy fst
-            let groups = ResizeArray<ResizeArray<float * int>>()
+            let sorted = rows |> List.map (fun (_, v, w) -> v, w) |> List.sortBy fst
+            let groups = ResizeArray<ResizeArray<float * float>>()
 
-            for v, p in sorted do
+            for v, w in sorted do
                 if groups.Count = 0 then
-                    groups.Add(ResizeArray([ (v, p) ]))
+                    groups.Add(ResizeArray([ (v, w) ]))
                 else
                     let last = groups.[groups.Count - 1]
-                    let lower = last |> Seq.map fst |> Seq.min
+                    // 单链：跟组内**最大值**比（sorted 之后就是跟相邻值比）。
+                    // 不能跟最小值比——那是「直径聚类」，容差被组跨度吃掉，会随组内成员增减而
+                    // 改变分组，规整过的图再规整一次就会多出一档 0.3 的错位（不幂等）。
+                    let prev = last |> Seq.map fst |> Seq.max
 
-                    if v - lower <= tol then
-                        last.Add((v, p))
+                    if v - prev <= tol then
+                        last.Add((v, w))
                     else
-                        groups.Add(ResizeArray([ (v, p) ]))
+                        groups.Add(ResizeArray([ (v, w) ]))
 
             groups
             |> Seq.map (fun g ->
                 let rows = List.ofSeq g
                 let avg = rows |> List.averageBy fst
 
-                // 代表值：块端子（priority 3）优先，其次出现次数多的，最后取最接近均值的
+                // 代表值：该位置上**最长单段**最大的那个。主管是连续的，单段就长；引线是碎段，
+                // 段数多但每段都短——所以用「最长一段」而不是「段数」或「总长」，否则一串碎引线
+                // 会凭数量/长度之和把主管拽到自己身上。
+                // 块端子权重 0，只负责"这块所在的轴必须存在"，不参与定轴。
                 let scored =
                     rows
-                    |> List.map (fun (v, p) ->
-                        let n = rows |> List.filter (fun (v2, _) -> abs (v2 - v) < 1e-9) |> List.length
-                        (p * 1000 + n, -abs (v - avg), v))
+                    |> List.map (fun (v, _) ->
+                        let w = rows |> List.filter (fun (v2, _) -> abs (v2 - v) < 1e-9) |> List.map snd |> List.max
+                        (w, -abs (v - avg), v))
                     |> List.sortDescending
 
                 let rep =
@@ -448,13 +468,15 @@ module PidPipe =
                 e.Verts
                 |> List.pairwise
                 |> List.map (fun (a, b) ->
-                    let kind, perp, _ = segmentOf a b
-                    kind, perp, 1))
+                    let kind, perp, (p, q) = segmentOf a b
+                    // 权重 = 段长：定轴看的是"管子画在哪"，不是"谁的点多"
+                    kind, perp, abs (q - p)))
 
         let portCands =
             symbols
             |> List.choose symbolSpan
-            |> List.map (fun (kind, perp, _, _, _) -> kind, perp, 3)
+            // 端子权重 0：只保证这块所在的轴存在，不参与定轴
+            |> List.map (fun (kind, perp, _, _, _) -> kind, perp, 0.0)
 
         let tol = spec.Tol
         let axes = cluster tol.Tolerance (segCands @ portCands)
