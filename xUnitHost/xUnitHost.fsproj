@@ -101,6 +101,9 @@
     <Compile Include="AcadPdfTextTest.fs" />
     <!-- 符号库拼接：pipa-*.dwg 各插成块，7 列网格排进一张新图再另存（源图只读） -->
     <Compile Include="AcadJoinTest.fs" />
+    <!-- 块定义名清理：只去末尾 Topology 与空白。规则离线自检 + 挂回只读列出块名 -->
+    <Compile Include="AcadBlockRename.fs" />
+    <Compile Include="AcadBlockCleanTest.fs" />
     <Compile Include="AcadBusyFilterTest.fs" />
     <!-- ExcelHost.ExcelTask.GetApplicationAsync：按 PID 挂回 Excel（Task 版，与 AutoCAD 同口径） -->
     <Compile Include="ExcelAttachTest.fs" />
