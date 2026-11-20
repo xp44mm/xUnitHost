@@ -34,6 +34,12 @@
   <ItemGroup>
     <!-- 公用日志：Commands.fs 用它 -->
     <Compile Include="Probe.fs" />
+    <!-- 块定义 Xdata 读写：dumpBlocks / writeXdata，纯 acdbmgd，无 UI 依赖 -->
+    <Compile Include="XhXdata.fs" />
+    <!-- 块定义实体 + Xdata 替换：从库图侧载，按 recipe 替换当前图同名块 -->
+    <Compile Include="XhBlockReplace.fs" />
+    <!-- 块定义内属性定义（ATTDEF）清点 / 删除 -->
+    <Compile Include="XhBlockAttr.fs" />
     <!-- 五角星（Star.fs / StarGeometry.fs）已搬到 xUnitHost：那是实验代码，不该占着插件。
          插件这边只留「能不能加载、能不能读库」两个探测命令，不反向链接别处的文件。 -->
     <Compile Include="Commands.fs" />

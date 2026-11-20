@@ -12,7 +12,7 @@ open Microsoft.Office.Interop.PowerPoint
 
 type ConvertTest(output: ITestOutputHelper) =
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``转换：.doc 转 .docx、.xls 转 .xlsx，内容一字不差，原件不动``() : Task = task {
         // 转换要自己起 Word / Excel：本机已经有它们在跑就没法做（也绝不能碰你手上的文档）
         Report.requireClean "WINWORD"
@@ -100,7 +100,7 @@ type ConvertTest(output: ITestOutputHelper) =
                  ())
     }
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``转换：四条路各管各的后缀和格式码，互不串味``() : Task = task {
         // 纯逻辑，不碰 Word / Excel：验证四条转换各自的规格，两个统一入口各自选路
         let dir = Path.Combine(Path.GetTempPath(), "convert-spec")
@@ -309,7 +309,7 @@ module internal RealFolder =
 /// 真目录上的两条 Fact：一条只清点，一条真转真送回收站。
 type ConvertFolderTest(output: ITestOutputHelper) =
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``真目录：先清点，看看要转哪些（一个文件都不动）``() : Task = task {
         match RealFolder.root () with
         | None -> Assert.Skip("不硬编码路径：设 XUNITHOST_CONVERT_DIR=<目录> 才清点")
@@ -342,7 +342,7 @@ type ConvertFolderTest(output: ITestOutputHelper) =
             Report.conclusion output (sprintf "只清点，一个文件都没动：%d 份待办，%d 份已有新文件" items.Length existing.Length)
     }
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``真目录：把老格式转成新格式，核对通过才把原件送回收站``() : Task = task {
         match RealFolder.root () with
         | None -> Assert.Skip("不硬编码路径：设 XUNITHOST_CONVERT_DIR=<目录> 才真转")
@@ -452,7 +452,7 @@ type ConvertFolderTest(output: ITestOutputHelper) =
 
 type ConvertBatchTest(output: ITestOutputHelper) =
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``转换：.ppt 也走批量分派，幻灯片文字一字不差，原件不动``() : Task = task {
         Report.requireClean "POWERPNT"
 
@@ -503,7 +503,7 @@ type ConvertBatchTest(output: ITestOutputHelper) =
             (try Directory.Delete(dir, true) with _ -> ())
     }
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``转换：备份、重名让位、送回收站，在临时目录里全跑一遍``() : Task = task {
         let dir = Path.Combine(Path.GetTempPath(), "convert-safe-" + Guid.NewGuid().ToString("N").Substring(0, 8))
         let root = Path.Combine(dir, "root")

@@ -136,7 +136,7 @@ type AcadJoinTest(output: ITestOutputHelper) =
                 ()
         | None -> ()
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``AutoCAD 把符号库 dwg 拼进一张新图``() : Task = task {
         Report.title output "acad　拼接符号库 dwg（新建一张图 → 网格排布 → 另存）"
 
@@ -294,7 +294,7 @@ type AcadJoinTest(output: ITestOutputHelper) =
     // 「Automation 错误。未找到主键」，`(command "_.-INSERT" "名=全路径" …)` 直接把
     // 整段求值顶掉。这条 Fact 把四种写法各试一次、各记一行，换 acad 版本先跑它。
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``AutoCAD 探测从 dwg 文件插入块的写法``() : Task = task {
         Report.title output "acad　探测：从文件插入块的四种写法（同一份 pipa-11.dwg）"
 
@@ -417,7 +417,7 @@ type AcadJoinTest(output: ITestOutputHelper) =
     //
     // 注意：handler 里只记一行字符串，绝不做 COM 操作（在事件处理器里关文档 / 发命令会撞锁）。
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``AutoCAD 探测新建文档会派哪些事件``() : Task = task {
         Report.title output "acad　探测：Documents.Add 会派哪些应用级事件"
 
@@ -532,7 +532,7 @@ type AcadJoinTest(output: ITestOutputHelper) =
     //   C. 前后带空格、内部有多行          —— 会不会被裁剪 / 截断
     // 结论决定库里能不能加 Begin 过滤：认得出来就用文本比对根治，认不出来就只能靠串行。
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``AutoCAD 探测 BeginLisp 的 FirstLine 长什么样``() : Task = task {
         Report.title output "acad　探测：BeginLisp 的 FirstLine 能不能认出「是不是我发的」"
 
@@ -682,7 +682,7 @@ type AcadJoinTest(output: ITestOutputHelper) =
     //   ② 多行裸发会被命令行拆成多次求值 —— 库直接报错，要求包 (progn ...)
     //   ③ 正常单行照旧 Completed（串行门与过滤都不挡正路）
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``AutoCAD LISP 只认自己的首行、多行必须包 progn``() : Task = task {
         Report.title output "acad　LISP 收口：FirstLine 认人 + 多行必须包 progn"
 
@@ -769,7 +769,7 @@ type AcadJoinTest(output: ITestOutputHelper) =
     // ③ 组故意让两条首行**完全一样**（都以 `(progn` 开头）：FirstLine 认人救不了这种，
     // 只剩门能挡 —— 这一组才是门存在的理由。
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``AutoCAD 并发两条 LISP 不串台``() : Task = task {
         Report.title output "acad　并发两条 LISP：串行门挡串台"
 
@@ -963,7 +963,7 @@ type AcadJoinTest(output: ITestOutputHelper) =
     // 命令行会重复 DIST 并停在「指定第一个点」，EndCommand 就等不到 —— 这条会超时失败。
     // 超时压到 5 秒，失败也快。
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``AutoCAD 发命令裁掉首尾空白、空输入被拒``() : Task = task {
         Report.title output "acad　命令行输入：裁首尾空白、空输入直接拒"
 
@@ -1037,7 +1037,7 @@ type AcadJoinTest(output: ITestOutputHelper) =
     // 这条拿一份副本只读打开，读回 Name / 实体数，再关掉 —— 证明这条路本身是通的，
     // 跟文档里之后要跑什么无关。
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``AutoCAD 打开一份 dwg 等 EndOpen``() : Task = task {
         Report.title output "acad　打开一份 dwg（COM Open + 等 EndOpen，不经过 LISP）"
 
@@ -1114,7 +1114,7 @@ type AcadJoinTest(output: ITestOutputHelper) =
     // Fact 中途失败时新开的.DrawingN 会留在用户的 acad 里。这条只认两个条件**同时**成立：
     // 没落盘（FullName 为空）且模型空间 0 个实体 —— 用户在未命名图里画过东西就一定不会被关。
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``AutoCAD 清掉遗留的空白未命名文档``() : Task = task {
         Report.title output "acad　清场：关掉遗留的空白未命名文档"
 
@@ -1178,4 +1178,163 @@ type AcadJoinTest(output: ITestOutputHelper) =
             Report.line output "关闭" (sprintf "%s｜%b" name closed)
 
         Report.conclusion output (sprintf "清场完成：关掉 %d 份空白文档，别的都没动" victims.Length)
+    }
+
+    // ───────────── 把显式指定的几份中文名 dwg 拼进一张新图（本次：4 张高安屯 P&ID） ─────────────
+    //
+    // 与上面「拼符号库」的区别：源图是**显式给定的完整路径**、文件名是中文。
+    // AutoLISP 按 GBK 读 .lsp，中文进脚本会坏，所以源图先复制到纯 ASCII 临时目录、
+    // 重命名为 p1..p4，脚本里只出现 ASCII；结果文件里也是 p1..p4，F# 侧再映射回中文名报告。
+    // 源图只读；在活着的 acad 里新建一张图，各 dwg 作为块插进去、网格排布、另存成品；
+    // 做完关掉自己新建的文档，用户手上的图纸与源图一个字不动。
+    //
+    // 跑法（两个环境变量都可省，省了用本次默认值）：
+    //   XUNITHOST_ACAD_PID=<pid> XUNITHOST_JOIN_SOURCES="路径1|路径2|..." XUNITHOST_JOIN_OUT="成品.dwg" \
+    //   xUnitHost.exe -method "*四张图拼进一张*" -noColor -showLiveOutput
+
+    [<GuardedFact>]
+    member this.``把四张图拼进一张新图``() : Task = task {
+        Report.title output "acad　把显式指定的 4 份中文名 dwg 拼进一张新图"
+
+        let pidText = Environment.GetEnvironmentVariable "XUNITHOST_ACAD_PID"
+
+        if String.IsNullOrWhiteSpace pidText then
+            Assert.Skip("没设 XUNITHOST_ACAD_PID：这条要在活着的 acad 上做")
+
+        let pid = int pidText
+
+        // 本次默认值：4 张高安屯 P&ID；可用环境变量覆盖为任意「|」分隔的完整路径
+        let defaultDir = @"C:\崔胜利\群有\京城环保"
+
+        let defaultNames =
+            [ "高安屯PID-尿素溶液输送系统.dwg"
+              "高安屯PID-尿素热解系统.dwg"
+              "高安屯PID-SGH加热蒸汽及疏水系统接口.dwg"
+              "高安屯PID-SGH加热蒸汽及疏水系统.dwg" ]
+
+        let sources =
+            match Environment.GetEnvironmentVariable "XUNITHOST_JOIN_SOURCES" with
+            | null
+            | "" -> defaultNames |> List.map(fun n -> Path.Combine(defaultDir, n)) |> Array.ofList
+            | text -> text.Split('|') |> Array.map(fun s -> s.Trim()) |> Array.filter(fun s -> s <> "")
+
+        let target =
+            match Environment.GetEnvironmentVariable "XUNITHOST_JOIN_OUT" with
+            | null
+            | "" -> Path.Combine(defaultDir, "高安屯PID-四图合并.dwg")
+            | value -> value
+
+        if File.Exists target then
+            failwithf "成品已存在，不覆盖：%s（先挪走它，或设 XUNITHOST_JOIN_OUT 换个名字）" target
+
+        for src in sources do
+            if not (File.Exists src) then
+                failwithf "源图不存在：%s" src
+
+        Report.line output "源" (sprintf "%d 份" sources.Length)
+
+        for src in sources do
+            Report.line output "源图" src
+
+        Report.line output "目标" target
+
+        // 纯 ASCII 临时目录：中文名 → p1..p4，躲开 .lsp 的 GBK 读法
+        let temp =
+            Path.Combine(Path.GetTempPath(), "xunit_join4_" + Guid.NewGuid().ToString("N").Substring(0, 8))
+
+        Directory.CreateDirectory temp |> ignore
+
+        let asciiNames = sources |> Array.mapi(fun i _ -> sprintf "p%d" (i + 1)) |> Array.toList
+
+        let nameMap =
+            sources |> Array.mapi(fun i src -> sprintf "p%d" (i + 1), Path.GetFileName src) |> Map.ofArray
+
+        Array.iter2 (fun src ascii -> File.Copy(src, Path.Combine(temp, ascii + ".dwg"))) sources (Array.ofList asciiNames)
+
+        let scriptPath = Path.Combine(temp, "join.lsp")
+        let resultPath = Path.Combine(temp, "join.txt")
+        let savePath = Path.Combine(temp, "merged.dwg")
+
+        LispCheck.writeScript scriptPath (String.Join("\r\n", AcadJoin.script temp asciiNames resultPath savePath) + "\r\n")
+
+        /// 结果行里的 pN 换回中文名，报告里看得懂
+        let showLine (line: string) =
+            if line.StartsWith "ok " || line.StartsWith "fail " then
+                let toks = line.Split(' ')
+
+                if toks.Length >= 2 then
+                    match nameMap |> Map.tryFind toks.[1] with
+                    | Some cn -> toks.[0] + " " + cn + line.Substring(toks.[0].Length + 1 + toks.[1].Length)
+                    | None -> line
+                else
+                    line
+            else
+                line
+
+        try
+            let! acad = AutoCADTask.GetApplicationAsync pid
+
+            let count = STA.run(fun () -> acad.Documents.Count)
+            Report.line output "现场" (sprintf "PID %d｜打开着 %d 份文档" pid count)
+
+            // Add + 等它能应答；探活失败库会自己关掉半成品
+            let! doc = AutoCADTask.addDrawingAsync 20000 acad
+            mine <- Some doc
+
+            Report.line output "新图" (STA.run(fun () -> doc.Name))
+
+            let options =
+                { EventPair.defaults with
+                    Timeout = Some(TimeSpan.FromSeconds 300.0)
+                    // 退订要回 STA，但不能阻塞等 STA：EndLisp 可能就在 STA 线程上送达
+                    Unsubscribe = fun s -> STA.runAsync(fun () -> s.Dispose()) |> ignore }
+
+            let! outcome =
+                STA.runAsync(fun () ->
+                    AutoCADTask.sendLispAndWaitAsync
+                        options
+                        doc
+                        (sprintf "(load \"%s\")" (AcadJoin.lispPath scriptPath)))
+                    .Unwrap()
+
+            Report.line output "求值" (sprintf "%A（等的是 EndLisp，不代表成功）" outcome)
+
+            let! encoding, lines = TextFile.decodeAllLinesAsync resultPath
+
+            Report.line output "结果文件" (sprintf "%s｜编码 %s｜%d 行" resultPath encoding lines.Length)
+
+            for line in lines do
+                Report.line output "结果" (showLine line)
+
+            let oks = lines |> Array.filter(fun line -> line.StartsWith "ok ")
+            let fails = lines |> Array.filter(fun line -> line.StartsWith "fail ")
+            let tail = lines |> Array.filter(fun line -> not (line.StartsWith "ok " || line.StartsWith "fail "))
+
+            for line in tail do
+                Report.line output "汇总" line
+
+            Should.equal sources.Length oks.Length
+            Should.equal 0 fails.Length
+            Should.equal true (Array.contains "done" lines)
+            Should.equal true (File.Exists savePath)
+
+            let size = FileInfo(savePath).Length
+            Report.line output "临时 dwg" (sprintf "%d 字节" size)
+            Should.equal true (size > 0L)
+
+            File.Copy(savePath, target)
+            Report.line output "成品" (sprintf "%s｜%d 字节" target (FileInfo(target).Length))
+
+            // 已另存，关掉自己新开的这一个（丢改动，绝不弹保存提示）；源图与用户图纸不动
+            closeMine ()
+            Report.line output "收尾" "新文档已关，源图与用户原来那张图纸一个字没动"
+
+            Report.conclusion output (sprintf "通过：%d 份 dwg 拼进一张，成品 %s" oks.Length target)
+        finally
+            closeMine ()
+
+            try
+                Directory.Delete(temp, true)
+            with _ ->
+                ()
     }

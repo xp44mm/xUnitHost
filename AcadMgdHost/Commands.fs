@@ -31,3 +31,65 @@ type Commands() =
     [<CommandMethod("XH_DB")>]
     member _.Db() =
         Probe.database()
+
+/// 块定义 Xdata 读写的命令入口。单独一个 CommandClass，AssemblyInfo 里显式声明。
+type XdataCommands() =
+
+    [<CommandMethod("XH_XD_DUMP")>]
+    member _.Dump() =
+        XhXdata.dumpBlocks ()
+
+    [<CommandMethod("XH_XD_WRITE")>]
+    member _.Write() =
+        XhXdata.writeXdata ()
+
+    [<CommandMethod("XH_XD_VERIFY")>]
+    member _.Verify() =
+        XhXdata.verifyXdata ()
+
+    [<CommandMethod("XH_XD_SHOW")>]
+    member _.Show() =
+        XhXdata.showXdata ()
+
+    /// 紧凑导出接入点：一行一个块 `X|块名|KIND|px,py|dx,dy|…`（管线规整用）
+    [<CommandMethod("XH_XD_LIST")>]
+    member _.List() =
+        XhXdata.listXdata ()
+
+    [<CommandMethod("XH_XD_DBG")>]
+    member _.Dbg() =
+        XhXdata.dbgTypes ()
+
+    [<CommandMethod("XH_XD_STRIP")>]
+    member _.Strip() =
+        XhXdata.stripXdata ()
+
+    [<CommandMethod("XH_XD_CLR")>]
+    member _.Clr() =
+        XhXdata.dbgClear ()
+
+/// 从库图把块定义实体 + PID_PORTS Xdata 替换进当前图纸。
+type BlockReplaceCommands() =
+
+    [<CommandMethod("XH_BLK_REPLACE")>]
+    member _.Replace() =
+        XhBlockReplace.replaceBlocks ()
+
+/// 块定义内属性定义（AttributeDefinition）的清点与删除。
+type BlockAttrCommands() =
+
+    [<CommandMethod("XH_ATTR_DUMP")>]
+    member _.Dump() =
+        XhBlockAttr.dumpAttrs ()
+
+    [<CommandMethod("XH_ATTR_DEL")>]
+    member _.Delete() =
+        XhBlockAttr.deleteAttrs ()
+
+    [<CommandMethod("XH_ATTRREF_DUMP")>]
+    member _.RefDump() =
+        XhBlockAttr.dumpRefAttrs ()
+
+    [<CommandMethod("XH_ATTRREF_DEL")>]
+    member _.RefDelete() =
+        XhBlockAttr.deleteRefAttrs ()

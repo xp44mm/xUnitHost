@@ -12,7 +12,7 @@ open OsHost
 
 type TextFileTest(output: ITestOutputHelper) =
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``文本读取 先认BOM再判UTF-8/GBK/ASCII``() : Task = task {
         Report.title output "文本读取：BOM 优先，UTF-8 / GBK / ASCII 判歧义"
 

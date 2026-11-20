@@ -8,4 +8,7 @@ open Autodesk.AutoCAD.Runtime
 // 显式声明命令类：不靠控制台去扫描整个程序集找 CommandMethod。
 // 实测 AutoCAD 2020 的 accoreconsole 不声明也能注册；留着更明确。
 [<assembly: CommandClass(typeof<AcadMgdHost.Commands>)>]
+[<assembly: CommandClass(typeof<AcadMgdHost.XdataCommands>)>]
+[<assembly: CommandClass(typeof<AcadMgdHost.BlockReplaceCommands>)>]
+[<assembly: CommandClass(typeof<AcadMgdHost.BlockAttrCommands>)>]
 do ()

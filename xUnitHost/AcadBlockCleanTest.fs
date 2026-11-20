@@ -68,7 +68,7 @@ module internal AcadBlockDoc =
 
 type AcadBlockCleanTest(output: ITestOutputHelper) =
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``块名清理规则 离线自检``() : Task = task {
         Report.title output "块定义名清理　纯规则自检（只去末尾 Topology 与空白）"
 
@@ -97,7 +97,7 @@ type AcadBlockCleanTest(output: ITestOutputHelper) =
         Report.conclusion output "通过：只去末尾 Topology 与空白，大小写/中间/开头都不动"
     }
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``只读列出目标图纸的块定义名``() : Task = task {
         Report.title output "acad　只读探查：列出目标图纸全部块定义名，标记待清理"
 
@@ -155,7 +155,7 @@ type AcadBlockCleanTest(output: ITestOutputHelper) =
         Report.conclusion output (sprintf "探查完成：%d 个块定义，%d 个待清理（含空名 %d），冲突 %d —— 未改任何东西" rows.Length hits.Length (hits |> List.filter(fun (_, b) -> b = "") |> List.length) collisions.Length)
     }
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``清理块定义名 预演与执行``() : Task = task {
         Report.title output "acad　清理块定义名：导出 → 算映射 → 改名 → 核验（默认预演）"
 

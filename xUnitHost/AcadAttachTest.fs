@@ -117,7 +117,7 @@ type AcadAttachTest(output: ITestOutputHelper) =
 
     // ─────────────────── 离线：前置闸门的 Task 语义 ───────────────────
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``挂回 PID 不合法时同步交回已完成 faulted Task``() : Task = task {
         Report.title output "挂回　PID 闸门（不碰 COM）"
 
@@ -139,7 +139,7 @@ type AcadAttachTest(output: ITestOutputHelper) =
         Report.conclusion output "通过：PID ≤ 0 就地拒绝，不排 STA 队列，绝不新建"
     }
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``挂回 本进程 PID 拒绝挂回不新建``() : Task = task {
         Report.title output "挂回　非 acad 进程号"
 
@@ -160,7 +160,7 @@ type AcadAttachTest(output: ITestOutputHelper) =
 
     // ─────────────────── 真机：内置命令 + LISP ───────────────────
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``acad 发内置命令等 EndCommand 并用 LISP 删掉本次画的圆``() : Task = task {
         Report.title output "acad　命令行通道（EndCommand 收口 + LISP 结果文件）"
 
@@ -266,7 +266,7 @@ type AcadAttachTest(output: ITestOutputHelper) =
         }
     }
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``acad 发一行 LISP 不等 结果文件也会落盘``() : Task = task {
         Report.title output "acad　sendLispAsync（只交出去，不等它跑完）"
 
@@ -337,7 +337,7 @@ type AcadAttachTest(output: ITestOutputHelper) =
         }
     }
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``acad 一段 LISP 等 EndLisp 才算求值完``() : Task = task {
         Report.title output "acad　LISP 收口（EndLisp，真实例）"
 

@@ -322,7 +322,7 @@ module internal NoXll =
 /// 真机：另存无 XLL 副本并替换成数值
 type StoveNoXllTest(output: ITestOutputHelper) =
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``计算书另存无XLL副本 把插件函数写成当前值``() : Task = task {
         match NoXll.pid () with
         | None -> Assert.Skip("不硬编码 PID：设 XUNITHOST_EXCEL_PID=<pid> 才动手")

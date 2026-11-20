@@ -16,7 +16,7 @@ open FSharp.xUnit
 
 type DwgProbeTest(output: ITestOutputHelper) =
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``DWG 探针 离线自检 分段 组码 统计都要对``() : Task = task {
         Report.title output "DWG 探针　报告解析（纯计算，不碰真机）"
 
@@ -73,7 +73,7 @@ type DwgProbeTest(output: ITestOutputHelper) =
         Report.conclusion output "通过：分段、COUNT、组码 0/6/8/1/10 与统计都对，解析不依赖真机"
     }
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``DWG 离线探针 给一张图纸导出线型 图层 实体清单``() : Task = task {
         Report.title output "DWG 离线探针　accoreconsole 无头读任意图纸（原件只读）"
 

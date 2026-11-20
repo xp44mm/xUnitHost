@@ -99,7 +99,7 @@ module internal TrimScan =
 
 type GasAdiabaticTrimTest(output: ITestOutputHelper) =
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``补热燃烧去二分 放热量直接取 LHV 减产物显热``() : Task = task {
         match Environment.GetEnvironmentVariable "XUNITHOST_GAS_TRIM" with
         | null

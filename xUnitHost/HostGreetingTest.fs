@@ -123,7 +123,7 @@ module internal Say =
 
 type HostGreetingTest(output: ITestOutputHelper) =
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``认人：没落盘的才写，磁盘上的一律停手``() : Task = task {
         let dir =
             Path.Combine(Path.GetTempPath(), "xUnitHost-认人-" + Guid.NewGuid().ToString("N").Substring(0, 8))
@@ -165,7 +165,7 @@ type HostGreetingTest(output: ITestOutputHelper) =
                  ())
     }
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``Word 和 Excel 打招呼：一句话传过去，Excel 接着回一句``() : Task = task {
         let beforeWord = Report.procIds "WINWORD"
         let beforeExcel = Report.procIds "EXCEL"

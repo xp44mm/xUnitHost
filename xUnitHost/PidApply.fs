@@ -61,6 +61,9 @@ module PidApply =
 
     /// 每行一个实体：`E|句柄|类型|图层|颜色|线宽|线型|…`
     /// 只导出 modelspace 的直线、多段线、块参照（块参照带块名/插入点/旋转/比例）。
+    /// 块定义上的接入点（PID_PORTS）不在这一段：AutoLISP 的 (entget (tblobjname "BLOCK" …))
+    /// 拿到的是 BLOCK 实体、取不到 BLOCK_RECORD 上的 Xdata，改由插件命令 `XH_XD_LIST` 导出
+    /// （见 XhXdataRunner.Ports），两段文本格式一致，PidPipe.parsePorts 只认 `X|` 行。
     /// 对外（不 private）只为让离线 Fact 过语法闸门
     let dumpLisp (reportPath: string) =
         [ @"(defun xh-num (v) (if (numberp v) (vl-princ-to-string (float v)) ""nil""))"
@@ -128,9 +131,30 @@ module PidApply =
           @"    ;; INSERT 的组码 10 必须是三维点：z 沿用原值，别给二维点（entmod 会报「DXF 组不正确」）"
           @"    (setq d (subst (cons 10 (list (car p) (cadr p) (caddr old))) old d))"
           @"    (entmod d))))"
+          @"(defun xh-stretch (h from dest / e d old out hit q)"
+          @"  (setq e (handent h))"
+          @"  (if e"
+          @"    (progn"
+          @"      (setq d (entget e))"
+          @"      (setq old (list (car from) (cadr from)))"
+          @"      (setq out '() hit 0)"
+          @"      (foreach x d"
+          @"        (if (and (or (= (car x) 10) (= (car x) 11))"
+          @"                 (< (distance (list (car (cdr x)) (cadr (cdr x))) old) 0.001))"
+          @"          (progn"
+          @"            (setq hit (1+ hit))"
+          @"            ;; LWPOLYLINE 的顶点是二维点、LINE 是三维点：按原组码的元素个数还原"
+          @"            (if (= (length (cdr x)) 2)"
+          @"              (setq q (list (car dest) (cadr dest)))"
+          @"              (setq q (list (car dest) (cadr dest) (caddr (cdr x)))))"
+          @"            (setq out (cons (cons (car x) q) out)))"
+          @"          (setq out (cons x out))))"
+          @"      (setq out (reverse out))"
+          @"      (if (> hit 0) (progn (entmod out) (entupd e)))"
+          @"      hit)))"
           @"(progn"
           @"  (setq f (open ""XH_RECIPE"" ""r""))"
-          @"  (setq del 0)(setq run 0)(setq mv 0)"
+          @"  (setq del 0)(setq run 0)(setq mv 0)(setq st 0)"
           @"  (setq line (read-line f))"
           @"  (while line"
           @"    (setq p (xh-split line ""|""))"
@@ -139,13 +163,15 @@ module PidApply =
           @"      ((= (car p) ""DEL"") (if (handent (cadr p)) (progn (entdel (handent (cadr p))) (setq del (1+ del)))))"
           @"      ((= (car p) ""RUN"") (xh-run (cadr p) (xh-p1 (caddr p)) (xh-p1 (cadddr p))) (setq run (1+ run)))"
           @"      ((= (car p) ""MOVEBLK"") (xh-move (cadr p) (xh-p1 (caddr p))) (setq mv (1+ mv)))"
+          @"      ((= (car p) ""STRETCH"")"
+          @"        (setq st (+ st (xh-stretch (cadr p) (xh-p1 (caddr p)) (xh-p1 (cadddr p))))))"
           @"      ((= (car p) ""SETLAYER"")"
           @"        (setq e (handent (cadr p)))"
           @"        (if e (progn (setq d (entget e)) (setq d (subst (cons 8 (caddr p)) (assoc 8 d) d)) (entmod d)))))"
           @"    (setq line (read-line f)))"
           @"  (close f)"
           @"  (command ""_.QSAVE"")"
-          @"  (princ (strcat ""XH-PID-APPLY-DONE "" (itoa del) ""/"" (itoa run) ""/"" (itoa mv))))" ]
+          @"  (princ (strcat ""XH-PID-APPLY-DONE "" (itoa del) ""/"" (itoa run) ""/"" (itoa mv) ""/"" (itoa st))))" ]
         |> String.concat "\r\n"
         |> fun text -> text.Replace("XH_RECIPE", posix recipePath)
 

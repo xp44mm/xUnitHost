@@ -337,7 +337,7 @@ module internal Quote =
 /// 真机两条：先只读清点，再生成
 type StoveQuoteTest(output: ITestOutputHelper) =
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``热风炉报价：清点空表与旭日来源单（一个字都不写）``() : Task = task {
         match Quote.pid () with
         | None -> Assert.Skip("不硬编码 PID：设 XUNITHOST_EXCEL_PID=<pid> 才清点")
@@ -355,7 +355,7 @@ type StoveQuoteTest(output: ITestOutputHelper) =
             Report.conclusion output "只清点：目标表为空表或本工具生成的表，旭日来源单可读，一个字没动"
     }
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``热风炉报价：生成本项目管道内烟气升温燃烧系统报价单``() : Task = task {
         match Quote.pid () with
         | None -> Assert.Skip("不硬编码 PID：设 XUNITHOST_EXCEL_PID=<pid> 才生成")

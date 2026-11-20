@@ -16,7 +16,7 @@ open FSharp.xUnit
 
 type LispCheckTest(output: ITestOutputHelper) =
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``闸门放行合法脚本并给出摘要``() : unit =
         Report.title output "LISP　语法闸门：合法脚本放行"
 
@@ -39,7 +39,7 @@ type LispCheckTest(output: ITestOutputHelper) =
 
         Report.conclusion output "通过：合法脚本放行，摘要里能看出查了什么"
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``闸门拒绝坏脚本并指出行号``() : unit =
         Report.title output "LISP　语法闸门：坏脚本带行号拒绝"
 
@@ -71,7 +71,7 @@ type LispCheckTest(output: ITestOutputHelper) =
 
         Report.conclusion output "通过：有错就在送进 acad 之前炸掉，消息里有 行:列 与出错那一行"
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``坏脚本连文件都不会写出去``() : unit =
         Report.title output "LISP　语法闸门：坏脚本不落盘"
 
@@ -92,7 +92,7 @@ type LispCheckTest(output: ITestOutputHelper) =
 
         Report.conclusion output "通过：查不过就连文件都不写，acad 那边不会留下半个坏脚本"
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``仓里每个要送进 acad 的 LISP 正文都过闸门``() : unit =
         Report.title output "LISP　语法闸门：仓里每一个 .lsp 正文（离线，逐份过一遍）"
 

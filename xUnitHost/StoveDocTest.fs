@@ -114,7 +114,7 @@ type StoveDocTest(output: ITestOutputHelper) =
         else
             failwithf "「%s」那一格的原文既不是旧值也不是新值，未改动：%s" keyword before
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``计算书摘要 只读清点表2的管径三行``() : System.Threading.Tasks.Task = task {
         Report.title output "计算书摘要　只读清点：管径那三格的原文"
 
@@ -152,7 +152,7 @@ type StoveDocTest(output: ITestOutputHelper) =
         Report.conclusion output "通过：管径那三格的原文已取到，可据此定替换锚点"
     }
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``计算书摘要 改管径两行并保存``() : System.Threading.Tasks.Task = task {
         Report.title output "计算书摘要　改管径：煤气支管 φ250、燃烧器外管 φ600"
 
@@ -255,7 +255,7 @@ type StoveDocTest(output: ITestOutputHelper) =
         Report.conclusion output "通过：表 2 两格已按计算书新口径改写并保存，读回与磁盘字节都对得上"
     }
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``计算书摘要 插入助燃风总管一行``() : System.Threading.Tasks.Task = task {
         Report.title output "计算书摘要　插入「助燃风总管」一行（φ550 / 13.92 m/s）"
 

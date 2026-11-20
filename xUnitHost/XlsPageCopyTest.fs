@@ -82,7 +82,7 @@ type XlsPageCopyTest(output: ITestOutputHelper) =
             finally
                 ExcelHost.BookIO.closeBook opened
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``逐页复制：先清点这份 xls 里有哪些不支持的格式``() : Task = task {
         let pidValue = pid ()
         let src = source ()
@@ -167,7 +167,7 @@ type XlsPageCopyTest(output: ITestOutputHelper) =
         Report.conclusion output "完成：只清点，没有落任何文件"
     }
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``逐页复制：做成新 xlsx，只留公式和普通格式``() : Task = task {
         let pidValue = pid ()
         let src = source ()
@@ -220,7 +220,7 @@ type XlsPageCopyTest(output: ITestOutputHelper) =
             Should.equal "转了" status
     }
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``整本保存：删掉 OLE 后整个工作簿直接另存为 xlsx``() : Task = task {
         let pidValue = pid ()
         let src = source ()

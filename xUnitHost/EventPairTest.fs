@@ -64,7 +64,7 @@ type EventPairTest(output: ITestOutputHelper) =
 
     // ───────────────────────── 正路 ─────────────────────────
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``事件对 Begin 之后 End 一到 Task 完成订阅随即摘掉``() : Task = task {
         Report.title output "事件对　Begin → End 一到就完成"
 
@@ -85,7 +85,7 @@ type EventPairTest(output: ITestOutputHelper) =
         Report.conclusion output "通过：完成前不收口，完成后两条订阅都摘干净"
     }
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``事件对 End 从别的线程送来 Task 照样完成``() : Task = task {
         Report.title output "事件对　End 从线程池送来"
 
@@ -100,7 +100,7 @@ type EventPairTest(output: ITestOutputHelper) =
         Report.conclusion output "通过：完成由事件线程决定，与调用线程无关"
     }
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``事件对 End 来两条只认第一条``() : Task = task {
         Report.title output "事件对　并发命令的 End 只认第一条"
 
@@ -116,7 +116,7 @@ type EventPairTest(output: ITestOutputHelper) =
         Report.conclusion output "通过：谁先到谁算数，第二条不覆盖"
     }
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``事件对 串行两条命令互不串台``() : Task = task {
         Report.title output "事件对　串行两条"
 
@@ -138,7 +138,7 @@ type EventPairTest(output: ITestOutputHelper) =
         Report.conclusion output "通过：上一条 Task 收口后才发下一条"
     }
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``事件对 task 版 Wait 直接拿结果``() : Task = task {
         Report.title output "事件对　runTask + Wait"
 
@@ -157,7 +157,7 @@ type EventPairTest(output: ITestOutputHelper) =
 
     // ───────────────────────── 防串台：RequireBegin ─────────────────────────
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``事件对 没见到 Begin 的 End 不算数``() : Task = task {
         Report.title output "事件对　RequireBegin（默认 true）"
 
@@ -178,7 +178,7 @@ type EventPairTest(output: ITestOutputHelper) =
         Report.conclusion output "通过：没有 Begin 的 End 被丢弃，继续等真的那条"
     }
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``事件对 RequireBegin 关掉时 End 单独完成``() : Task = task {
         Report.title output "事件对　RequireBegin=false"
 
@@ -198,7 +198,7 @@ type EventPairTest(output: ITestOutputHelper) =
 
     // ───────────────────────── 失败三条路 ─────────────────────────
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``事件对 超时抛 TimeoutException 且已退订``() : Task = task {
         Report.title output "事件对　超时"
 
@@ -220,7 +220,7 @@ type EventPairTest(output: ITestOutputHelper) =
         Report.conclusion output "通过：超时是 faulted，不是永远挂着，且退订了"
     }
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``事件对 取消是 Canceled 不是 Faulted 且已退订``() : Task = task {
         Report.title output "事件对　调用方取消"
 
@@ -247,7 +247,7 @@ type EventPairTest(output: ITestOutputHelper) =
         Report.conclusion output "通过：取消走 TAP 约定，Task 是 Canceled"
     }
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``事件对 start 抛异常是 faulted 且已退订``() : Task = task {
         Report.title output "事件对　启动动作自己炸了"
 
@@ -264,7 +264,7 @@ type EventPairTest(output: ITestOutputHelper) =
 
     // ─────────────────── 为什么要一直握着订阅对象（弱引用） ───────────────────
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``事件对 订阅对象握着委托 GC 之后订阅照样有效``() : Task = task {
         Report.title output "事件对　订阅对象 = 委托的强引用"
 
@@ -284,7 +284,7 @@ type EventPairTest(output: ITestOutputHelper) =
         Report.conclusion output "通过：握着订阅对象，委托就不会被 GC 收走"
     }
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``事件对 订阅对象丢了就失效``() : Task = task {
         Report.title output "事件对　没人握着委托 = 订阅悄悄失效"
 

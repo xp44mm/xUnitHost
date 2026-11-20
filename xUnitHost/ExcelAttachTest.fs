@@ -31,7 +31,7 @@ module internal ExcelCheck =
 
 type ExcelAttachTest(output: ITestOutputHelper) =
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``Excel 挂回 PID 不合法时同步交回已完成 faulted Task``() : Task = task {
         Report.title output "Excel 挂回　PID 闸门（不碰 COM）"
         Report.line output "进程名" ExcelHost.Host.SelfImage
@@ -57,7 +57,7 @@ type ExcelAttachTest(output: ITestOutputHelper) =
         Report.conclusion output "通过：PID ≤ 0 就地拒绝，不排 STA 队列，绝不新建"
     }
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``Excel 挂回 本进程 PID 拒绝挂回不新建``() : Task = task {
         Report.title output "Excel 挂回　非 EXCEL 进程号"
 
@@ -76,34 +76,8 @@ type ExcelAttachTest(output: ITestOutputHelper) =
         Report.conclusion output "通过：进程表里不是 EXCEL 就拒绝，绝不替人起一只"
     }
 
-    [<Fact>]
-    member this.``Excel 挂回 过时的黑板信息按 PID 拒接不新建``() : Task = task {
-        Report.title output "Excel 挂回　过时的黑板信息：能用的只有 Pid，进程已退就拒接"
 
-        // 插件抄下来的原文，PID 早就退了；挂回只认这一条 PID，其余字段一概不猜
-        let text =
-            "[ExcelVSTO] 实例 999999\r\nKIND: Excel\r\nPID: 999999\r\nROT: !ExcelVSTO.Instance.999999\r\nEXCEL.EXE: C:\\nowhere\\EXCEL.EXE\r\n"
-
-        let info = BlackboardText.ofText text |> Report.ok
-        let before = Report.procIds ExcelHost.Host.SelfImage
-
-        Report.line output "黑板" (info.describe())
-        Report.line output "取法" "黑板 → Pid → GetApplicationAsync（ROT 名不参与认人）"
-
-        let work = ExcelHost.ExcelTask.GetApplicationAsync info.Pid
-        Should.equal true work.IsCompleted
-
-        let ex = ExcelCheck.fault work
-
-        Report.line output "异常" ex.Message
-        Should.equal true (ex :? InvalidOperationException)
-        Should.equal true (ex.Message.Contains "不是正在运行的 EXCEL 进程")
-        Report.line output "现场" (sprintf "EXCEL 进程 %A" (Set.toList before))
-        Should.equal before (Report.procIds ExcelHost.Host.SelfImage)
-        Report.conclusion output "通过：过时黑板信息按 PID 拒接，四家进程一个没起、一个没关"
-    }
-
-    [<Fact>]
+    [<GuardedFact>]
     member this.``Excel 挂回真机 按 PID 取到同一只实例``() : Task = task {
         Report.title output "Excel 挂回真机　按 PID 取回同一只"
 

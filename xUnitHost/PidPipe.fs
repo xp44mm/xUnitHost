@@ -89,6 +89,10 @@ module PidPipe =
           "Solenoid Actuator Topology", { A = pt -2.0 0.0; B = pt 2.0 0.0; Holds = true }
           // 电动执行机构与蝶阀同点 3/4、与闸阀同点 1/4，沿管轴占位以阀体为准，取 ±1.0。
           "Motor Actuator Topology", { A = pt -1.0 0.0; B = pt 1.0 0.0; Holds = true }
+          // 角式安全阀：两个端子互相垂直（下方 2.00 进、右方 2.00 出），由 symbolSpans 拆成两条 span。
+          // 按「SGH 接口」那张图实测：1D4 止于 1088.58（插入点 1090.58 − 2.00），
+          // 263 起于 1874.94（插入点 1872.94 + 2.00）。
+          "Spring Angle Safety Valve Topology", { A = pt 0.0 -2.0; B = pt 2.0 0.0; Holds = true }
           // 注意：`sensing tap`（取压口标记）**故意不登记**。它确实占 1.0 的位（SGH 图上 21 处
           // 1.00 的缝全部正对它），但它的插入点普遍不在管轴上（实测偏 0.58 / 0.67 / 1.00），
           // 一旦作为 Holds=true 端子，就会以 priority 3 把簇代表值拽到自己身上，
@@ -97,6 +101,69 @@ module PidPipe =
           "Flow Arrow", { A = pt 0.0 0.0; B = pt 1.0 0.0; Holds = false }
           "Offpage CONNECTOR", { A = pt 0.0 0.0; B = pt 1.0 0.0; Holds = false } ]
         |> Map.ofList
+
+    // ───────────────────────── XDATA 端子（PID_PORTS） ─────────────────────────
+
+    /// 块定义上读回来的接入点：KIND + 每个接入点的（位置, 方向），都是块内局部坐标。
+    /// 数据源是块定义的 Xdata（应用名 PID_PORTS），由 PidApply.dumpLisp 从图里一并导出。
+    /// 有了它就不必再维护「块名 → 端子坐标」的表：换库、改名、改尺寸，图里自己说了算。
+    type XPorts =
+        { Kind: string
+          /// (接入点位置, 方向向量)；方向指向块内
+          Atts: (Point * Point) list }
+
+    /// 会**占住**管线的 KIND：管线在这类符号的端子之间断开。
+    /// 仪表、传感器、执行机构不在其中——它们骑在管上或接信号线，不切断工艺管线。
+    let holdingKinds =
+        set [ "VALVE"; "CHECK_VALVE"; "ANGLE_VALVE"; "THREE_WAY_VALVE"
+              "PUMP"; "FLOWMETER"; "FILTER"; "FITTING"; "PIPE_COMPONENT" ]
+
+    /// 名字命中这些的**不**断管：套在管外的保温、箭头、软管、跨管，
+    /// 以及端码 / 离页接头 / 烟囱这类「第二个端子是块内延伸、不是管道接口」的符号。
+    let nonHoldingNames =
+        set [ "Insulated Pipe"; "Heated or Cooled and Insulated Pipe"; "Insulation1"
+              "Offpage CONNECTOR"; "Flow Arrow"; "ISO Flow Arrow"; "Hose"; "Pipe Crossover"
+              "Electric Motor"; "FLANGED ENDCODE"; "Stack" ]
+
+    /// 这块符号要不要把管线断开（管子在它的端子处收口）
+    let holdsPipe (name: string) (kind: string) =
+        not (Set.contains name nonHoldingNames) && Set.contains kind holdingKinds
+
+    let private parseXY (s: string) =
+        match s.Split(',') with
+        | [| x; y |] ->
+            match Double.TryParse(x, NumberStyles.Float, CultureInfo.InvariantCulture),
+                  Double.TryParse(y, NumberStyles.Float, CultureInfo.InvariantCulture) with
+            | (true, vx), (true, vy) -> Some(pt vx vy)
+            | _ -> None
+        | _ -> None
+
+    /// 解析几何文本里的块端子行（PidApply.dumpLisp 的第二段）：
+    ///   X|块名|KIND|n|px,py|dx,dy|px,py|dx,dy|…
+    /// 没有 XDATA 的块本来就不在这份文本里，所以「查不到」= 退回旧端子表。
+    let parsePorts (lines: string seq) : Map<string, XPorts> =
+        lines
+        |> Seq.choose (fun line ->
+            let s = line.Trim()
+
+            if not (s.StartsWith("X|", StringComparison.Ordinal)) then
+                None
+            else
+                let f = s.Split('|')
+                let at i = if i < f.Length then f.[i] else ""
+
+                if f.Length < 4 then
+                    None
+                else
+                    let values = [ 4 .. f.Length - 1 ] |> List.map at |> List.choose parseXY
+
+                    let rec pairs acc rest =
+                        match rest with
+                        | a :: d :: tl -> pairs ((a, d) :: acc) tl
+                        | _ -> List.rev acc
+
+                    Some(at 1, { Kind = at 2; Atts = pairs [] values }))
+        |> Map.ofSeq
 
     /// 目标图层标准：颜色号 / 线型名 / 线宽（1/100 mm）
     type LayerStd =
@@ -130,6 +197,8 @@ module PidPipe =
         | MoveBlock of handle: string * at: Point
         /// 把块参照换到某个图层（符号与管线同色同线宽，靠 ByBlock 生效）
         | SetLayer of handle: string * layer: string
+        /// 把管线的某个端点拉到端子上（只沿管轴伸缩，不改走向、不删实体）
+        | Stretch of handle: string * from: Point * ``to``: Point
 
     /// 一块横轴/竖轴（同一条轴线上的所有线段与端子都会吸附到 Rep）
     type Axis =
@@ -144,6 +213,10 @@ module PidPipe =
           Axes: Axis list
           /// 合并后的区间：(轴, 图层, 起, 止)
           Runs: (AxisKind * float * string * float * float) list
+          /// 占位符号的端子（块名, 世界坐标）——管线应当在这里收口
+          Terminals: (string * Point) list
+          /// 算完没有管端落上的端子（该接没接 / 接偏了），是「连接质量」的直接指标
+          OpenTerminals: (string * Point) list
           /// 没有接任何东西的悬空端点
           FreeEnds: Point list
           /// 横竖交叉点（standard 要求断开，这里只报出来）
@@ -268,14 +341,17 @@ module PidPipe =
                 let rows = List.ofSeq g
                 let avg = rows |> List.averageBy fst
 
-                // 代表值：该位置上**最长单段**最大的那个。主管是连续的，单段就长；引线是碎段，
-                // 段数多但每段都短——所以用「最长一段」而不是「段数」或「总长」，否则一串碎引线
-                // 会凭数量/长度之和把主管拽到自己身上。
-                // 块端子权重 0，只负责"这块所在的轴必须存在"，不参与定轴。
+                // 代表值：**硬端子（Holds=true 的符号）> 线段**。
+                // P&ID 里符号是从图库插入的、位置是定死的；管线是手画的碎线。两者差 0.x 时
+                // 应该挪管子，不是挪符号——所以硬端子给 1e6，一个「比任何段长都大」的量级。
+                // 线段内部按**最长单段**：主管是连续的，单段就长；引线是碎段，段数多但每段短。
+                // 用「段数」或「总长」都不行——一串碎引线会凭数量/长度之和把主管拽到自己身上。
+                // 骑在管上的锚点（箭头、离页接头）权重 0，只保证「这块所在的轴存在」。
                 let scored =
                     rows
                     |> List.map (fun (v, _) ->
-                        let w = rows |> List.filter (fun (v2, _) -> abs (v2 - v) < 1e-9) |> List.map snd |> List.max
+                        let at = rows |> List.filter (fun (v2, _) -> abs (v2 - v) < 1e-9)
+                        let w = at |> List.map snd |> List.max
                         (w, -abs (v - avg), v))
                     |> List.sortDescending
 
@@ -314,22 +390,67 @@ module PidPipe =
         { X = e.Ins.X + x * c - y * s
           Y = e.Ins.Y + x * s + y * c }
 
-    /// 一个块参照的两端子在世界上落在哪条轴、占哪一段
-    let symbolSpan (e: Ent) : (AxisKind * float * float * float * bool) option =
-        match Map.tryFind e.Block portTable with
-        | None -> None
-        | Some ports ->
-            let a = toWorld e ports.A
-            let b = toWorld e ports.B
-            let horizontal = abs (b.X - a.X) >= abs (b.Y - a.Y)
+    /// 一个块参照的端子在世界上落在哪些管轴、占哪一段（端子数不限）。
+    ///   · 同一条轴上两个以上端子 → 取它们之间的一段（阀、泵、流量元件、异径）
+    ///   · 一条轴上只有一个端子（角阀、端码）→ 从插入点量到该端子
+    ///   · 落在插入点上的端子（偏移 0，叠加符号）直接跳过
+    /// 返回空 = 这块不占任何管轴。
+    let spansOf (xp: XPorts) (holds: bool) (e: Ent) : (AxisKind * float * float * float * bool) list =
+        let eps = 0.05
 
-            let kind, perp, startAlong, endAlong =
-                if horizontal then
-                    AxisKind.Horizontal, a.Y, min a.X b.X, max a.X b.X
-                else
-                    AxisKind.Vertical, a.X, min a.Y b.Y, max a.Y b.Y
+        let rows =
+            xp.Atts
+            |> List.choose (fun (p, _) ->
+                let w = toWorld e p
+                let dx, dy = w.X - e.Ins.X, w.Y - e.Ins.Y
 
-            Some(kind, perp, startAlong, endAlong, ports.Holds)
+                if abs dx <= eps && abs dy <= eps then None
+                elif abs dy <= eps then Some(AxisKind.Horizontal, w.Y, w.X)
+                elif abs dx <= eps then Some(AxisKind.Vertical, w.X, w.Y)
+                else None)
+
+        rows
+        |> List.groupBy (fun (kind, _, _) -> kind)
+        |> List.collect (fun (kind, group) ->
+            group
+            // 同一条轴（垂直于走向的那个坐标相同）归一簇；浮点尾巴按 3 位小数归一
+            |> List.groupBy (fun (_, perp, _) -> Math.Round(perp, 3))
+            |> List.map (fun (_, same) ->
+                let perp = same |> List.head |> fun (_, p, _) -> p
+                let along = same |> List.map (fun (_, _, a) -> a)
+                let ins = match kind with AxisKind.Horizontal -> e.Ins.X | AxisKind.Vertical -> e.Ins.Y
+
+                let lo, hi =
+                    if along.Length >= 2 then
+                        List.min along, List.max along
+                    else
+                        min (List.min along) ins, max (List.max along) ins
+
+                kind, perp, lo, hi, holds))
+
+    /// 旧端子表的兜底（块定义上没有 PID_PORTS 时用）：两端子 A/B，方向只看轴向。
+    let legacySpans (ports: Ports) (e: Ent) : (AxisKind * float * float * float * bool) list =
+        let a = toWorld e ports.A
+        let b = toWorld e ports.B
+        let eps = 0.05
+        // 端子相对插入点的偏移方向
+        let dax, day = a.X - e.Ins.X, a.Y - e.Ins.Y
+        let dbx, dby = b.X - e.Ins.X, b.Y - e.Ins.Y
+        let isHoriz dx dy = abs dx > eps && abs dy <= eps
+        let isVert dx dy = abs dy > eps && abs dx <= eps
+
+        if isHoriz dax day && isHoriz dbx dby then
+            [ AxisKind.Horizontal, a.Y, min a.X b.X, max a.X b.X, ports.Holds ]
+        elif isVert dax day && isVert dbx dby then
+            [ AxisKind.Vertical, a.X, min a.Y b.Y, max a.Y b.Y, ports.Holds ]
+        else
+            // 角式：每个端子各自成一段，从插入点量到端子；落在插入点上的端子（偏移 0）跳过
+            [ for dx, dy in [ dax, day; dbx, dby ] do
+                if isHoriz dx dy then
+                    yield AxisKind.Horizontal, e.Ins.Y, min e.Ins.X (e.Ins.X + dx), max e.Ins.X (e.Ins.X + dx)
+                elif isVert dx dy then
+                    yield AxisKind.Vertical, e.Ins.X, min e.Ins.Y (e.Ins.Y + dy), max e.Ins.Y (e.Ins.Y + dy) ]
+            |> List.map (fun (k, p, lo, hi) -> k, p, lo, hi, ports.Holds)
 
     // ───────────────────────── 施工单 ─────────────────────────
 
@@ -393,6 +514,25 @@ module PidPipe =
           Layers = List.ofSeq layers
           Tol = tol }, List.ofSeq bad
 
+    /// 按图层自动收管线句柄：把 `layers` 里列出的图层的线，全部归到对应的目标图层重建。
+    /// 图里已经把管线放在规范图层上时，不必再一句句写 `PIPE|句柄`。
+    ///   layers = [ "工艺管道", "工艺管道"; "仪表信号线", "仪表信号线" ]
+    let autoSpec (dump: Ent list) (layers: (string * string) list) (tol: Tolerance) : Spec =
+        let map = Map.ofList layers
+
+        let assign =
+            dump
+            |> List.filter (fun e ->
+                (e.Kind = "LINE" || e.Kind = "LWPOLYLINE")
+                && e.Verts.Length >= 2
+                && Map.containsKey e.Layer map)
+            |> List.map (fun e -> e.Handle, map.[e.Layer])
+
+        { Assign = assign
+          Blocks = []
+          Layers = []
+          Tol = tol }
+
     let specText (spec: Spec) : string =
         let lines = ResizeArray<string>()
 
@@ -448,7 +588,8 @@ module PidPipe =
             [ (a, b) ]
 
     /// 规整主函数：几何进、施工单出。
-    let plan (spec: Spec) (dump: Ent list) : Plan =
+    /// ports = 图里块定义读回来的 XDATA 端子（空表 = 退回旧端子表，兼容没有 XDATA 的图）。
+    let planWith (ports: Map<string, XPorts>) (spec: Spec) (dump: Ent list) : Plan =
         let assign = spec.Assign |> Map.ofList
         let warnings = ResizeArray<string>()
 
@@ -459,7 +600,22 @@ module PidPipe =
                 && Map.containsKey e.Handle assign
                 && e.Verts.Length >= 2)
 
-        let symbols = dump |> List.filter (fun e -> e.Kind = "INSERT" && Map.containsKey e.Block portTable)
+        /// 一个块参照占住的管轴区间：优先读 XDATA，没有再查旧端子表
+        let spansOfEnt (e: Ent) =
+            match Map.tryFind e.Block ports with
+            | Some xp -> spansOf xp (holdsPipe e.Block xp.Kind) e
+            | None ->
+                match Map.tryFind e.Block portTable with
+                | Some p -> legacySpans p e
+                | None -> []
+
+        // 有端子的块参照连同它的占位区间一起带着走（后面定轴/扣占位/挪块都用同一份）
+        let symbols =
+            dump
+            |> List.filter (fun e -> e.Kind = "INSERT")
+            |> List.choose (fun e ->
+                let sp = spansOfEnt e
+                if sp.IsEmpty then None else Some(e, sp))
 
         // 1) 候选坐标：现有线段的中点走向 + 块端子（端子权重更高）
         let segCands =
@@ -474,9 +630,10 @@ module PidPipe =
 
         let portCands =
             symbols
-            |> List.choose symbolSpan
-            // 端子权重 0：只保证这块所在的轴存在，不参与定轴
-            |> List.map (fun (kind, perp, _, _, _) -> kind, perp, 0.0)
+            |> List.collect snd
+            // 硬端子（Holds=true，真正把管线断开的符号）拿 1e6：定轴以符号为准。
+            // 骑在管上的锚点（流向箭头、离页接头）权重 0，只保证它们所在的轴存在。
+            |> List.map (fun (kind, perp, _, _, holds) -> kind, perp, if holds then 1e6 else 0.0)
 
         let tol = spec.Tol
         let axes = cluster tol.Tolerance (segCands @ portCands)
@@ -509,7 +666,7 @@ module PidPipe =
         // 3) 符号占位（同一条轴上，Holds=true 的端子之间不给画管）
         let spans =
             symbols
-            |> List.choose symbolSpan
+            |> List.collect snd
             |> List.filter (fun (_, _, _, _, holds) -> holds)
             |> List.map (fun (kind, perp, a, b, _) -> kind, snapTo tol.Tolerance axes kind perp, (a, b))
 
@@ -540,23 +697,28 @@ module PidPipe =
                 |> List.filter (fun (a, b) -> b - a > 0.05)
                 |> List.map (fun (a, b) -> kind, perp, layer, a, b))
 
-        // 5) 块沿垂直管轴方向挪到轴上
+        // 5) 块沿垂直管轴方向挪到轴上（角式块两条轴都要对，所以 x/y 分别定）
         let moves =
             symbols
-            |> List.choose (fun e ->
-                match symbolSpan e with
-                | None -> None
-                | Some(kind, perp, _, _, _) ->
-                    let snappedPerp = snapTo tol.Tolerance axes kind perp
+            |> List.choose (fun (e, sp) ->
+                // 只挪「占住管线」的符号：仪表、取压点、执行机构这类骑在管上的符号
+                // 位置是设计定的（气泡常常故意偏在管外），跟着轴跑会把它们拽歪。
+                if not (sp |> List.exists (fun (_, _, _, _, holds) -> holds)) then
+                    None
+                else
+                    // 竖轴端子决定 x，横轴端子决定 y；没有对应端子的方向保持原位
+                    let fixFor (want: AxisKind) (fallback: float) =
+                        sp
+                        |> List.tryPick (fun (kind, perp, _, _, _) ->
+                            if kind = want then Some(snapTo tol.Tolerance axes kind perp) else None)
+                        |> Option.defaultValue fallback
 
-                    let target =
-                        match kind with
-                        | AxisKind.Horizontal -> pt e.Ins.X snappedPerp
-                        | AxisKind.Vertical -> pt snappedPerp e.Ins.Y
+                    let tx = fixFor AxisKind.Vertical e.Ins.X
+                    let ty = fixFor AxisKind.Horizontal e.Ins.Y
 
                     // 0.001 单位（=0.001mm）以下就当已经在轴上，别为了浮点尾巴反复挪
-                    if abs (snappedPerp - perp) > 1e-3 then
-                        Some(MoveBlock(e.Handle, target))
+                    if abs (tx - e.Ins.X) > 1e-3 || abs (ty - e.Ins.Y) > 1e-3 then
+                        Some(MoveBlock(e.Handle, pt tx ty))
                     else
                         None)
 
@@ -575,13 +737,17 @@ module PidPipe =
                     None)
 
         // 5) 报告：悬空端点 / 横竖交叉
-        // 端点落在任何符号端子上（含保温/箭头/离页接头这类不断管的锚点）都算接上了
+        // 端点落在任何块的端子上（含仪表、保温、箭头、离页接头这类不断管的锚点）都算接上了
         let allPorts =
-            symbols
+            dump
+            |> List.filter (fun e -> e.Kind = "INSERT")
             |> List.collect (fun e ->
-                match Map.tryFind e.Block portTable with
-                | Some p -> [ toWorld e p.A; toWorld e p.B ]
-                | None -> [])
+                match Map.tryFind e.Block ports with
+                | Some xp -> xp.Atts |> List.map (fun (p, _) -> toWorld e p)
+                | None ->
+                    match Map.tryFind e.Block portTable with
+                    | Some p -> [ toWorld e p.A; toWorld e p.B ]
+                    | None -> [])
 
         let freeEnds =
             runs
@@ -622,6 +788,37 @@ module PidPipe =
 
         if runs.IsEmpty then warnings.Add "一条管线段都没算出来：检查 Assign 句柄是否还在这张图里"
 
+        // 6) 连接质量：占位符号的端子，算完有没有管端正好落在上面
+        let terminals =
+            dump
+            |> List.filter (fun e -> e.Kind = "INSERT")
+            |> List.collect (fun e ->
+                // 端子在「挪块之后」的位置上算：这一趟会把块挪到轴上，端子跟着走
+                let at =
+                    moves
+                    |> List.tryPick (function MoveBlock(h, p) when h = e.Handle -> Some p | _ -> None)
+                    |> Option.defaultValue e.Ins
+
+                let moved = { e with Ins = at }
+
+                match Map.tryFind e.Block ports with
+                | Some xp when holdsPipe e.Block xp.Kind -> xp.Atts |> List.map (fun (p, _) -> e.Block, toWorld moved p)
+                | _ -> [])
+
+        let openTerminals =
+            terminals
+            |> List.filter (fun (_, p) ->
+                not (
+                    runs
+                    |> List.exists (fun (kind, perp, _, a, b) ->
+                        match kind with
+                        // 2/100 的容差：坐标是四位小数取整后画出来的，端子与管端不会逐位相等
+                        | AxisKind.Horizontal ->
+                            abs (p.Y - perp) < 0.02 && (abs (p.X - a) < 0.02 || abs (p.X - b) < 0.02)
+                        | AxisKind.Vertical ->
+                            abs (p.X - perp) < 0.02 && (abs (p.Y - a) < 0.02 || abs (p.Y - b) < 0.02))
+                ))
+
         { Changes =
             [ for e in pipes -> Delete e.Handle ]
             @ [ for (kind, perp, layer, a, b) in runs ->
@@ -632,9 +829,97 @@ module PidPipe =
             @ relayer
           Axes = axes
           Runs = runs
+          Terminals = terminals
+          OpenTerminals = openTerminals
           FreeEnds = freeEnds
           Crossings = crossings
           Warnings = List.ofSeq warnings }
+
+    /// 没有 XDATA 的老路径：只用旧端子表（保底，行为与改造前一致）
+    let plan (spec: Spec) (dump: Ent list) : Plan = planWith Map.empty spec dump
+
+    // ───────────────────────── 连接修补（最小改动） ─────────────────────────
+
+    let private near (a: Point) (b: Point) = abs (a.X - b.X) < 0.02 && abs (a.Y - b.Y) < 0.02
+
+    /// 连接修补的结果
+    type ConnectResult =
+        { Changes: Change list
+          /// 占位符号的端子（块名, 世界坐标）
+          Terminals: (string * Point) list
+          /// 修补前 / 后没接上的端子
+          OpenBefore: (string * Point) list
+          OpenAfter: (string * Point) list }
+
+    /// **最小改动**的连接修补：只把「已经在端子所在轴线上、只差一点点」的管端沿轴拉过去。
+    /// 不删实体、不重画、不换图层——图上只是几处端点伸缩。
+    ///   JoinGap（默认 0.6）  允许的沿轴缺口
+    ///   垂直方向 0.2 以内才认「同一条轴线」（端子与管轴线本身允许有小偏差，那种要先正交化）
+    let connect (ports: Map<string, XPorts>) (spec: Spec) (dump: Ent list) : ConnectResult =
+        let terminals =
+            dump
+            |> List.filter (fun e -> e.Kind = "INSERT")
+            |> List.collect (fun e ->
+                match Map.tryFind e.Block ports with
+                | Some xp when holdsPipe e.Block xp.Kind -> xp.Atts |> List.map (fun (p, _) -> e.Block, toWorld e p)
+                | _ -> [])
+
+        let endsOf (dump: Ent list) =
+            dump
+            |> List.filter (fun e -> (e.Kind = "LINE" || e.Kind = "LWPOLYLINE") && e.Verts.Length >= 2)
+            |> List.collect (fun e -> [ e.Verts.Head; List.last e.Verts ])
+
+        let openOf (ends: Point list) =
+            terminals
+            |> List.filter (fun (_, q) -> not (ends |> List.exists (fun p -> near p q)))
+
+        let openBefore = openOf (endsOf dump)
+        let assign = spec.Assign |> Map.ofList
+        let gap = spec.Tol.JoinGap
+        let axisTol = 0.2
+
+        let stretches =
+            dump
+            |> List.filter (fun e ->
+                (e.Kind = "LINE" || e.Kind = "LWPOLYLINE")
+                && e.Verts.Length >= 2
+                && Map.containsKey e.Handle assign)
+            |> List.collect (fun e ->
+                let a, b = e.Verts.Head, List.last e.Verts
+
+                [ a, b; b, a ]
+                |> List.choose (fun (endP, other) ->
+                    let dx, dy = abs (endP.X - other.X), abs (endP.Y - other.Y)
+
+                    // 只处理横平竖直的段：斜段的端点要拉到端子上会改变走向，交给 plan 正交化
+                    if dx > 1e-6 && dy > 1e-6 then
+                        None
+                    else
+                        let horizontal = dy <= 1e-6
+
+                        terminals
+                        |> List.map snd
+                        |> List.filter (fun q ->
+                            let perp = if horizontal then abs (q.Y - endP.Y) else abs (q.X - endP.X)
+                            let along = if horizontal then abs (q.X - endP.X) else abs (q.Y - endP.Y)
+                            perp <= axisTol && along > 0.02 && along <= gap && along < max dx dy)
+                        |> List.sortBy (fun q -> if horizontal then abs (q.X - endP.X) else abs (q.Y - endP.Y))
+                        |> List.tryHead
+                        |> Option.map (fun q -> Stretch(e.Handle, endP, q))))
+
+        let movedEnd (p: Point) =
+            stretches
+            |> List.tryPick (function
+                | Stretch(_, f, t) when near f p -> Some t
+                | _ -> None)
+            |> Option.defaultValue p
+
+        let openAfter = openOf (endsOf dump |> List.map movedEnd)
+
+        { Changes = stretches
+          Terminals = terminals
+          OpenBefore = openBefore
+          OpenAfter = openAfter }
 
     // ───────────────────────── 施工单文本 ─────────────────────────
 
@@ -644,20 +929,24 @@ module PidPipe =
     ///   RUN|图层|x1,y1|x2,y2
     ///   MOVEBLK|句柄|x,y
     ///   SETLAYER|句柄|图层
-    let recipe (spec: Spec) (p: Plan) : string =
+    ///   STRETCH|句柄|老端点x,y|新端点x,y
+    let recipeOf (spec: Spec) (changes: Change list) : string =
         let lines = ResizeArray<string>()
 
         for layer in spec.Layers do
             lines.Add(sprintf "LAYER|%s|%d|%s|%d" layer.Name layer.Color layer.Linetype layer.Lineweight)
 
-        for change in p.Changes do
+        for change in changes do
             match change with
             | Delete h -> lines.Add(sprintf "DEL|%s" h)
             | Run(layer, a, b) -> lines.Add(sprintf "RUN|%s|%s|%s" layer (text a) (text b))
             | MoveBlock(h, at) -> lines.Add(sprintf "MOVEBLK|%s|%s" h (text at))
             | SetLayer(h, layer) -> lines.Add(sprintf "SETLAYER|%s|%s" h layer)
+            | Stretch(h, from, dest) -> lines.Add(sprintf "STRETCH|%s|%s|%s" h (text from) (text dest))
 
         String.Join("\r\n", lines) + "\r\n"
+
+    let recipe (spec: Spec) (p: Plan) : string = recipeOf spec p.Changes
 
     /// 规整后的自检：零长度段、同轴同图层还互相重叠（说明没合并干净）
     let verify (p: Plan) : string list =

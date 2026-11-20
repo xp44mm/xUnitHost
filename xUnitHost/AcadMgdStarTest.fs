@@ -15,7 +15,7 @@ open FSharp.xUnit
 /// 真要再画一张图，得把 Star.fs 搬回插件并恢复那个命令 —— 本进程里调不了它。
 type AcadMgdStarTest(output: ITestOutputHelper) =
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``五角星 十顶点几何自检，不碰真机``() : Task = task {
         Report.title output "五角星　十顶点几何（纯计算，不碰真机）"
         let points = StarGeometry.vertices 0.0 0.0 100.0
@@ -47,7 +47,7 @@ type AcadMgdStarTest(output: ITestOutputHelper) =
     /// xUnitHost 现在引了 acdbmgd（给留档的 Star.fs 编译用），编译期任何 AutoCAD 类型都能解析。
     /// 哪天有人往 StarGeometry 里塞一个 `Database` 参数，编译照样过，但本进程一调用就崩 ——
     /// 那是运行期才炸的坑。所以在签名层面先扫一遍，把「运行期炸」提前成「这条 Fact 红」。
-    [<Fact>]
+    [<GuardedFact>]
     member this.``五角星 纯几何的公开签名不沾任何 AutoCAD 类型``() : Task = task {
         Report.title output "五角星　纯几何的边界（本进程直接调用它）"
 

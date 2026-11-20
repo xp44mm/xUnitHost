@@ -198,7 +198,7 @@ module internal DnReal =
 /// 规格 Fact：纯逻辑，不起 Excel
 type DnSpecTest(output: ITestOutputHelper) =
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``管径：按15m/s上限反推常用DN，三条线流速都小于15``() : Task = task {
         let qs = [ 6439.56043956044; 8586.080586080587; 22538.46153846154 ]
         Report.title output "管径：15 m/s 上限反推常用 DN，三条线流速都小于 15"
@@ -230,7 +230,7 @@ type DnSpecTest(output: ITestOutputHelper) =
 /// 真表两条：先清点（只读），再回填（写盘）
 type DnFolderTest(output: ITestOutputHelper) =
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``真表：清点三本计算表的工况烟气量与应填DN（一个文件都不动）``() : Task = task {
         match DnReal.dir () with
         | None -> Assert.Skip("不硬编码路径：设 XUNITHOST_DN_DIR=<目录> 才清点")
@@ -265,7 +265,7 @@ type DnFolderTest(output: ITestOutputHelper) =
             Report.conclusion output "只清点：三本计算表只读打开，设备清单一个字没动"
     }
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``真表：回填报价表三张表的入口电动挡板门DN``() : Task = task {
         match DnReal.dir () with
         | None -> Assert.Skip("不硬编码路径：设 XUNITHOST_DN_DIR=<目录> 才回填")

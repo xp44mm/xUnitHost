@@ -31,7 +31,7 @@ module internal GateCheck =
 
 type AttachGateTest(output: ITestOutputHelper) =
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``Word 与 PowerPoint 挂回 PID 不合格就地拒绝``() : Task = task {
         Report.title output "Word / PowerPoint 挂回　PID 闸门（不碰 COM）"
 

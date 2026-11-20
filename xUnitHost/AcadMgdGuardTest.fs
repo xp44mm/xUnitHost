@@ -177,7 +177,7 @@ module internal CoreGuard =
 /// 两条 Fact：一条离线静态守卫，一条真机 NETLOAD 验收。
 type AcadMgdGuardTest(output: ITestOutputHelper) =
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``插件合规守卫 产物 配置 源码 输出目录 都绝无 AcMgd``() : Task = task {
         Report.title output "accoreconsole 插件合规　只引 AcCoreMgd + AcDbMgd"
 
@@ -258,7 +258,7 @@ type AcadMgdGuardTest(output: ITestOutputHelper) =
             Report.conclusion output "通过：产物只链两个核心 DLL，引用/源码/输出目录均无 UI 依赖"
     }
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``真机 NETLOAD 加载插件 XH_HELLO 与 XH_DB 都要跑通``() : Task = task {
         Report.title output "accoreconsole 真机　NETLOAD → XH_HELLO / XH_DB"
 
@@ -367,7 +367,7 @@ type AcadMgdGuardTest(output: ITestOutputHelper) =
         Report.conclusion output "通过：NETLOAD 加载成功，命令注册有效，数据库 API 在无头进程里可用"
     }
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``守卫自检 违规样本必被抓 注释里的同名文字不误报``() : Task = task {
         Report.title output "合规守卫自检　负向样本必须拦得住"
 

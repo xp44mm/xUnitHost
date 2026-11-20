@@ -12,7 +12,7 @@ open OsHost
 
 type TaigangProtocolTest(output: ITestOutputHelper) =
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``山西太钢技术协议 读出燃烧器的燃料量与助燃风量``() : Task = task {
         Report.title output "山西太钢技术协议　读出燃烧器的燃料量 / 助燃风量"
 

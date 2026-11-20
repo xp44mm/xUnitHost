@@ -13,7 +13,7 @@ open OsHost
 
 type PptUpgradeTest(output: ITestOutputHelper) =
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``pptUpgrade 规格：默认一律存 pptx，格式码与后缀各归其主``() : Task = task {
         // 纯逻辑，不碰 PowerPoint：验证两条转换各自的规格与统一入口的选路
         let dir = Path.Combine(Path.GetTempPath(), "pptconvert-spec")
@@ -37,7 +37,7 @@ type PptUpgradeTest(output: ITestOutputHelper) =
         Report.conclusion output "通过：两个格式码、两个后缀、两条选路规则都归在 PowerPointHost，互不串味"
     }
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``pptUpgrade：一份 .ppt 升级成 .pptx，幻灯片文字一字不差，原件不动``() : Task = task {
         Report.requireClean "POWERPNT"
 

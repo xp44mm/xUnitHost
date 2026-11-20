@@ -13,7 +13,7 @@ open OsHost
 
 type RotTest(output: ITestOutputHelper) =
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``ROT 前缀：通用层切拼、各家固化前缀互不认错``() : Task =
         task {
             Report.title output "ROT　通用切 / 拼 + 各家前缀"

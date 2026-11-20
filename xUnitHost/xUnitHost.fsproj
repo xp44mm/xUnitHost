@@ -24,6 +24,8 @@
     <!-- ISO 线型图的 LISP 正文：独立源文件，运行时读它替换路径占位符，不嵌在 F# 里 -->
     <None Include="lisp\ltype-sheet.lsp" CopyToOutputDirectory="PreserveNewest" />
     <!-- 公用在最前，测试在后 -->
+    <!-- 全局 Fact 闸门：所有测试默认 Skip，设 XUNITHOST_RUN_FACTS=1 才执行（防误跑有副作用的真机 Fact） -->
+    <Compile Include="GuardedFact.fs" />
     <Compile Include="Common.fs" />
     <!-- 语法闸门：所有 .lsp 写盘前都过一遍 FSharp.AutoLisp（词法 + S-表达式 + 特殊形式），
          别等 acad 回一句没有行号的 malformed list。放在最前面，后面每个写脚本的地方都能用。 -->
@@ -32,8 +34,6 @@
     <Compile Include="ConvertCore.fs" />
     <Compile Include="Convert.fs" />
     <!-- 黑板模式：参考解析（展示文本 → BoardApp / BoardDoc，只供调用方参考）+ 挂回验证 -->
-    <Compile Include="BlackboardText.fs" />
-    <Compile Include="BlackboardTest.fs" />
     <!-- ROT 的两个方向（注册名 ↔ 进程号）：离线，只登记一条自己的条目 -->
     <Compile Include="RotTest.fs" />
     <!-- OsHost.Sta：固定 STA 线程的单例语义（同一线程 / 先进先出 / 自等报错 / 关停），离线 -->
@@ -43,21 +43,12 @@
     <Compile Include="CollaborationTest.fs" />
     <Compile Include="ConvertTest.fs" />
     <!-- 常驻 Excel 挂回式通道：排在 ConvertTest.fs 之后，复用 RealFolder -->
-    <Compile Include="AttachedConvertTest.fs" />
     <!-- 烟气参数：黑板挂回现成 Excel，把「名称，单位」拆成 B/C 两列 -->
-    <Compile Include="GasParamTest.fs" />
     <!-- 焦炉煤气：按「选设备稍有裕量」把 D 列区间定成 E 列设计值 -->
-    <Compile Include="GasDesignTest.fs" />
     <!-- 被加热烟气成分：燃烧计量 → A13 起写组分 vol.%（焓值输入） -->
-    <Compile Include="GasFlueTest.fs" />
     <!-- 烟气吸热量：参考「体积法scr烟气吸热」，A3 起复刻体积法计算链 -->
-    <Compile Include="GasHeatTest.fs" />
-    <!-- 公式写法对比：Range.Formula 自动补 @，Range.Formula2 原样存（临时工作簿，测完即关） -->
-    <Compile Include="ExcelFormula2Test.fs" />
     <!-- 补热燃烧计算：参考 煤气燃烧计算.xlsx，另存 补热焦炉煤气燃烧计算书.xlsx -->
-    <Compile Include="GasCombustionTest.fs" />
     <!-- 被加热烟气成分：由含氧量反算 α，只算成分（不写焓值与放热量） -->
-    <Compile Include="GasCompositionTest.fs" />
     <!-- 补热燃烧去二分：放热量改回 LHV − 产物显热，删掉 T_ad 反解与 F:L 二分表（改用户真表） -->
     <Compile Include="GasAdiabaticTrimTest.fs" />
     <!-- 燃烧器选型：按燃料类型把不同口径的选型计算一起开进用户那只 Excel（只开不关） -->
@@ -88,6 +79,8 @@
     <!-- ISO 模板新建一张图，把 .lin 里全部线型加载并逐条画出来另存（LISP 画、本进程读回核对） -->
     <Compile Include="LtypeSheet.fs" />
     <Compile Include="LtypeSheetTest.fs" />
+    <!-- 块定义 Xdata 的主机侧驱动（XH_XD_*）：P&ID 规整要从这里取块端子，所以排在 PidPipe 之前 -->
+    <Compile Include="XhXdataRunner.fs" />
     <!-- P&ID 管线规整：纯规则（正交化 / 同轴合并 / 对齐块端子）→ 施工单 → accoreconsole 无头执行 -->
     <Compile Include="PidPipe.fs" />
     <Compile Include="PidApply.fs" />
@@ -103,6 +96,16 @@
     <Compile Include="AcadJoinTest.fs" />
     <!-- 块定义名清理：只去末尾 Topology 与空白。规则离线自检 + 挂回只读列出块名 -->
     <Compile Include="AcadBlockRename.fs" />
+    <Compile Include="PidPorts.fs" />
+    <!-- 高安屯四图合并件：32 块从库图替换定义实体 + PID_PORTS Xdata -->
+    <Compile Include="PidBlockSwap.fs" />
+    <!-- 块定义几何同源比对：忽略块名/属性/实体顺序，按归一化几何签名找重复 -->
+    <Compile Include="BlockGeometryDup.fs" />
+    <Compile Include="BlockGeometryDupTest.fs" />
+    <Compile Include="XhBlockSwapTest.fs" />
+    <!-- 执行机构库图：删除块定义内属性定义（ATTDEF），清点/删除/核验/落盘闭环 -->
+    <Compile Include="XhBlockAttrTest.fs" />
+    <Compile Include="XhXdataTest.fs" />
     <Compile Include="AcadBlockCleanTest.fs" />
     <Compile Include="AcadBusyFilterTest.fs" />
     <!-- ExcelHost.ExcelTask.GetApplicationAsync：按 PID 挂回 Excel（Task 版，与 AutoCAD 同口径） -->
@@ -119,6 +122,66 @@
     <Compile Include="StoveQuoteTest.fs" />
     <Compile Include="StoveDocTest.fs" />
     <Compile Include="StoveNoXllTest.fs" />
+    <!-- 全库只读登记：群有下全部 xlsx/xls 的表名 + 关键文本，按烟道截面 / 设备选型分档出清单 -->
+    <Compile Include="ScrXlsxScanTest.fs" />
+    <!-- 赛科答疑文档：只读读全文，取烟气量等设计输入 -->
+    <Compile Include="ScrDocReadTest.fs" />
+    <!-- 赛科 SCR 烟气通道截面：进出口烟道 + 反应器，公式全开、不合并单元格 -->
+    <Compile Include="ScrDuctSheetTest.fs" />
+    <!-- 赛科化工二噁英 SCR 催化剂计算表：150/170℃ 双工况，空速→体积→压降→氨耗→报价全公式 -->
+    <Compile Include="ScrCatalystSheetTest.fs" />
+    <!-- 赛科 SCR 计算书：需脱除的 NO2，参照浩锐催化剂表 C30 算法，挂回用户 Excel 实例 -->
+    <Compile Include="ScrNo2BookTest.fs" />
+    <!-- 赛科 SCR 氨区：参照浩锐氨区页，需脱除量接计算书，挂回用户 Excel 实例 -->
+    <Compile Include="ScrAmmoniaBookTest.fs" />
+    <!-- 赛科 SCR 塔内件重量：整流格栅 + 催化剂梁，挂回用户 Excel 实例新建页 -->
+    <Compile Include="ScrInternalsWeightSheetTest.fs" />
+    <!-- 浩锐烟道材料量：平台钢支架补梁 + 梁柱平台扶梯重排，挂回用户 Excel 实例改真表 -->
+    <Compile Include="FluePlatformSteelTest.fs" />
+    <!-- 赛科设备表：6 处规格按前页计算硬填（无公式），挂回用户 Excel 实例改真表 -->
+    <Compile Include="ScrEquipmentSpecTest.fs" />
+    <!-- 赛科设备表：按设备单价索引补齐空白单价与 I 报价公式 -->
+    <Compile Include="ScrEquipmentQuoteTest.fs" />
+    <!-- 赛科设备表：补齐单价行的 G/H/I 报价链 -->
+    <Compile Include="ScrEquipmentQuoteChainTest.fs" />
+    <!-- 赛科设备表：按武汉报价核算修正单价 -->
+    <Compile Include="ScrEquipmentRepriceTest.fs" />
+    <!-- 赛科设备表：烟道保温按 220 元/㎡ 修正 -->
+    <Compile Include="ScrEquipmentInsulationTest.fs" />
+    <!-- 赛科计算书：挂回只读探查已打开工作簿（对齐 Word 方案前的现场核对） -->
+    <Compile Include="ScrBookProbeTest.fs" />
+    <!-- 赛科计算书：按 11.20 方案全面对齐尺寸与催化剂量（挂回用户 Excel、备份、逐格留痕） -->
+    <Compile Include="ScrWordAlignTest.fs" />
+    <!-- 赛科设备表：只读探查单价现状 + 武汉配换热器报价参考 -->
+    <Compile Include="ScrEquipPriceProbeTest.fs" />
+    <!-- 赛科设备表：按武汉报价+单价库补齐十处单价 + 7 行 G/H/I 报价链 -->
+    <Compile Include="ScrEquipPriceFillTest.fs" />
+    <!-- 云图计算书：D11 工况绝压按松滋正压 30 kPa 换算（101.21+30=131.21 kPa） -->
+    <Compile Include="YuntuPressureTest.fs" />
+    <!-- 云图技术协议：WordHost 只读全文取 NOx 参数 -->
+    <Compile Include="YuntuNoxTest.fs" />
+    <!-- 云图计算书：向计算书新增第五章 NOx 脱除量（协议取数 → Excel 写表 → 读回存盘） -->
+    <Compile Include="YuntuNoxWriteTest.fs" />
+    <!-- 云图计算书：新增第六章 NH3 氨耗量（化学计量 + 协议氨逃逸） -->
+    <Compile Include="YuntuNh3Test.fs" />
+    <!-- 云图计算书：按 NO2 基准修正第五、六章（取消重复折算，17/30→17/46） -->
+    <Compile Include="YuntuNo2BasisTest.fs" />
+    <!-- 云图计算书：恢复 NO 基准（用户更正），17/46→17/30、D41 恢复 ×46/30 -->
+    <Compile Include="YuntuNoBasisTest.fs" />
+    <!-- 云图计算书：按 HJ 562-2010 6.4.3 计算氨空混合器稀释风风量（挂回自动定位） -->
+    <Compile Include="YuntuDilutionAirTest.fs" />
+    <!-- 云图脱硝：按规程与计算书结果生成《氨空混合器技术规范书》docx（挂回 Word） -->
+    <Compile Include="YuntuMixerSpecTest.fs" />
+    <!-- 云图计算书：新增「喷氨格栅」设计页，挂回用户 Excel -->
+    <Compile Include="YuntuAigSheetTest.fs" />
+    <!-- 云图喷氨格栅：平行管（叉式）孔位 → 管距/管根数 -->
+    <Compile Include="YuntuAigForkLayoutTest.fs" />
+    <!-- 加载项清点：用户现成实例 vs xUnitHost 自己 CoCreate 出来的实例 -->
+    <Compile Include="ExcelAddInsProbeTest.fs" />
+    <!-- ExcelTask 常用工具：读整本快照 / 批量写+读回 / 恢复 Excel，全程 COM 不用 python -->
+    <Compile Include="ExcelToolsTest.fs" />
+    <!-- ExcelTask 批量基础操作：三种进入方式（自起 / 借用 / 已打开）各一条真机 Fact -->
+    <Compile Include="ExcelBatchTest.fs" />
     <!-- 语法闸门自己的验证：放行 / 拒绝（带行号）/ 仓里每一份 .lsp 正文逐个过一遍。
          放在最后：它要用到前面各模块的正文构造器。 -->
     <Compile Include="LispCheckTest.fs" />

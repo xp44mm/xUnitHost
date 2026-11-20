@@ -198,7 +198,7 @@ module internal Price =
 /// 真表两条：先只读清点，再写盘
 type PriceFolderTest(output: ITestOutputHelper) =
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``真表：清点三张报价表的挡板门行（一个文件都不动）``() : Task = task {
         match Price.dir () with
         | None -> Assert.Skip("不硬编码路径：设 XUNITHOST_DN_DIR=<目录> 才清点")
@@ -229,7 +229,7 @@ type PriceFolderTest(output: ITestOutputHelper) =
             Report.conclusion output "只清点：三张表挡板门行都在、规格与 DN 一致、单价格还空着，一个字没动"
     }
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``真表：回填三张报价表的入口电动挡板门网查单价``() : Task = task {
         match Price.dir () with
         | None -> Assert.Skip("不硬编码路径：设 XUNITHOST_DN_DIR=<目录> 才回填")

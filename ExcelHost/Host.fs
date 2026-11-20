@@ -6,7 +6,9 @@
 namespace ExcelHost
 
 open System
+open System.IO
 open System.Runtime.InteropServices
+open Microsoft.Win32
 open Microsoft.Office.Core
 open Microsoft.Office.Interop.Excel
 open OsHost
@@ -52,17 +54,24 @@ module Host =
     // 成品 Task 入口在 ExcelTask.fs（GetApplicationAsync）；这里的 checkPid / findOnSta / unwrap
     // 就是它走下去的那条链，所以公开 —— 除它之外没有别的调用方。
 
+    /// ROT 里可能登记 Application，也可能只登记 Workbook（正常启动的 Excel 常见）。
+    /// 两种都收：Workbook 从它的 Application 属性回到那只实例。
+    let private asApplication (raw: obj) : Application option =
+        match raw with
+        | :? Application as app -> Some app
+        | :? Workbook as book ->
+            try
+                Some book.Application
+            with _ ->
+                None
+        | _ -> None
+
     /// obj → Application，并用 Hwnd → PID 硬核对。不是 Excel / pid 对不上一律 None。
     let private matchApp (pid: int) (raw: obj) : Application option =
         try
-            let app = raw :?> Application
-
-            if obj.ReferenceEquals(app, null) then
-                None
-            elif pidOf app = Some pid then
-                Some app
-            else
-                None
+            match asApplication raw with
+            | Some app when pidOf app = Some pid -> Some app
+            | _ -> None
         with _ ->
             None
 
@@ -83,6 +92,70 @@ module Host =
                         pid
                         entries.Length
                 )
+
+    // ---------------- 起新实例：走正常 EXCEL.EXE，不用 CoCreateInstance ----------------
+    // CoCreateInstance（/automation）拉起的 Excel 虽然 COMAddIns 显示 Connect=true、XLL 显示 Installed=true，
+    // 但 XLL 函数实际是 #NAME?（area(2,3) 求值为 -2146826259），ExcelVSTO 也不注册黑板 ROT。
+    // 正常启动一个带 /x 的 EXCEL.EXE，两项加载项才真正在位；再用 ROT 里的 Workbook/Application 按 PID 挂回。
+
+    let private exeFromAppPaths () : string option =
+        try
+            use key = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\excel.exe")
+
+            if isNull key then
+                None
+            else
+                let value = string (key.GetValue(null))
+                if String.IsNullOrWhiteSpace value then None else Some value
+        with _ ->
+            None
+
+    let private knownExe () : string option =
+        [ @"C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE"
+          @"C:\Program Files (x86)\Microsoft Office\root\Office16\EXCEL.EXE" ]
+        |> List.tryFind File.Exists
+
+    /// 只借现成 EXCEL 进程的可执行文件路径，绝不碰那只进程本身。
+    let private excelExe () : string option =
+        match Process.ids SelfImage |> Set.toList |> List.tryPick Process.exePath with
+        | Some path -> Some path
+        | None -> exeFromAppPaths () |> Option.orElse (knownExe ())
+
+    /// 必须已在固定 STA 线程上调用。起一只全新的、正常加载加载项的 Excel 并按 PID 挂回。
+    /// 任何一步失败都只结束自己刚起的 PID，不碰用户原来的实例。
+    let LaunchNewOnSta () : Result<Application, string> =
+        match excelExe () with
+        | None -> Error "找不到 EXCEL.EXE：进程表、App Paths 与常见安装目录都没有"
+        | Some exe ->
+            let start = System.Diagnostics.ProcessStartInfo(exe, "/x")
+            start.UseShellExecute <- false
+
+            let launched =
+                try
+                    Ok(System.Diagnostics.Process.Start(start))
+                with ex ->
+                    Error(Errors.explain ex)
+
+            match launched with
+            | Error message -> Error message
+            | Ok proc ->
+                use proc = proc
+                let pid = proc.Id
+                let clock = System.Diagnostics.Stopwatch.StartNew()
+                let mutable found: Application option = None
+
+                while found.IsNone
+                      && clock.ElapsedMilliseconds < 30000L
+                      && (Process.ids SelfImage |> Set.contains pid) do
+                    match findOnSta pid with
+                    | Ok app -> found <- Some app
+                    | Error _ -> System.Threading.Thread.Sleep 100
+
+                match found with
+                | Some app -> Ok app
+                | None ->
+                    Process.kill (Set.singleton pid)
+                    Error(sprintf "正常启动的 Excel PID %d 在 30 s 内没出现在 ROT（已结束自己起的进程）" pid)
 
     /// 前置闸门：PID 有效，且确实是正在运行的 EXCEL 进程。纯查进程表，不碰 COM —— 自检能离线跑到这一层。
     let checkPid (pid: int) : Result<unit, string> =
@@ -237,12 +310,7 @@ module Host =
             | None ->
                 let before = Process.ids "EXCEL"
 
-                match
-                    (try
-                        Ok(Com.create progIds :?> Application)
-                     with ex ->
-                         Error(Errors.explain ex))
-                with
+                match LaunchNewOnSta () with
                 | Error message -> Error message
                 | Ok app ->
                     let pids = Set.difference (Process.ids "EXCEL") before

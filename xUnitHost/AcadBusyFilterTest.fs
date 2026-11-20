@@ -25,7 +25,7 @@ module AutoCADTask = AutoCADHost.AutoCADTask
 
 type AcadBusyFilterTest(output: ITestOutputHelper) =
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``AutoCAD 探测消息过滤器能否吃掉 COM 拒绝``() : Task = task {
         Report.title output "acad　探测：OsHost.ComFilter 能不能把 RPC_E_CALL_REJECTED 自动吃掉"
 

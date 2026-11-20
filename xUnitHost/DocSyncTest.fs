@@ -215,7 +215,7 @@ module internal DocSync =
 /// 真表两条：先只读清点，再写盘
 type DocSyncTest(output: ITestOutputHelper) =
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``真表：清点技术方案三张设备清单表（一个文件都不动）``() : System.Threading.Tasks.Task = task {
         match DocSync.dir () with
         | None -> Assert.Skip("不硬编码路径：设 XUNITHOST_DN_DIR=<目录> 才清点")
@@ -245,7 +245,7 @@ type DocSyncTest(output: ITestOutputHelper) =
             Report.conclusion output "只清点：三张设备清单表都认出来了，挡板门行状态如实列出，一个字没动"
     }
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``真表：补入口电动挡板门行到技术方案三张设备清单表``() : System.Threading.Tasks.Task = task {
         match DocSync.dir () with
         | None -> Assert.Skip("不硬编码路径：设 XUNITHOST_DN_DIR=<目录> 才补行")

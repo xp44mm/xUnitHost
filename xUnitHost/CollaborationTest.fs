@@ -27,7 +27,7 @@ open FSharp.xUnit
 /// 方式一 / 方式二，一手一脚走一遍。
 type CollaborationTest(output: ITestOutputHelper) =
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``方式一 一条命令：开-做-关，host 不留``() : Task = task {
         let before = Report.procIds "WINWORD"
         Report.requireClean "WINWORD"
@@ -58,7 +58,7 @@ type CollaborationTest(output: ITestOutputHelper) =
         Report.conclusion output "通过：一条命令自己起、自己收，host 不留"
     }
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``方式二 合作完成：host 不关、凭地址回来接着做、最后按原状态收尾``() : Task = task {
         let beforeWord = Report.procIds "WINWORD"
         let beforeExcel = Report.procIds "EXCEL"
@@ -145,7 +145,7 @@ type CollaborationTest(output: ITestOutputHelper) =
         Report.conclusion output "通过：三个 action 串下来，Word / Excel 各一只，收尾干净"
     }
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``方式二 跨进程：另一个进程只拿地址回来，说的还是同一份文档``() : Task = task {
         let before = Report.procIds "WINWORD"
         Report.requireClean "WINWORD"
@@ -252,7 +252,7 @@ type CollaborationTest(output: ITestOutputHelper) =
         Report.conclusion output "通过：两个真·独立进程，说的还是同一份文档"
     }
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``指纹：地址带着最后一次实质性保存的时间，保存过之后老地址就作废``() : Task = task {
         let before = Report.procIds "WINWORD"
 
@@ -365,7 +365,7 @@ type CollaborationTest(output: ITestOutputHelper) =
         Report.conclusion output "通过：保存过之后地址自动变，老地址一律作废"
     }
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``按地址回来只打招呼：没有实例就报错，绝不新建一个``() : Task = task {
         let before = Report.procIds "EXCEL"
         Report.requireClean "EXCEL"

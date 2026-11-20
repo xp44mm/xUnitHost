@@ -30,7 +30,7 @@ type LtypeSheetTest(output: ITestOutputHelper) =
             else
                 None)
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``acad 用 ISO 模板新建图纸并绘制 acadiso 全部线型``() : Task = task {
         Report.title output "acad　ISO 模板新建 → 加载 acadiso.lin 全部线型 → 逐条绘制 → 另存"
 

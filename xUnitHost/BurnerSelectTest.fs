@@ -210,7 +210,7 @@ module internal SelectRows =
 
 type BurnerSelectTest(output: ITestOutputHelper) =
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``燃烧器选型表 按补燃负荷新建并接线``() : Task = task {
         match Environment.GetEnvironmentVariable "XUNITHOST_BURNER_SELECT" with
         | null

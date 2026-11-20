@@ -105,7 +105,7 @@ module internal BurnerList =
 
 type BurnerCatalogTest(output: ITestOutputHelper) =
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``燃烧器选型 不同燃料的计算模板一起挂进当前 Excel``() : Task = task {
         match Environment.GetEnvironmentVariable "XUNITHOST_OPEN_BURNERS" with
         | null

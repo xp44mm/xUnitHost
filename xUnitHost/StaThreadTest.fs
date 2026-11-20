@@ -17,7 +17,7 @@ open OsHost
 
 type StaThreadTest(output: ITestOutputHelper) =
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``STA 单例：run / runAsync 都排在同一条线程上，here 不换 STA 线程``() : Task =
         task {
             Report.title output "STA　一条固定线程 + 一个队列"
@@ -60,7 +60,7 @@ type StaThreadTest(output: ITestOutputHelper) =
             Report.conclusion output "run / runAsync 同一条线程、先进先出；here 只在必要时换线程"
         }
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``STA 自等：run 的活儿里再 run 当场报错，不挂死``() : Task =
         task {
             Report.title output "STA　同一条线程上再 run"
@@ -91,7 +91,7 @@ type StaThreadTest(output: ITestOutputHelper) =
                 Report.conclusion output "自己等自己转成明确异常，固定线程不受影响"
         }
 
-    [<Fact>]
+    [<GuardedFact>]
     member this.``STA 关停：shutdown 之后 run / runAsync 一律拒绝，here 仍可用``() : Task =
         task {
             if String.IsNullOrEmpty(Environment.GetEnvironmentVariable "XUNITHOST_STA_SHUTDOWN") then

@@ -170,7 +170,7 @@ module internal AbstractDoc =
 /// 三条 Fact：只读转储 → 认人 → 写摘要（写之前先在磁盘留一份带时间戳的备份）
 type StoveSummaryTest(output: ITestOutputHelper) =
     /// 只读转储：整本 6 张表逐格落成 TSV，报告里给出每张表的使用区域与非空格数。
-    [<Fact>]
+    [<GuardedFact>]
     member this.``计算书整本转储 只读不改一个格``() : Task = task {
         Report.title output "计算书摘要　把「焦炉煤气燃烧计算书.xlsx」整本转储"
 
@@ -273,7 +273,7 @@ type StoveSummaryTest(output: ITestOutputHelper) =
     }
 
     /// 摘要正文的落点：Word 里打开的「热风炉计算书摘要.docx」
-    [<Fact>]
+    [<GuardedFact>]
     member this.``摘要 认人 看清 Word 里开的是哪一份``() : Task = task {
         Report.title output "计算书摘要　认人：Word 现在开着哪一份"
 
@@ -318,7 +318,7 @@ type StoveSummaryTest(output: ITestOutputHelper) =
     }
 
     /// 真正落笔：磁盘备份 → 认人（文件名必须是摘要那一份）→ 清空正文 → 逐块写 → Save → 读回核对。
-    [<Fact>]
+    [<GuardedFact>]
     member this.``摘要 清空并重写 Word 正文``() : Task = task {
         Report.title output "计算书摘要　写进 Word 里开着的那一份（写前先备份）"
 
