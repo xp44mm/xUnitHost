@@ -27,6 +27,7 @@
 ## 项目与公共层
 
 - 7 个项目：`OsHost`（STA/Process/TextFile/Rot/Identity）、四家 host、`AcadMgdHost`、`xUnitHost`。全部 Fact 同一个 exe，xunit v3 不能 `dotnet test`。
+- `FSharp.AutoLisp` 是本机另一只仓库：不登记进 `xUnitHost.slnx`，只由 `xUnitHost/xUnitHost.fsproj` 用 `ProjectReference` 正常引用。
 - 不许私自新建项目。零链接：`<Compile>` 只指本项目文件，不用 `Link`／`..\`。已删：`GeneralAppInfo`／`ProcHost`／`Ready`／`AcadMgdHostXUnit`。
 - 挂回只认 PID，ROT 名只作佐证；各软件入口见各自笔记。
 - Word/Excel 合作会话：`openSession` → `execByAddress` → `close`；每步用新地址，只有 `Owned=true` 才真关。PowerPoint、AutoCAD 不进这套会话层。

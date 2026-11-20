@@ -6,7 +6,4 @@
   <Project Path="AutoCADHost/AutoCADHost.fsproj" />
   <Project Path="AcadMgdHost/AcadMgdHost.fsproj" />
   <Project Path="xUnitHost/xUnitHost.fsproj" />
-  <!-- LISP 语法闸门（本机另一只仓库）：fslex/fsyacc 生成的 AutoLISP 词法与语法分析器。
-       测试项目通过 ProjectReference 引它，所有 .lsp 在写盘前都过一遍。 -->
-  <Project Path="../FSharp.AutoLisp/FSharp.AutoLisp/FSharp.AutoLisp.fsproj" />
 </Solution>
