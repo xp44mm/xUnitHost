@@ -192,11 +192,11 @@ module DwgProbe =
         | "" -> @"C:\Program Files\Autodesk\AutoCAD 2020\accoreconsole.exe"
         | value -> value.Trim([| '"' |])
 
-    /// 不给参数就用那张 PIP PIC001 图例当回归样本；命令行传进来的引号要剥掉。
+    /// 目标图纸必须由调用方给出；没有内置客户图纸。命令行传进来的引号要剥掉。
     let targetDwg () =
         match Environment.GetEnvironmentVariable "XUNITHOST_DWG" with
         | null
-        | "" -> @"C:\Application Data\AutoCAD\PID符号库\pipa-44.dwg"
+        | "" -> ""
         | value -> value.Trim([| '"' |])
 
     let private posix (path: string) = path.Replace('\\', '/')

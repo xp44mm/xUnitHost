@@ -93,8 +93,10 @@ module Paths =
             |> Set.ofArray
 
     /// 稳定排序：Directory.GetFiles 不保证顺序，翻倍法取「前 N 份」必须可复现。
+    /// 显式按路径的 OrdinalIgnoreCase 排序，不依赖当前区域设置或中文拼音习惯。
     let sortItems (items: Item list) : Item list =
-        items |> List.sortBy(fun i -> i.Source.ToLowerInvariant())
+        items
+        |> List.sortWith(fun (a: Item) (b: Item) -> StringComparer.OrdinalIgnoreCase.Compare(a.Source, b.Source))
 
     /// 本轮真正要动的：按类型 → 排除已知失败 → 稳定排序 → 取前 N 份。
     let selectForRound (root: string) (kind: Kind) (items: Item list) : Item list =
@@ -137,14 +139,21 @@ module Paths =
         [ Path.ChangeExtension(source, macro); Path.ChangeExtension(source, plain) ]
         |> List.filter File.Exists
 
-    /// 重名让位：现有新文件改名成 `X-bak<戳>.docx`，扩展名不变、随时能改回来。
-    [<Literal>]
-    let RenameStamp = "202611061938"
+    /// 重名让位：现有新文件改名成 `X-bak<本轮戳>.docx`，扩展名不变、随时能改回来。
+    /// 本轮戳按进程固定：XUNITHOST_CONVERT_STAMP 可指定续跑轮次，未设则取当前时刻。
+    let private renameStampValue =
+        lazy
+            (match Environment.GetEnvironmentVariable "XUNITHOST_CONVERT_STAMP" with
+             | null
+             | "" -> DateTime.Now.ToString "yyyyMMddHHmmss"
+             | value -> value.Trim())
+
+    let renameStamp () : string = renameStampValue.Value
 
     let renameOf (path: string) =
         Path.Combine(
             Path.GetDirectoryName path,
-            Path.GetFileNameWithoutExtension path + "-bak" + RenameStamp + Path.GetExtension path
+            Path.GetFileNameWithoutExtension path + "-bak" + renameStamp () + Path.GetExtension path
         )
 
     /// 递归扫一遍：谁要转、转到哪

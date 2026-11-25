@@ -1,5 +1,5 @@
 ﻿/// 转换工具的测试：在临时目录里造一份 .doc 和一份 .xls，转成新格式，逐字核对。
-/// 先在这里证明「转得对、原件不动」，才敢拿它去动真目录里的 28 份文件。
+/// 先在这里证明「转得对、原件不动」，才敢拿它去动真目录里的文件。
 namespace XUnitHost
 
 open System
@@ -147,6 +147,7 @@ type ConvertTest(output: ITestOutputHelper) =
 //   XUNITHOST_CONVERT_KIND    doc|xls|ppt，只跑一类，建议分三轮；不设 = 全跑
 //   XUNITHOST_CONVERT_LIMIT   本轮最多处理 N 份（翻倍法 1→2→4→…）；不设 = 不限
 //   XUNITHOST_CONVERT_SKIP    已知失败清单（每行一个相对路径），本轮排除、不再反复重试
+//   XUNITHOST_CONVERT_STAMP   本轮备份 / 重名让位的固定戳；不设则按进程启动时刻生成
 // 顺序：完整备份 → 重名让位改名 → 分块转换 → 逐份读回核对 → 只把核对通过的原件送回收站。
 
 /// 真目录里的杂活：报告里用相对路径、删原件只认「核对通过」
@@ -212,7 +213,7 @@ module internal RealFolder =
         | null
         | "" ->
             let r = root.TrimEnd(Path.DirectorySeparatorChar)
-            Path.Combine(Path.GetDirectoryName r, Path.GetFileName r + "-bak" + Paths.RenameStamp)
+            Path.Combine(Path.GetDirectoryName r, Path.GetFileName r + "-bak" + (Paths.renameStamp ()))
         | value -> Path.GetFullPath value
 
     /// 完整备份：保持目录结构、逐份比大小。任何一份对不上就抛，绝不带着残缺备份往下走。
@@ -257,7 +258,7 @@ module internal RealFolder =
                         Path.Combine(
                             Path.GetDirectoryName old,
                             Path.GetFileNameWithoutExtension old
-                            + "-bak" + Paths.RenameStamp + "-" + string n
+                            + "-bak" + (Paths.renameStamp ()) + "-" + string n
                             + Path.GetExtension old
                         )
 

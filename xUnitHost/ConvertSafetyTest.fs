@@ -142,9 +142,10 @@ type ConvertSafetyTest(output: ITestOutputHelper) =
             let src = Path.Combine(dir, name)
             { Source = src; Target = Paths.targetOf src }
 
-        // 故意乱序：验证「前 N 份」是按路径排过的，不是文件系统碰巧给的顺序
+        // 故意乱序：验证「前 N 份」是按路径排过的，不是文件系统碰巧给的顺序。
+        // 用 ASCII 名字，排序规则与区域设置、中文拼音无关。
         let sample: Item list =
-            [ item "丙.doc"; item "甲.doc"; item "乙.doc"; item "表.xls"; item "片.ppt" ]
+            [ item "c.doc"; item "a.doc"; item "b.doc"; item "sheet.xls"; item "deck.ppt" ]
 
         let oldLimit = Environment.GetEnvironmentVariable "XUNITHOST_CONVERT_LIMIT"
         let oldSkip = Environment.GetEnvironmentVariable "XUNITHOST_CONVERT_SKIP"
@@ -162,7 +163,7 @@ type ConvertSafetyTest(output: ITestOutputHelper) =
             Environment.SetEnvironmentVariable("XUNITHOST_CONVERT_LIMIT", "99")
             let over = Paths.selectForRound dir Paths.Kind.Doc sample
 
-            File.WriteAllText(skipFile, "# 已知失败\r\n甲.doc\r\n", System.Text.Encoding.UTF8)
+            File.WriteAllText(skipFile, "# 已知失败\r\na.doc\r\n", System.Text.Encoding.UTF8)
             Environment.SetEnvironmentVariable("XUNITHOST_CONVERT_SKIP", skipFile)
             Environment.SetEnvironmentVariable("XUNITHOST_CONVERT_LIMIT", "1")
             let skippedOne = Paths.selectForRound dir Paths.Kind.Doc sample
@@ -174,15 +175,15 @@ type ConvertSafetyTest(output: ITestOutputHelper) =
             Report.line output "LIMIT=1" (sprintf "%d 份：%s" one.Length (names one))
             Report.line output "LIMIT=2" (sprintf "%d 份：%s" two.Length (names two))
             Report.line output "LIMIT=99" (sprintf "%d 份：%s" over.Length (names over))
-            Report.line output "跳过甲.doc 后 LIMIT=1" (sprintf "%d 份：%s" skippedOne.Length (names skippedOne))
-            Report.line output "跳过甲.doc 后 不限" (sprintf "%d 份：%s" skippedAll.Length (names skippedAll))
+            Report.line output "跳过 a.doc 后 LIMIT=1" (sprintf "%d 份：%s" skippedOne.Length (names skippedOne))
+            Report.line output "跳过 a.doc 后 不限" (sprintf "%d 份：%s" skippedAll.Length (names skippedAll))
 
-            Should.equal "甲.doc 乙.doc 丙.doc" (names all)
-            Should.equal "甲.doc" (names one)
-            Should.equal "甲.doc 乙.doc" (names two)
-            Should.equal "甲.doc 乙.doc 丙.doc" (names over)
-            Should.equal "乙.doc" (names skippedOne)
-            Should.equal "乙.doc 丙.doc" (names skippedAll)
+            Should.equal "a.doc b.doc c.doc" (names all)
+            Should.equal "a.doc" (names one)
+            Should.equal "a.doc b.doc" (names two)
+            Should.equal "a.doc b.doc c.doc" (names over)
+            Should.equal "b.doc" (names skippedOne)
+            Should.equal "b.doc c.doc" (names skippedAll)
             Report.conclusion output "通过：排序稳定、LIMIT 只取前 N 份、已知失败不再挡住后续轮次"
         finally
             Environment.SetEnvironmentVariable("XUNITHOST_CONVERT_LIMIT", oldLimit)

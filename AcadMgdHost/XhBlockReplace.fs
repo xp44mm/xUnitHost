@@ -4,7 +4,7 @@
 /// recipe 每行：`目标块名|源 DWG 全路径|源块名`
 ///   - 只替换目标块定义**内部的实体**，不新建块参照，也不动目标图纸里已有的 INSERT；
 ///   - 目标块名保持不变（执行机构在目标图里去掉了 Topology 后缀，源块名可不同）；
-///   - 从源块定义读取 PID_PORTS Xdata，注册应用名后写到目标块定义，读回逐项核对；
+///   - 从源块定义读取 PID_CONNECTION Xdata，注册应用名后写到目标块定义，读回逐项核对；
 ///   - 任一条失败就整体 Abort，改后的副本不落盘。
 module AcadMgdHost.XhBlockReplace
 
@@ -16,7 +16,26 @@ open System.Text
 open Autodesk.AutoCAD.DatabaseServices
 
 let private inv = CultureInfo.InvariantCulture
-let private appName = "PID_PORTS"
+let private appName = "PID_CONNECTION"
+
+/// 块定义上要清掉的旧应用段：旧业务名 + 动态块系统段。
+/// 删除法：赋一个只含 1001 的 ResultBuffer，其他应用的段不受影响（已实测）。
+let private dropApps =
+    [ "PID_PORTS"
+      "AcDbBlockRepETag"
+      "AcDbDynamicBlockGUID"
+      "AcDbDynamicBlockTrueName" ]
+
+/// 列出块定义上仍存在的待删应用。
+let private leftovers (btr: BlockTableRecord) =
+    if isNull btr.XData then
+        [||]
+    else
+        btr.XData.AsArray()
+        |> Array.filter (fun tv -> tv.TypeCode = 1001s)
+        |> Array.map (fun tv -> string tv.Value)
+        |> Array.filter (fun a -> List.contains a dropApps)
+        |> Array.distinct
 
 let private env (name: string) =
     match Environment.GetEnvironmentVariable name with
@@ -168,6 +187,11 @@ let replaceBlocks () =
                         if seg.Length = 0 then
                             failwithf "源块无 %s：%s" appName m.SourceBlock
 
+                        // 先删旧业务段与动态块系统段，再写新段；只含 1001 的 buffer 即删除该应用全部数据。
+                        for a in dropApps do
+                            use del = new ResultBuffer([| TypedValue(1001, a) |])
+                            tbtr.XData <- del
+
                         ensureApp tr db appName
                         tbtr.XData <- new ResultBuffer(seg)
 
@@ -175,6 +199,10 @@ let replaceBlocks () =
 
                         if isNull back || not (sameSegment seg (appSegment appName (back.AsArray()))) then
                             failwithf "Xdata 读回不一致：%s" m.Target
+
+                        let left = leftovers tbtr
+                        if left.Length > 0 then
+                            failwithf "旧应用段残留：%s|%s" m.Target (String.Join(",", left))
 
                         // 改名放在最后：块定义内容已就位，参照按块表记录自动跟随
                         if m.Rename <> "" && not (String.Equals(m.Rename, m.Target, StringComparison.Ordinal)) then

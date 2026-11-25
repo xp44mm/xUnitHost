@@ -1,31 +1,13 @@
 ﻿# AutoCAD 技巧
 
-公共闭环见 [../SKILL.md](../SKILL.md)。acad COM、DWG、LISP、accoreconsole 都读本文件；专项长期经验另见 `.workbuddy/memory/acad.md`。
+公共闭环见 [../SKILL.md](../SKILL.md)。代码规范与 API 见 [README.md](../../../../README.md)。acad COM、DWG、LISP、accoreconsole 都读本文件；专项长期经验另见 `.workbuddy/memory/acad.md`。
 
 ## 两条路线
 
 - `AutoCADHost`：完整版 acad.exe 的 COM 驱动，按 PID 挂回。
 - `AcadMgdHost`：accoreconsole 内 NETLOAD 的 netstandard2.0 插件；不经过 COM／ROT／HWND／会话地址。
 
-## AutoCADTask：唯一 COM 驱动入口
-
-源文件 `AutoCADHost/AutoCADTask.fs`。不要自己拼 `doc.SendCommand`、`add_BeginCommand` 或另一套事件等待。
-
-| 函数 | 签名 | 完成判据／用途 |
-|---|---|---|
-| `GetApplicationAsync` | `int -> Task<IAcadApplication>` | 按 PID 挂回；不新建、不 Quit |
-| `sendCommandAsync` | `EventPair.Options -> IAcadDocument -> string -> Task<string>` | EndCommand；内置命令 |
-| `commandAsync` | `EventPair.Options -> IAcadApplication -> (unit -> unit) -> Task<string>` | EndCommand；启动动作是 COM 方法 |
-| `openDrawingAsync` | `EventPair.Options -> IAcadApplication -> (unit -> unit) -> Task<string>` | EndOpen |
-| `modalAsync` | `EventPair.Options -> IAcadApplication -> Task<unit>` | EndModal |
-| `runLispAsync` | `IAcadDocument -> string -> Task<LispOutcome>` | EndLisp；默认策略 |
-| `sendLispAndWaitAsync` | `EventPair.Options -> IAcadDocument -> string -> Task<LispOutcome>` | 自定义事件策略 |
-| `runLispFileAsync` | `IAcadDocument -> string -> Task<LispOutcome>` | `(load "…")` 并等 EndLisp |
-| `sendLispAsync` / `loadLispAsync` | 返回 `Task<unit>` | 只交出去，不等；后续不得假设已完成 |
-
-`EventPair.defaults`：认 Begin、30 秒、不取消。需要改超时时用 record update。输入用接口 `IAcadApplication`／`IAcadDocument`。
-
-### 命令与 LISP 判据
+## 命令与 LISP 判据
 
 1. `SendCommand` 返回只代表交出去；串行必须等 EndCommand，否则易撞 `RPC_E_CALL_REJECTED`。
 2. 命令串自带换行：`"_.ZOOM\n_E\n"`。少换行会让命令行一直等输入，后续全部被拒。
@@ -33,29 +15,7 @@
 4. `EndLisp` 只是求值结束，不是成功。要数据或成败，让 LISP 写结果文件，F# 等「能独占打开且内容非空」。
 5. `sendLispAsync`／`loadLispAsync` 是显式不等；后续有串行动作时必须换等待版。
 
-### STA 写法
-
-```fsharp
-module AcadTaskCheck = AutoCADHost.AutoCADTask
-
-let t =
-    task {
-        let! acad = AcadTaskCheck.GetApplicationAsync pid
-        let! name =
-            STA.runAsync(fun () ->
-                AcadTaskCheck.sendCommandAsync options acad.ActiveDocument "_.ZOOM\n_E\n")
-                .Unwrap()
-        let! outcome =
-            STA.runAsync(fun () ->
-                AcadTaskCheck.runLispAsync acad.ActiveDocument "(setq probe 4242)")
-                .Unwrap()
-        return name, outcome
-    }
-```
-
-所有入口在挂着 RCW 的固定 STA 上调用，`start` 也在调用线程同步跑；取回 RCW 后每步仍包 `STA.run`。模块与 `System.Threading.Tasks.Task` 同名时起别名。
-
-### 真机闸门与现场
+## 真机闸门与现场
 
 - `XUNITHOST_ACAD_PID=<pid>`，没设就 Skip。按 PID 挂回，不 `GetOrCreateApplication`。
 - acad 没有隐藏启动；无关任务不得拉起。
@@ -109,13 +69,3 @@ Private=false
 - 幂等、定轴优先级、容差、句柄集合核对等长期规则见 `.workbuddy/memory/acad.md`，不要仅凭段数验收。
 - ISO：`*ISO 模板*`；`XUNITHOST_LTYPE_TEMPLATE`／`_LIN`／`_OUT`／`_LISP` 可覆盖。复杂正文在 `xUnitHost/lisp/ltype-sheet.lsp`，不嵌 F#。
 - 块定义清名复用 `XUNITHOST_BLOCK_DWG` + `XUNITHOST_BLOCK_COMMIT`：预演 → trial → 正式 → 独立复核。
-
-## 命令
-
-```bash
-dotnet build xUnitHost.slnx -v q
-xUnitHost/bin/Debug/net10.0/xUnitHost.exe -method "*EndLisp*" -noColor -showLiveOutput
-xUnitHost/bin/Debug/net10.0/xUnitHost.exe -method "*AcadMgdGuardTest*" -noColor -showLiveOutput
-xUnitHost/bin/Debug/net10.0/xUnitHost.exe -method "*DwgProbeTest*" -noColor -showLiveOutput
-xUnitHost\dwg-probe.cmd "任意.dwg"
-```

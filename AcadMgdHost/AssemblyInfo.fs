@@ -11,4 +11,5 @@ open Autodesk.AutoCAD.Runtime
 [<assembly: CommandClass(typeof<AcadMgdHost.XdataCommands>)>]
 [<assembly: CommandClass(typeof<AcadMgdHost.BlockReplaceCommands>)>]
 [<assembly: CommandClass(typeof<AcadMgdHost.BlockAttrCommands>)>]
+[<assembly: CommandClass(typeof<AcadMgdHost.ElementRowCommands>)>]
 do ()

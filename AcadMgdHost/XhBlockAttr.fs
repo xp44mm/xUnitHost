@@ -4,7 +4,7 @@
 /// XH_ATTR_DUMP  只读清点：逐块列出属性定义数量与 tag；XH_ATTR_BLOCKS 可过滤（竖线分隔，空=全部非匿名块）
 /// XH_ATTR_DEL   删除块定义内所有 AttributeDefinition（改 WorkingDatabase 的副本），逐块报删除数
 ///
-/// 只动块定义内部的 AttributeDefinition 实体，不碰：几何实体、块表记录本身的 Xdata（PID_PORTS）、
+/// 只动块定义内部的 AttributeDefinition 实体，不碰：几何实体、块表记录本身的 Xdata（业务应用）、
 /// 块参照（INSERT）及其 AttributeReference、块名。任一异常整体 Abort，改后的副本不落盘。
 module AcadMgdHost.XhBlockAttr
 

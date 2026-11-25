@@ -19,6 +19,12 @@ type Entry() =
                 Probe.banner()
                 Probe.database()
 
+            // 表行块：CommandMethod 在无头控制台不注册，走 Initialize 自动执行。
+            if Environment.GetEnvironmentVariable "XH_TBLROW_AUTORUN" = "1" then
+                Probe.line "autorun" "表行块定义 + 独立重开核验"
+                XhTableRow.define ()
+                XhTableRow.verify ()
+
         member _.Terminate() = ()
 
 /// 两个自定义命令：脚本按名字调用，能不能调起来就是「命令注册」这件事的判据。
@@ -51,6 +57,26 @@ type XdataCommands() =
     member _.Show() =
         XhXdata.showXdata ()
 
+    /// 新版连接线示例 Xdata：写入 + 读回核对；recipe 走 XH_XD_ROUTE_RECIPE。
+    [<CommandMethod("XH_XD_ROUTE")>]
+    member _.Route() =
+        XhXdata.routeWriteXdata ()
+
+    /// 新版连接线示例 Xdata：独立进程重开读回核对。
+    [<CommandMethod("XH_XD_ROUTE_VERIFY")>]
+    member _.RouteVerify() =
+        XhXdata.routeVerifyXdata ()
+
+    /// 批量迁移 Xdata：删系统段/旧应用、旧业务应用改名 PID_CONNECTION、按 recipe 补回点向式数据。
+    [<CommandMethod("XH_XD_MIGRATE")>]
+    member _.Migrate() =
+        XhXdata.migrateWriteXdata ()
+
+    /// 独立进程复核迁移结果：扫描所有块定义，确认待删应用无残留。
+    [<CommandMethod("XH_XD_MIGRATE_VERIFY")>]
+    member _.MigrateVerify() =
+        XhXdata.migrateVerifyXdata ()
+
     /// 紧凑导出接入点：一行一个块 `X|块名|KIND|px,py|dx,dy|…`（管线规整用）
     [<CommandMethod("XH_XD_LIST")>]
     member _.List() =
@@ -68,12 +94,35 @@ type XdataCommands() =
     member _.Clr() =
         XhXdata.dbgClear ()
 
-/// 从库图把块定义实体 + PID_PORTS Xdata 替换进当前图纸。
+    /// 按句柄（XH_XD_HANDLE）只读打印 INSERT 引用的块定义 XData
+    [<CommandMethod("XH_XD_HANDLE")>]
+    member _.ByHandle() =
+        XhXdata.showByHandle ()
+
+/// 从库图把块定义实体 + PID_CONNECTION Xdata 替换进当前图纸。
 type BlockReplaceCommands() =
 
     [<CommandMethod("XH_BLK_REPLACE")>]
     member _.Replace() =
         XhBlockReplace.replaceBlocks ()
+
+/// 表行块定义：新图里建 TABLE_ROW，另存后独立重开核验。
+type TableRowCommands() =
+
+    [<CommandMethod("XH_TBLROW")>]
+    member _.Define() =
+        XhTableRow.define ()
+
+    [<CommandMethod("XH_TBLROW_VERIFY")>]
+    member _.Verify() =
+        XhTableRow.verify ()
+
+/// P&ID 表行块：先只读探查 PID_DATAROW，再按同风格定义 PID_ELEMENT_ROW。
+type ElementRowCommands() =
+
+    [<CommandMethod("XH_ELROW_DUMP")>]
+    member _.Dump() =
+        XhElementRow.dump ()
 
 /// 块定义内属性定义（AttributeDefinition）的清点与删除。
 type BlockAttrCommands() =

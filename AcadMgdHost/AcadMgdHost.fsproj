@@ -40,6 +40,10 @@
     <Compile Include="XhBlockReplace.fs" />
     <!-- 块定义内属性定义（ATTDEF）清点 / 删除 -->
     <Compile Include="XhBlockAttr.fs" />
+    <!-- 表行块定义：新图里建 TABLE_ROW（行高 4 / 字高 3 / 12 个单行属性）并另存 -->
+    <Compile Include="XhTableRow.fs" />
+    <!-- P&ID 表行块：只读探查 PID_DATAROW → 按同风格定义 PID_ELEMENT_ROW -->
+    <Compile Include="XhElementRow.fs" />
     <!-- 五角星（Star.fs / StarGeometry.fs）已搬到 xUnitHost：那是实验代码，不该占着插件。
          插件这边只留「能不能加载、能不能读库」两个探测命令，不反向链接别处的文件。 -->
     <Compile Include="Commands.fs" />

@@ -80,6 +80,9 @@ type DwgProbeTest(output: ITestOutputHelper) =
         let exe = DwgProbe.consolePath ()
         let source = DwgProbe.targetDwg ()
 
+        if String.IsNullOrWhiteSpace source then
+            Assert.Skip("没设 XUNITHOST_DWG：给一份任意 .dwg 路径，探针只复制副本、原件只读")
+
         Report.line output "控制台" exe
         Report.line output "源图" source
 

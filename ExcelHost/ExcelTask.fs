@@ -215,7 +215,9 @@ type BatchSession =
       StartedMs: int64
       /// 只有本次自己起的实例才为 true —— 收尾据此决定能不能 Quit / kill
       Owned: bool
-      Entry: string }
+      Entry: string
+      /// 接管前 DisplayAlerts 的原值；FinishBatchAsync 归还时据此还原
+      AlertsBefore: bool }
 
 
 /// 【批量 0】加载项自检：area(2,3)=6；没生效就从注册表 OPEN 路径补注册。
@@ -449,8 +451,8 @@ type BatchEntry =
     | BorrowRunning of pid: int option
     /// 情况3：别人已经打开了文件，只按 PID 挂回那只实例
     | AlreadyOpen of pid: int
-    /// 续接：启动 Fact 交回的身份（PID + 启动毫秒 + 归属），核对不过就拒接
-    | Resume of pid: int * startedMs: int64 * owned: bool
+    /// 续接：启动 Fact 交回的身份（PID + 启动毫秒 + 归属 + DisplayAlerts 原值），核对不过就拒接
+    | Resume of pid: int * startedMs: int64 * owned: bool * alertsBefore: bool
 
 /// 工作台里的一本工作簿。RCW 只允许在固定 STA 线程上用。
 type BatchBook =
@@ -472,6 +474,12 @@ type BatchFinish =
 /// 只认 PID 挂回；情况1 起新进程并比对前后进程表，判不出是新起的就不冒充主人。
 let BeginBatchAsync (entry: BatchEntry) : Task<BatchSession> =
     STA.runAsync(fun () ->
+        // 全局静默：接管时记 DisplayAlerts 原值并关掉（删表/覆盖不弹框），收尾 Finish 再还原。
+        let silence (app: Application) =
+            let before = (try app.DisplayAlerts with _ -> true)
+            (try app.DisplayAlerts <- false with _ -> ())
+            before
+
         match entry with
         | StartOwn ->
             let before = Process.ids Host.SelfImage
@@ -490,7 +498,8 @@ let BeginBatchAsync (entry: BatchEntry) : Task<BatchSession> =
                   Pid = pid
                   StartedMs = Process.startedMs pid |> Option.defaultValue 0L
                   Owned = own.Contains pid
-                  Entry = "①自起" }
+                  Entry = "①自起"
+                  AlertsBefore = silence app }
         | BorrowRunning pid ->
             let pid =
                 match pid with
@@ -513,7 +522,8 @@ let BeginBatchAsync (entry: BatchEntry) : Task<BatchSession> =
               Pid = pid
               StartedMs = Process.startedMs pid |> Option.defaultValue 0L
               Owned = false
-              Entry = "②借用" }
+              Entry = "②借用"
+              AlertsBefore = silence app }
         | AlreadyOpen pid ->
             Host.checkPid pid |> Host.unwrap |> ignore
             let app = Host.findOnSta pid |> Host.unwrap
@@ -522,8 +532,9 @@ let BeginBatchAsync (entry: BatchEntry) : Task<BatchSession> =
               Pid = pid
               StartedMs = Process.startedMs pid |> Option.defaultValue 0L
               Owned = false
-              Entry = "③已打开文件" }
-        | Resume (pid, startedMs, owned) ->
+              Entry = "③已打开文件"
+              AlertsBefore = silence app }
+        | Resume (pid, startedMs, owned, alertsBefore) ->
             Host.checkPid pid |> Host.unwrap |> ignore
             let actual = Process.startedMs pid |> Option.defaultValue 0L
 
@@ -535,12 +546,14 @@ let BeginBatchAsync (entry: BatchEntry) : Task<BatchSession> =
                 )
 
             let app = Host.findOnSta pid |> Host.unwrap
+            (try app.DisplayAlerts <- false with _ -> ())
 
             { App = app
               Pid = pid
               StartedMs = actual
               Owned = owned
-              Entry = "④续接" })
+              Entry = "④续接"
+              AlertsBefore = alertsBefore })
 
 /// 【批量 1】在实例里准备一本工作簿（情况2）。已经开着就直接认领同一本，不重复 Open；
 /// 自己 Open 的记 OpenedByUs=true，收尾才允许关。
@@ -682,6 +695,12 @@ let CloseOpenedBookAsync (session: BatchSession) (path: string) (save: bool) : T
 /// 借用 / 已打开的实例原样留着，一个字不动。
 let FinishBatchAsync (session: BatchSession) : Task<BatchFinish> =
     STA.runAsync(fun () ->
+        // 归还全局静默配置：还原接管前的 DisplayAlerts（自起实例随后退进程，还原无害）
+        (try
+            session.App.DisplayAlerts <- session.AlertsBefore
+         with _ ->
+             ())
+
         if session.Owned then
             let pid = session.Pid
 

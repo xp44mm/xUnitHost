@@ -1,15 +1,9 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    测试项目。编译顺序就是读的顺序：
-      前部：Common.fs（报告 / 认人 / 忙重试）→ Session.fs（会话层：地址、指纹、两种方式）
-            → ConvertCore.fs（测试项目这侧：Item / Outcome / Paths）
-            → Convert.fs（只做分派、批量、事后核对）
-      四条转换住在各自 host 库的末尾，两侧对称：WordHost/DocIO.fs + DocUpgrade.fs、
-            ExcelHost/BookIO.fs + XlsUpgrade.fs（各一份文件放两条转换 + 一个判宏选路的统一入口）
-      后面：各个 Fact。第二个进程就是它自己再起一份（SecondProcessTest.fs），没有别的程序。
-      并联：accoreconsole 那条线（插件守卫 / DWG 探针 / 五角星）也在这个 exe 里，只起外部
-            accoreconsole 进程，与本进程加载的 Office / AutoCAD COM 互不相干。
+    清理后的 xUnitHost：只保留通用基础设施与最小典型范例。
+    编译顺序按「闸门 / 公共件 → 会话与离线测试 → 主机通道 → 业务 Fact → 语法总检」排列。
+    新增一次性任务应另写 Fact，不要把客户路径、图纸名或计算公式塞回这些通用文件。
   -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -21,169 +15,42 @@
 
   <ItemGroup>
     <None Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
-    <!-- ISO 线型图的 LISP 正文：独立源文件，运行时读它替换路径占位符，不嵌在 F# 里 -->
-    <None Include="lisp\ltype-sheet.lsp" CopyToOutputDirectory="PreserveNewest" />
-    <!-- 公用在最前，测试在后 -->
-    <!-- 全局 Fact 闸门：所有测试默认 Skip，设 XUNITHOST_RUN_FACTS=1 才执行（防误跑有副作用的真机 Fact） -->
+  </ItemGroup>
+
+  <!-- 全局闸门与公共件 -->
+  <ItemGroup>
     <Compile Include="GuardedFact.fs" />
     <Compile Include="Common.fs" />
-    <!-- 语法闸门：所有 .lsp 写盘前都过一遍 FSharp.AutoLisp（词法 + S-表达式 + 特殊形式），
-         别等 acad 回一句没有行号的 malformed list。放在最前面，后面每个写脚本的地方都能用。 -->
     <Compile Include="LispCheck.fs" />
     <Compile Include="Session.fs" />
+  </ItemGroup>
+
+  <!-- 通用转换底座：分派、批量、事后核对、原件保护 -->
+  <ItemGroup>
     <Compile Include="ConvertCore.fs" />
     <Compile Include="Convert.fs" />
-    <!-- 黑板模式：参考解析（展示文本 → BoardApp / BoardDoc，只供调用方参考）+ 挂回验证 -->
-    <!-- ROT 的两个方向（注册名 ↔ 进程号）：离线，只登记一条自己的条目 -->
     <Compile Include="RotTest.fs" />
-    <!-- OsHost.Sta：固定 STA 线程的单例语义（同一线程 / 先进先出 / 自等报错 / 关停），离线 -->
     <Compile Include="StaThreadTest.fs" />
-    <Compile Include="HostGreetingTest.fs" />
     <Compile Include="SecondProcessTest.fs" />
     <Compile Include="CollaborationTest.fs" />
     <Compile Include="ConvertTest.fs" />
-    <!-- 常驻 Excel 挂回式通道：排在 ConvertTest.fs 之后，复用 RealFolder -->
-    <!-- 烟气参数：黑板挂回现成 Excel，把「名称，单位」拆成 B/C 两列 -->
-    <!-- 焦炉煤气：按「选设备稍有裕量」把 D 列区间定成 E 列设计值 -->
-    <!-- 被加热烟气成分：燃烧计量 → A13 起写组分 vol.%（焓值输入） -->
-    <!-- 烟气吸热量：参考「体积法scr烟气吸热」，A3 起复刻体积法计算链 -->
-    <!-- 补热燃烧计算：参考 煤气燃烧计算.xlsx，另存 补热焦炉煤气燃烧计算书.xlsx -->
-    <!-- 被加热烟气成分：由含氧量反算 α，只算成分（不写焓值与放热量） -->
-    <!-- 补热燃烧去二分：放热量改回 LHV − 产物显热，删掉 T_ad 反解与 F:L 二分表（改用户真表） -->
-    <Compile Include="GasAdiabaticTrimTest.fs" />
-    <!-- 燃烧器选型：按燃料类型把不同口径的选型计算一起开进用户那只 Excel（只开不关） -->
-    <Compile Include="BurnerCatalogTest.fs" />
-    <!-- 燃烧器选型表：参照「天然气燃烧器」骨架，在补燃计算书里新建「燃烧器选型」并接到补热表 -->
-    <Compile Include="BurnerSelectTest.fs" />
-    <!-- P0 安全开关：不弹修复框、不启用宏、按类型分三轮 -->
     <Compile Include="ConvertSafetyTest.fs" />
-    <Compile Include="DnTest.fs" />
-    <Compile Include="PriceTest.fs" />
-    <Compile Include="DocSyncTest.fs" />
-    <!-- 山西太钢技术协议：挂回正开着的 Word，只读读出燃烧器的燃料量 / 助燃风量 -->
-    <Compile Include="TaigangProtocolTest.fs" />
-    <Compile Include="PptUpgradeTest.fs" />
-    <!-- accoreconsole / NETLOAD 插件那条线：与 Office 的 Fact 住在同一个 exe。
-         跨软件传数据（Excel 读出的参数直接拿去画 DWG）因此是一个 task {} 顺序调用，不用跨进程传。
-         这里只起外部 accoreconsole 进程，与本进程加载的 AutoCAD COM Interop 互不相干。 -->
-    <!-- 五角星（实验代码，全仓只有这一份）：纯几何 + 画图 / 读回。Star 要 acdbmgd，
-         只有 accoreconsole 里才跑得起来，本进程不调用它，靠下面两个 Reference 编译。 -->
-    <Compile Include="StarGeometry.fs" />
-    <Compile Include="Star.fs" />
-    <Compile Include="AcadMgdStarTest.fs" />
-    <!-- 插件合规守卫：产物 AssemblyRef / fsproj 引用 / 源码 / 输出目录 / 真机 NETLOAD -->
-    <Compile Include="AcadMgdGuardTest.fs" />
-    <!-- 主机侧驱动：复制图纸到 %TEMP%，另起 accoreconsole 导出线型/图层/实体；插件 fsproj 不登记它 -->
+  </ItemGroup>
+
+  <!-- 事件对、挂回闸门、外部无头进程、命令/LISP 通道 -->
+  <ItemGroup>
     <Compile Include="DwgProbeHost.fs" />
-    <Compile Include="DwgProbeTest.fs" />
-    <!-- ISO 模板新建一张图，把 .lin 里全部线型加载并逐条画出来另存（LISP 画、本进程读回核对） -->
-    <Compile Include="LtypeSheet.fs" />
-    <Compile Include="LtypeSheetTest.fs" />
-    <!-- 块定义 Xdata 的主机侧驱动（XH_XD_*）：P&ID 规整要从这里取块端子，所以排在 PidPipe 之前 -->
-    <Compile Include="XhXdataRunner.fs" />
-    <!-- P&ID 管线规整：纯规则（正交化 / 同轴合并 / 对齐块端子）→ 施工单 → accoreconsole 无头执行 -->
-    <Compile Include="PidPipe.fs" />
-    <Compile Include="PidApply.fs" />
-    <Compile Include="PidPipeTest.fs" />
-    <!-- 一对 Begin/End 事件 → 一个 Task：假事件源离线自检（排在挂回之前，两者各自独立） -->
-    <Compile Include="FakeEventPair.fs" />
-    <Compile Include="EventPairTest.fs" />
-    <!-- AutoCADHost.AutoCADTask（AutoCADTask.fs）：按 PID 挂回 + 命令/LISP 的 Task 入口；真机那条等 EndCommand + LISP 结果文件 -->
     <Compile Include="AcadAttachTest.fs" />
-    <!-- PDF 几何图形 → 文字：先把 9 条多段线的顶点转储出来认字，再一次 .lsp 原位写 TEXT -->
-    <Compile Include="AcadPdfTextTest.fs" />
-    <!-- 符号库拼接：pipa-*.dwg 各插成块，7 列网格排进一张新图再另存（源图只读） -->
-    <Compile Include="AcadJoinTest.fs" />
-    <!-- 块定义名清理：只去末尾 Topology 与空白。规则离线自检 + 挂回只读列出块名 -->
-    <Compile Include="AcadBlockRename.fs" />
-    <Compile Include="PidPorts.fs" />
-    <!-- 高安屯四图合并件：32 块从库图替换定义实体 + PID_PORTS Xdata -->
-    <Compile Include="PidBlockSwap.fs" />
-    <!-- 块定义几何同源比对：忽略块名/属性/实体顺序，按归一化几何签名找重复 -->
-    <Compile Include="BlockGeometryDup.fs" />
-    <Compile Include="BlockGeometryDupTest.fs" />
-    <Compile Include="XhBlockSwapTest.fs" />
-    <!-- 执行机构库图：删除块定义内属性定义（ATTDEF），清点/删除/核验/落盘闭环 -->
-    <Compile Include="XhBlockAttrTest.fs" />
-    <Compile Include="XhXdataTest.fs" />
-    <Compile Include="AcadBlockCleanTest.fs" />
-    <Compile Include="AcadBusyFilterTest.fs" />
-    <!-- ExcelHost.ExcelTask.GetApplicationAsync：按 PID 挂回 Excel（Task 版，与 AutoCAD 同口径） -->
+    <Compile Include="AcadMgdGuardTest.fs" />
     <Compile Include="ExcelAttachTest.fs" />
-    <!-- Word / PowerPoint 的挂回闸门：只认 pid，不合格就地拒接（离线） -->
     <Compile Include="AttachGateTest.fs" />
-    <!-- 逐页复制升级 .xls：清点 + 真做（只留公式和普通格式） -->
-    <Compile Include="XlsPageCopyTest.fs" />
-    <!-- OsHost.TextFile：读文本认编码 + 短名称注册的验证 -->
     <Compile Include="TextFileTest.fs" />
-    <!-- 热风炉计算书摘要：先只读转储 Excel 计算书，再往用户开着的 Word 里落摘要 -->
-    <Compile Include="StoveSummaryTest.fs" />
-    <!-- 热风炉报价单：按旭日单结构 + 本项目计算书结果，写进用户开着的「热风炉报价表.xlsx」 -->
-    <Compile Include="StoveQuoteTest.fs" />
-    <Compile Include="StoveDocTest.fs" />
-    <Compile Include="StoveNoXllTest.fs" />
-    <!-- 全库只读登记：群有下全部 xlsx/xls 的表名 + 关键文本，按烟道截面 / 设备选型分档出清单 -->
-    <Compile Include="ScrXlsxScanTest.fs" />
-    <!-- 赛科答疑文档：只读读全文，取烟气量等设计输入 -->
-    <Compile Include="ScrDocReadTest.fs" />
-    <!-- 赛科 SCR 烟气通道截面：进出口烟道 + 反应器，公式全开、不合并单元格 -->
-    <Compile Include="ScrDuctSheetTest.fs" />
-    <!-- 赛科化工二噁英 SCR 催化剂计算表：150/170℃ 双工况，空速→体积→压降→氨耗→报价全公式 -->
-    <Compile Include="ScrCatalystSheetTest.fs" />
-    <!-- 赛科 SCR 计算书：需脱除的 NO2，参照浩锐催化剂表 C30 算法，挂回用户 Excel 实例 -->
-    <Compile Include="ScrNo2BookTest.fs" />
-    <!-- 赛科 SCR 氨区：参照浩锐氨区页，需脱除量接计算书，挂回用户 Excel 实例 -->
-    <Compile Include="ScrAmmoniaBookTest.fs" />
-    <!-- 赛科 SCR 塔内件重量：整流格栅 + 催化剂梁，挂回用户 Excel 实例新建页 -->
-    <Compile Include="ScrInternalsWeightSheetTest.fs" />
-    <!-- 浩锐烟道材料量：平台钢支架补梁 + 梁柱平台扶梯重排，挂回用户 Excel 实例改真表 -->
-    <Compile Include="FluePlatformSteelTest.fs" />
-    <!-- 赛科设备表：6 处规格按前页计算硬填（无公式），挂回用户 Excel 实例改真表 -->
-    <Compile Include="ScrEquipmentSpecTest.fs" />
-    <!-- 赛科设备表：按设备单价索引补齐空白单价与 I 报价公式 -->
-    <Compile Include="ScrEquipmentQuoteTest.fs" />
-    <!-- 赛科设备表：补齐单价行的 G/H/I 报价链 -->
-    <Compile Include="ScrEquipmentQuoteChainTest.fs" />
-    <!-- 赛科设备表：按武汉报价核算修正单价 -->
-    <Compile Include="ScrEquipmentRepriceTest.fs" />
-    <!-- 赛科设备表：烟道保温按 220 元/㎡ 修正 -->
-    <Compile Include="ScrEquipmentInsulationTest.fs" />
-    <!-- 赛科计算书：挂回只读探查已打开工作簿（对齐 Word 方案前的现场核对） -->
-    <Compile Include="ScrBookProbeTest.fs" />
-    <!-- 赛科计算书：按 11.20 方案全面对齐尺寸与催化剂量（挂回用户 Excel、备份、逐格留痕） -->
-    <Compile Include="ScrWordAlignTest.fs" />
-    <!-- 赛科设备表：只读探查单价现状 + 武汉配换热器报价参考 -->
-    <Compile Include="ScrEquipPriceProbeTest.fs" />
-    <!-- 赛科设备表：按武汉报价+单价库补齐十处单价 + 7 行 G/H/I 报价链 -->
-    <Compile Include="ScrEquipPriceFillTest.fs" />
-    <!-- 云图计算书：D11 工况绝压按松滋正压 30 kPa 换算（101.21+30=131.21 kPa） -->
-    <Compile Include="YuntuPressureTest.fs" />
-    <!-- 云图技术协议：WordHost 只读全文取 NOx 参数 -->
-    <Compile Include="YuntuNoxTest.fs" />
-    <!-- 云图计算书：向计算书新增第五章 NOx 脱除量（协议取数 → Excel 写表 → 读回存盘） -->
-    <Compile Include="YuntuNoxWriteTest.fs" />
-    <!-- 云图计算书：新增第六章 NH3 氨耗量（化学计量 + 协议氨逃逸） -->
-    <Compile Include="YuntuNh3Test.fs" />
-    <!-- 云图计算书：按 NO2 基准修正第五、六章（取消重复折算，17/30→17/46） -->
-    <Compile Include="YuntuNo2BasisTest.fs" />
-    <!-- 云图计算书：恢复 NO 基准（用户更正），17/46→17/30、D41 恢复 ×46/30 -->
-    <Compile Include="YuntuNoBasisTest.fs" />
-    <!-- 云图计算书：按 HJ 562-2010 6.4.3 计算氨空混合器稀释风风量（挂回自动定位） -->
-    <Compile Include="YuntuDilutionAirTest.fs" />
-    <!-- 云图脱硝：按规程与计算书结果生成《氨空混合器技术规范书》docx（挂回 Word） -->
-    <Compile Include="YuntuMixerSpecTest.fs" />
-    <!-- 云图计算书：新增「喷氨格栅」设计页，挂回用户 Excel -->
-    <Compile Include="YuntuAigSheetTest.fs" />
-    <!-- 云图喷氨格栅：平行管（叉式）孔位 → 管距/管根数 -->
-    <Compile Include="YuntuAigForkLayoutTest.fs" />
-    <!-- 加载项清点：用户现成实例 vs xUnitHost 自己 CoCreate 出来的实例 -->
-    <Compile Include="ExcelAddInsProbeTest.fs" />
-    <!-- ExcelTask 常用工具：读整本快照 / 批量写+读回 / 恢复 Excel，全程 COM 不用 python -->
-    <Compile Include="ExcelToolsTest.fs" />
-    <!-- ExcelTask 批量基础操作：三种进入方式（自起 / 借用 / 已打开）各一条真机 Fact -->
+  </ItemGroup>
+
+  <!-- 只开不关的跨 Fact 交接范例；语法总检放最后，引用前面的正文构造器 -->
+  <ItemGroup>
     <Compile Include="ExcelBatchTest.fs" />
-    <!-- 语法闸门自己的验证：放行 / 拒绝（带行号）/ 仓里每一份 .lsp 正文逐个过一遍。
-         放在最后：它要用到前面各模块的正文构造器。 -->
+    <Compile Include="DwgProbeTest.fs" />
     <Compile Include="LispCheckTest.fs" />
   </ItemGroup>
 
@@ -195,18 +62,15 @@
 
   <ItemGroup>
     <ProjectReference Include="..\OsHost\OsHost.fsproj" />
-    <!-- 送进 acad 之前的 LISP 语法闸门：fslex/fsyacc 生成的词法与语法分析器（本机另一只仓库） -->
     <ProjectReference Include="..\..\FSharp.AutoLisp\FSharp.AutoLisp\FSharp.AutoLisp.fsproj" />
     <ProjectReference Include="..\AutoCADHost\AutoCADHost.fsproj" />
     <ProjectReference Include="..\WordHost\WordHost.fsproj" />
     <ProjectReference Include="..\ExcelHost\ExcelHost.fsproj" />
     <ProjectReference Include="..\PowerPointHost\PowerPointHost.fsproj" />
-    <!-- 只声明构建顺序：插件是 netstandard2.0 且带 AutoCAD DLL 引用，不给本项目当程序集引用 -->
     <ProjectReference Include="..\AcadMgdHost\AcadMgdHost.fsproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
   <ItemGroup>
-    <!-- 互操作程序集不会沿 ProjectReference 传递：测试项目用强类型成员就得自己引 -->
     <Reference Include="Interop.Word16">
       <HintPath>..\refs\interop16\Interop.Word16.dll</HintPath>
     </Reference>
@@ -226,16 +90,6 @@
     <Reference Include="Autodesk.AutoCAD.Interop.Common">
       <HintPath>C:\Program Files\Autodesk\AutoCAD 2020\Autodesk.AutoCAD.Interop.Common.dll</HintPath>
       <EmbedInteropTypes>false</EmbedInteropTypes>
-    </Reference>
-    <!-- Star.fs（accoreconsole 里画五角星、读回核对）需要这两个的元数据。它是留档代码，
-         本进程不调用，所以 Private=false 不复制到输出目录，运行期也不会加载 AutoCAD 类型。 -->
-    <Reference Include="AcDbMgd">
-      <HintPath>C:\Program Files\Autodesk\AutoCAD 2020\acdbmgd.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="AcCoreMgd">
-      <HintPath>C:\Program Files\Autodesk\AutoCAD 2020\accoremgd.dll</HintPath>
-      <Private>false</Private>
     </Reference>
   </ItemGroup>
 

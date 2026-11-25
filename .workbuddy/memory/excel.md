@@ -4,12 +4,10 @@
 
 ## ExcelTask 常用工具（2026-11-20，全程 COM 不用 python）
 - `ExcelHost.ExcelTask` 新增成品 Task：`ReadBookAsync(path)` 读整本→BookSnapshot（含 ToText）；`RestoreExcelAsync()` 关所有 Excel→/x 重起→area(2,3)=6 + VSTO Connect 自检；`BatchWriteAndReadAsync(path,writes)` 写前 XLL 自检→备份→批量写→Save→读回快照+回执。第1项取/挂实例是已有 GetApplicationAsync/GetOrCreateApplicationAsync。
-- 用户诉求：不再用 python 读写 xlsx 破坏 Excel 环境。读整本用 UsedRange 的 Value2+Formula2 二维数组（gridOf 归一单格标量），别逐格跨进程。
+
 - Restore 用 `Process.kill` 强关所有 EXCEL（COM Quit 对 automation 实例会触发加载项回调挂死，实测卡 4 分钟）；整件事做**单个 STA.runAsync work**（多个 runAsync 连续 let! 有续体自等风险）；XLL 没起来从注册表 `HKCU\...\Excel\Options` 的 `OPEN=/R "....xll"` 解析路径 RegisterXLL 兜底。
 - BatchWrite 写前强制 area(2,3)=6 自检，不合格直接拒绝——防 _xll. 缓存被写成 #NAME?（见上文污染教训）。
 - `Formula2` 显示裸名 perimeter/area，_xll. 只是磁盘 XML 存储前缀；测公式格别匹配 _xll.。
-- ExcelTask.fs 须排在 BookIO.fs 后（复用 openBook）；record 标签 Value 在 CellEntry/WriteCommand 重名，构造用辅助函数显式标注类型。
-- 验证 Fact `xUnitHost/ExcelToolsTest.fs` 三条全绿；跑卡 COM 的测试别用 `timeout | grep | tail`（杀不掉+缓冲），重定向文件再读。
 
 ## 批量基础操作：三种情况（2026-11-20）
 - `ExcelTask` 批量入口：`BeginBatchAsync (StartOwn | BorrowRunning pid? | AlreadyOpen pid | Resume(pid,startedMs,owned))` → `BatchSession{App;Pid;StartedMs;Owned;Entry}`；`OpenBatchBookAsync`（记 OpenedByUs）/ `FindOpenBatchBookAsync`（找不到绝不 Open）→ `BatchBook`；`EnsureXllAsync` → `ReadCellsAsync` / `WriteCellsAsync` → `SaveBatchBookAsync` / `CloseBatchBookAsync save`（守归属）/ `CloseOpenedBookAsync path save`（收摊专用）→ `FinishBatchAsync`。全部 COM 是一件 STA 活，只回纯数据；跨轮用 RCW 仍包 `STA.run`。
@@ -53,3 +51,11 @@
 - 挂回式转换只关自己打开的那本；打开老 `.xls` 可能改写原件，失败前从备份还原。
 - 转一份读回比一份，只删 `canDelete` 判定通过者，删前备份。
 - 不自行生成 PDF 检查，不做未要求的格式修饰；内容正确性优先。
+
+## 静默接管与还原（2026-11-23）
+
+- 全局静默已下沉标准函数：`BeginBatchAsync` 四种入场统一记 `app.DisplayAlerts` 原值 → 设 `false`，存进 `BatchSession.AlertsBefore`；`FinishBatchAsync` 还原 `session.AlertsBefore`（还原原值，非固定 true）。
+- `BatchEntry.Resume` 加 `alertsBefore` 参数：跨 Fact 续接原值走 handoff 传，不重新记（续接时已是 false，重记会丢原值）。handoff 增 `alerts=%b` 行。
+- 操作 Fact 假定环境已静默，不再自己开关 DisplayAlerts。挂回用户实例别设 `Visible=false`；`Host.quieten` 仅自起实例用。
+- 验证 Fact：`SncrValveMergeTest.``SNCR字段表 DisplayAlerts下沉自检``（自起实例 Begin 后 false / AlertsBefore=true，Finish 还原）。
+- 已知现象：自起实例 Finish 的 Quit 会触发 ExcelDNA `RunMacroSynchronization` 原生崩溃（0xC0000005），测试仍通过（kill 兜底）。
