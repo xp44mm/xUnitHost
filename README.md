@@ -1,20 +1,20 @@
 ﻿# xUnitHost
 
-基于 F# + .NET + xunit 的 Office / AutoCAD 自动化编排 harness。
+基于 F# + .NET + xunit 的工具集合。本项目保存无交互的简单动作集合，这些动作是发出一个动作，等待结果返回的任务。
 
 本文档是**细节实现层**——代码规范与 API 参考，写代码时才看。**指挥层**（任务编排、执行流程、软件操作经验、饿汉式打开懒汉式关闭策略）在 `.workbuddy/memory/` 与 `.workbuddy/skills/office-host-collaboration/`。
 
 ## 基本原理
 
-xUnitHost 不自己造轮子，站在 F# + .NET + xunit 三个成熟生态上，借它们的现有特性驱动 Office / AutoCAD：
+xUnitHost 站在 F# + .NET + xunit 三个成熟生态上，借它们的现有特性驱动 Office / AutoCAD：
 
 - **F# 强类型**：编译期抓 COM 参数/返回值错误，不用「运行一遍才知道语法错误」；代码结构化，不用字符串拼命令。
 - **.NET / Task**：借完成通知（`let!`/`do!` 等到真实完成）与错误捕获（异常冒泡），配固定 STA、COM 互操作、进程管理。
 - **xunit**：Fact 发现 / 运行 / `-method` 精准过滤、output 机制。
 
-三者叠加，让 harness 特别适合被编排层（大模型）调用——能看懂 Fact、能精准挑跑、能读 output 判断成败——从而避开 PowerShell 编程的弱项（动态类型、字符串拼命令、运行时才报错、无现成基础设施）。
+三者叠加，让本解决方案特别适合被编排层（大模型）调用——能看懂 Fact、能精准挑跑、能读 output 判断成败——从而避开 PowerShell 编程的弱项（动态类型、字符串拼命令、运行时才报错、无现成基础设施）。
 
-留在项目里的 Fact 是可复用素材，但这是额外好处、不做保证：会积累、积累到一定程度像 GC 一样被清理；清理前新代码可借鉴，清理后不保证还在。
+留在项目里的 Fact 是可复用素材，但这是额外好处、不保证持久化，积累到一定程度会清理借鉴价值不高的代码。如果你的代码需要持久化，不要在这里持久化。
 
 ## 项目结构与代码地图
 
@@ -24,19 +24,19 @@ xUnitHost 不自己造轮子，站在 F# + .NET + xunit 三个成熟生态上，
 |---|---|---|
 | `OsHost` | netstandard2.0 | STA、进程账本、窗口→PID、COM/ROT、时间、路径、文本读取、现场快照 `Identity` |
 | 四家 host（`WordHost`/`ExcelHost`/`PowerPointHost`/`AutoCADHost`） | netstandard2.0 | 各软件取实例、身份、收尾和专属实现 |
-| `AcadMgdHost` | netstandard2.0 / x64 | accoreconsole 插件，与 COM 路线无关 |
-| `xUnitHost` | net10.0 Exe | 全部 Fact 同一 exe；前部公共件，后部测试 |
+| `AcadMgdHost` | netstandard2.0 / x64 | accoreconsole 插件 |
+| `xUnitHost` | net10.0 Exe | 全部 Fact 同一 exe；引用了所有程序集，用fsharp自定义原子操作命令 |
 
 - 不许私自新建项目；往现有项目加文件可以，要开新项目先问用户。
 - 零 `<Compile Link>`／`..\`：`<Compile>` 只指本项目文件。
-- `FSharp.AutoLisp` 是本机另一只仓库：不登记进 `xUnitHost.slnx`，只由 `xUnitHost/xUnitHost.fsproj` 用 `ProjectReference` 正常引用。
-- 已删：`GeneralAppInfo`／`ProcHost`／`Ready`／`AcadMgdHostXUnit`。
+- `FSharp.AutoLisp` 是本机另一只仓库，用来初步验证大模型编写的autolisp代码的语法错误。
+- 如果编写`.lsp`代码，写好并通过`FSharp.AutoLisp`验证后，统一存放在"C:\Application Data\GitHub\xp44mm\FSharp.AutoLisp\samples"中。
 
 公共代码位置：
 
 | 内容 | 位置 |
 |---|---|
-| 报告、认人、忙重试 | `xUnitHost/Common.fs`：`Report` / `Doc` / `Busy` |
+| 报告、认人、忙重试、复核副本交接 | `xUnitHost/Common.fs`：`Report` / `Doc` / `Busy` / `CopyHandoff` |
 | Word/Excel 会话 | `xUnitHost/Session.fs` |
 | 批量转换分派 | `xUnitHost/ConvertCore.fs` + `Convert.fs`；具体实现归各 host |
 | STA、进程、窗口、COM、ROT、身份 | `OsHost` 对应源文件 |
@@ -85,7 +85,7 @@ xUnitHost 不自己造轮子，站在 F# + .NET + xunit 三个成熟生态上，
 ### 文本与编码
 
 - 源文件统一 UTF-8 BOM + CRLF；特殊脚本例外在对应软件文档明确记录。
-- 读来路不明文本一律 `OsHost.TextFile.decodeAllLinesAsync`，不猜编码。
+- 在打开读取文本文件未知编码时，可以使用专门的 `OsHost.TextFile.decodeAllLinesAsync`，不必自己亲力亲为。
 - 递归扫跳过 `.` 开头／`.idx_cache`／`~$`。
 
 ## 编译与运行
@@ -274,6 +274,7 @@ PowerPointHost.PptUpgrade.pptUpgrade  // .ppt → .pptx（24）/ .pptm（25）
 
 ```fsharp
 GetApplicationAsync : int -> Task<IAcadApplication>   // 按 PID 挂回
+findOpenDoc      : IAcadApplication -> string -> IAcadDocument  // 只找已开，绝不打开；找不到抛异常
 sendCommandAsync : EventPair.Options -> IAcadDocument -> string -> Task<string>     // EndCommand
 commandAsync     : EventPair.Options -> IAcadApplication -> (unit->unit) -> Task<string>
 openDrawingAsync / openDrawingFileAsync : EventPair.Options -> ...                  // EndOpen
@@ -375,9 +376,11 @@ Convert.canDelete     : Outcome -> bool
 - 首次进入与按地址回来分开：`openSession` 可创建；`resolve` 只接受现成实例，绝不新建。
 - 身份不匹配就 Skip 或 Error，不接管别人的文档。
 
-### 3. 一个 Fact 只做一件小事
+### 3. 一个 Fact 只做一个决策单元
 
 - 启动/挂回、打开、只读探查、写一段、保存、核验各自独立。
+- 打开、关闭严格单列：打开后有拒绝期，打开成功就返回，不接读、写、断言；关闭同理，默认不跑。
+- 「小」指一个决策单元，不指一次 API 调用：相邻动作之间没有决策点、不会单独失败，就合并成一条命令，不切碎片。
 - 每段单独编译、单独 `-method` 单跑。
 - 失败时只改对应一处，只重跑受影响的小 Fact。
 - 不在 Fact 内自动重试整段业务；重试由人或模型驱动。
@@ -385,6 +388,7 @@ Convert.canDelete     : Outcome -> bool
 ### 4. 交接落盘，而不是靠内存状态
 
 - `%TEMP%` 状态文件记录 PID、启动时间、归属、目标路径、日志/结果路径。
+- 复核副本走 `CopyHandoff.save` / `load`（`verify.txt`）：打开 Fact 写路径，读 Fact 按路径接手，中间不传 COM 句柄。
 - 每次接手先核对身份；对不上就 Skip。
 - 每个 `conclusion` 写明完成了什么、留下了什么、下一步跑哪个 `-method`。
 - 日志、状态、结果文件按任务隔离，避免读到上一轮残留。
@@ -392,6 +396,7 @@ Convert.canDelete     : Outcome -> bool
 ### 5. 饿汉式打开、懒汉式关闭
 
 - 感觉可能用到就立刻打开；默认不调用 `Document.Close` / `Workbook.Close` / `Application.Quit` 收尾，不 kill 自己启动的宿主，只有确实需要关闭时才关（人类明确指示、文件太多、内存紧张等，类 GC 延迟回收）。
+- 打开/关闭各自一条 Fact，不和读写混在一条；打开后先返回看结果，再决定下一步。
 - 交接的是活现场；下一段直接使用同一实例与目标。
 - 写用户真文件前复制到 `%TEMP%` 或独立备份；失败回退靠备份。
 

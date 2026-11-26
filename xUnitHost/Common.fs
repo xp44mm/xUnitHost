@@ -189,6 +189,26 @@ module internal Doc =
             failwithf "停手：%s %s 是磁盘上的文件，不是这次新建的临时文档，一个字都不写" what (describe id)
         | None -> ()
 
+/// 复核副本交接：打开副本的 Fact 落一行路径，读副本的 Fact 按这一行接手。
+/// 打开与读取分成两条 Fact，中间只传路径，不传 COM 句柄。
+module internal CopyHandoff =
+
+    let private pathOf (dir: string) = Path.Combine(dir, "verify.txt")
+
+    /// 打开副本成功后落下副本绝对路径
+    let save (dir: string) (copy: string) =
+        Directory.CreateDirectory dir |> ignore
+        File.WriteAllText(pathOf dir, copy + "\r\n", Text.UTF8Encoding(true))
+
+    /// 接手副本路径；没跑过打开那一步就明确报错，不猜
+    let load (dir: string) =
+        let path = pathOf dir
+
+        if not (File.Exists path) then
+            failwithf "没有复核副本交接文件 %s，先跑「复制并打开复核副本」那一步" path
+
+        File.ReadAllText(path).Trim()
+
 /// AutoCAD 通道的闸门：没有实例在跑时**默认不新起**。
 /// AutoCAD 没有隐藏启动，一弹就是一个真窗口，而绝大多数任务根本不碰 CAD。
 /// 真要测这条通道，跑之前设 `XUNITHOST_LAUNCH_ACAD=1`。

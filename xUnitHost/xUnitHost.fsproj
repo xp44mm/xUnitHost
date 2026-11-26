@@ -51,6 +51,18 @@
   <ItemGroup>
     <Compile Include="ExcelBatchTest.fs" />
     <Compile Include="DwgProbeTest.fs" />
+    <Compile Include="XhAttrCenterTest.fs" />
+    <Compile Include="XhAttrLayerTest.fs" />
+    <Compile Include="XhPidRowInsertTest.fs" />
+    <Compile Include="XhPidRowInsert2Test.fs" />
+    <Compile Include="XhPidRowAllTest.fs" />
+    <Compile Include="XhEndConnectionTest.fs" />
+    <Compile Include="XhSpecAttrTest.fs" />
+    <Compile Include="XhAttrOrderTest.fs" />
+    <Compile Include="XhVisualOrderTest.fs" />
+    <Compile Include="XhVisualOrderApply.fs" />
+    <Compile Include="XhVerifyCleanup.fs" />
+    <Compile Include="XhExcelFieldMoveTest.fs" />
     <Compile Include="LispCheckTest.fs" />
   </ItemGroup>
 

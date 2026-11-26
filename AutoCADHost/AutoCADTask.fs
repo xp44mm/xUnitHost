@@ -100,6 +100,29 @@ let addDrawingAsync (timeoutMs: int) (app: IAcadApplication) : Task<IAcadDocumen
             return Unchecked.defaultof<IAcadDocument>
     }
 
+// ── 按路径找回已打开的图纸：只找，绝不打开 ──────────────────────
+//
+// 读写段不兜底打开：目标没开就把异常抛给编排层，由它补一次饿汉式打开再重跑。
+// 同一路径可能同时开着只读与可写两份，优先可写那份；两份都没有才算没开。
+//
+/// 在 app 里按绝对路径找已打开的图纸。找不到抛异常，不新建、不加载。
+let findOpenDoc (app: IAcadApplication) (path: string) : IAcadDocument =
+    let same (a: string) (b: string) =
+        String.Equals(a.Replace('/', '\\'), b.Replace('/', '\\'), StringComparison.OrdinalIgnoreCase)
+
+    let mutable found = null: IAcadDocument
+
+    for i in 0 .. int app.Documents.Count - 1 do
+        let doc = app.Documents.Item(i) :> IAcadDocument
+
+        if same doc.FullName path && (isNull found || (found.ReadOnly && not doc.ReadOnly)) then
+            found <- doc
+
+    if isNull found then
+        failwithf "目标图纸没在 acad 里打开：%s（读写段不兜底打开）" path
+
+    found
+
 /// 关掉一个文档，**丢掉改动**（绝不弹保存框）。
 ///
 /// 关闭同样会被拒，正常路径已由 `OsHost.ComFilter` 自动重试兜住；这里的 `retryWhileBusy`
