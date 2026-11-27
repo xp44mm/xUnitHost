@@ -1,6 +1,6 @@
 ﻿# html/ 文件夹用途
 
-`WordHost/word转换成无格式html.md` 流程的**浏览器端辅助工具目录**。生成 `v_plus.html` 时，`WordHost/inject_ids.py` 默认把这两份工具的引用写进 `<head>`：给人看版式，给大模型报块坐标。**不参与 pandoc 转换，不写回 Word 正文**；`v_pandoc.html` 保持无引用。
+`WordHost/word转换成无格式html.md` 流程的**浏览器端辅助工具目录**。生成 `v_plus.html` 时，`OsHost.PlainHtmlIds` 默认把这两份工具的引用写进 `<head>`：给人看版式，给大模型报块坐标。**不参与 pandoc 转换，不写回 Word 正文**；`v_pandoc.html` 保持无引用。
 
 ## 文件
 
@@ -11,7 +11,7 @@
 
 ## 默认用法
 
-1. 执行 pandoc 转换 + 洗残渣 + `inject_ids.py`，得到 `v_plus.html`，head 已含两条引用：
+1. 执行 pandoc 转换 + 洗残渣 + `PlainHtmlIds.injectFile`，得到 `v_plus.html`，head 已含两条引用：
 
    ```html
    <link rel="stylesheet" href="file:///C:/Application%20Data/GitHub/xp44mm/xUnitHost/html/word.css" />
@@ -32,7 +32,7 @@
 
 ## 兜底：手动临时注入
 
-只在生成时用了 `--no-tools`、或 HTML 被搬走导致 `file://` 路径失效时才用。两段都只改浏览器内存 DOM，不写盘：
+只在生成时关闭了 `InjectTools`、或 HTML 被搬走导致 `file://` 路径失效时才用。两段都只改浏览器内存 DOM，不写盘：
 
 ```javascript
 var l = document.createElement('link');
@@ -51,6 +51,6 @@ document.head.appendChild(s);
 - 引用写在 `<head>`，正文仍无 `<style>` / `<link>` / `<script>` / `style=`。
 - CSS / JS 的效果只在浏览器渲染与内存 DOM；写回 Word 轮忽略或剔除这两条引用。
 - 严禁把 `word.css` 的内容内联进 `v_pandoc.html` / `v_plus.html`。
-- HTML 里的 `id` 由 `WordHost/inject_ids.py` 注入，不由本目录脚本生成。
-- `inject_ids.py --no-tools` 可关闭自动引用；文件搬走后需改路径或走上面的兜底。
+- HTML 里的 `id` 由 `OsHost.PlainHtmlIds` 注入，不由本目录脚本生成。
+- 生成时用 `{ PlainHtmlIds.defaults with InjectTools = false }` 可关闭自动引用；文件搬走后需改路径或走上面的兜底。
 - 完整转换、清洗、登记流程见 `WordHost/word转换成无格式html.md` §5。

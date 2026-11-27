@@ -1,5 +1,5 @@
-﻿/// inject_ids.py 的 .NET/XML 版验证：临时造一份 XHTML polyglot 文档，
-/// 验 id 续号、跳过已有 id、head 工具引用、幂等、--no-tools 等价与 BOM+CRLF。
+﻿/// PlainHtmlIds 的 .NET/XML 验证：临时造一份 XHTML polyglot 文档，
+/// 验 id 续号、跳过已有 id、head 工具引用、幂等、InjectTools=false 与 BOM+CRLF。
 /// 离线跑，不碰 Office / Word / 客户文件。
 namespace XUnitHost
 

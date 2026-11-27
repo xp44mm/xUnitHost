@@ -1,5 +1,5 @@
-﻿/// 把 pandoc 输出的 polyglot HTML 当 XML 处理：补稳定块级 id，并默认在 head 写入预览/定位工具引用。
-/// 对应 WordHost/inject_ids.py；只用系统内置 System.Xml / System.Xml.Linq，不引第三方包。
+﻿/// 把 pandoc 输出的 polyglot HTML 当 XML 处理：补稳定块级 id、默认在 head 写入预览/定位工具引用，
+/// 并提供严格良构校验。只用系统内置 System.Xml / System.Xml.Linq，不引第三方包；Python 版已清理。
 ///
 /// XHTML 默认命名空间要按 XName 处理，不能按字符串裸拼标签；id 用无命名空间的属性。
 /// 解析用 LoadOptions.PreserveWhitespace，写回用 XmlWriterSettings.NewLineHandling.Replace，
@@ -20,16 +20,16 @@ module PlainHtmlIds =
     type Options =
         { /// id 序号位数，默认 3（p-001）
           Width: int
-          /// 是否给 li 补 id；对应 Python 的 --no-li
+          /// 是否给 li 补 id
           IncludeLi: bool
-          /// 是否写 head 工具引用；对应 Python 的 --no-tools
+          /// 是否写 head 工具引用
           InjectTools: bool }
 
     type Stats =
         { AddedIds: int
           AddedTools: int }
 
-    /// 默认行为与 inject_ids.py 一致。
+    /// 默认行为：补 li、序号宽 3、写 head 工具引用。
     let defaults =
         { Width = 3
           IncludeLi = true

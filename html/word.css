@@ -1,6 +1,6 @@
 ﻿/* word.css
  * 预览专用：给无格式 HTML 套一层接近 Word 的最小可读样式。
- * inject_ids.py 默认把本文件引用写进 v_plus.html 的 head；样式只影响浏览器渲染，不进正文、不写回 Word。
+ * OsHost.PlainHtmlIds 默认把本文件引用写进 v_plus.html 的 head；样式只影响浏览器渲染，不进正文、不写回 Word。
  */
 
 body {

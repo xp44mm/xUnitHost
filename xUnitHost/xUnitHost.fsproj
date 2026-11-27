@@ -46,7 +46,7 @@
     <Compile Include="ExcelAttachTest.fs" />
     <Compile Include="AttachGateTest.fs" />
     <Compile Include="TextFileTest.fs" />
-    <!-- inject_ids.py 的 System.Xml.Linq 版：离线验证续号、head 引用与幂等 -->
+    <!-- PlainHtmlIds 离线验证：续号、head 引用、幂等与 XML 良构校验 -->
     <Compile Include="PlainHtmlIdsTest.fs" />
   </ItemGroup>
 
