@@ -1,6 +1,6 @@
 ﻿---
 name: host-collaboration
-description: 在 xUnitHost 工作区驱动 Word、Excel、PowerPoint 或 AutoCAD 时使用。入口只载任务编排、执行流程、软件操作经验与汇报规则；代码规范、API、编译运行见项目根 README.md。执行前按任务读取目标项目下的 word-tips.md、excel-tips.md、powerpoint-tips.md 或 acad-tips.md。
+description: 在 xUnitHost 工作区驱动 Word、Excel、PowerPoint 或 AutoCAD 时使用。入口只载任务编排、执行流程、软件操作经验与汇报规则；代码规范、API、编译运行见项目根 README.md。执行前按任务读取目标项目的 README.md（WordHost / ExcelHost / PowerPointHost / AcadHost），其中已合并流程、技巧与 API。
 agent_created: true
 ---
 
@@ -35,14 +35,15 @@ agent_created: true
 
 ## 按需读取
 
-先读本入口，再只读目标软件一份技巧。跨软件任务只读实际涉及的几份。
+先读本入口，再只读目标项目的 README。跨软件任务只读实际涉及的几份。
 
-| 任务 | 必读技巧 |
+| 任务 | 必读文档 |
 |---|---|
-| Word / DOC / DOCX / DOCM | [WordHost/word-tips.md](../../../WordHost/word-tips.md) |
-| Excel / XLS / XLSX / XLSM / XLL | [ExcelHost/excel-tips.md](../../../ExcelHost/excel-tips.md) |
-| PowerPoint / PPT / PPTX / PPTM | [PowerPointHost/powerpoint-tips.md](../../../PowerPointHost/powerpoint-tips.md) |
-| AutoCAD / DWG / LISP / accoreconsole | [AcadHost/acad-tips.md](../../../AcadHost/acad-tips.md) |
+| Word / DOC / DOCX / DOCM | [WordHost/README.md](../../../WordHost/README.md) |
+| Excel / XLS / XLSX / XLSM / XLL | [ExcelHost/README.md](../../../ExcelHost/README.md) |
+| PowerPoint / PPT / PPTX / PPTM | [PowerPointHost/README.md](../../../PowerPointHost/README.md) |
+| AutoCAD / DWG / LISP / accoreconsole | [AcadHost/README.md](../../../AcadHost/README.md) |
 
-- 公共会话、`OsHost`、地址指纹、文本读取、COM/STA、F# 坑位等代码细节见项目根 [README.md](../../../README.md)。
-- 项目记忆同样按需：[.workbuddy/memory/MEMORY.md](../../../.workbuddy/memory/MEMORY.md) 是索引；细节已归各项目：[WordHost/word.md](../../../WordHost/word.md) / [ExcelHost/excel.md](../../../ExcelHost/excel.md) / [PowerPointHost/powerpoint.md](../../../PowerPointHost/powerpoint.md) / [AcadHost/acad.md](../../../AcadHost/acad.md)，执行步骤见同项目 `*-execution-steps.md`，通用流程见 [xUnitHost/xunit-execution-steps.md](../../../xUnitHost/xunit-execution-steps.md)。
+- 公共会话、`OsHost` 平台层、地址指纹、文本读取、COM/STA、F# 坑位见 [OsHost/README.md](../../../OsHost/README.md)；根 [README.md](../../../README.md) 只作项目地图。
+- 通用执行规范（Fact 拆分、交接落盘、改前备份、开关单列、报告格式）见 [xUnitHost/xunit-execution-steps.md](../../../xUnitHost/xunit-execution-steps.md)；各项目 README 只写差异。
+- Word 的 HTML 工具链另有专题手册：[WordHost/word转换成无格式html.md](../../../WordHost/word转换成无格式html.md)。

@@ -1,6 +1,6 @@
 ﻿# Word 转无格式 HTML
 
-[← 返回 WordHost](README.md)　｜　这是 [word-execution-steps.md](word-execution-steps.md) 第 3 步的展开。
+[← 返回 WordHost](README.md)　｜　这是 [WordHost/README.md](README.md) 执行流程第 3 步的展开。
 
 > 输入：已核过文件名与保存时间的 `.docx`；转换本身只读，进入修改轮回写前必须另做备份。
 > 输出：第 0 版无格式 HTML（`v_pandoc.html`）、可寻址版（`v_plus.html`）、`conv.json`（命令 / mtime / 哈希 / 清单）。
@@ -24,7 +24,7 @@
 
 标签本身不是格式——`<h2>` 只声明层级，长多大由样式决定。这就是「无格式」仍必须保留标签的原因。
 
-> 强制条款见 [word-execution-steps.md](word-execution-steps.md) 的「无格式 HTML 契约」；本节只负责说清它是什么、不是什么。
+> 强制条款见 [WordHost/README.md](README.md) 的「无格式 HTML 契约」；本节只负责说清它是什么、不是什么。
 
 ### 在链路里的位置
 
@@ -48,7 +48,7 @@
 
 具体清洗动作见 3.2；非空 `span` 为什么必须留（实测页码在 `span` 里），也在那里。
 
-唯一例外：`v_plus.html` 的 `<head>` 由 `inject_ids.py` 默认写入 `html/word.css`、`html/word.js` 两条工具引用，供预览/定位；它们不进正文、不写回 Word。`v_pandoc.html` 与写回件仍不带这些标签；用 `--no-tools` 可关闭。
+唯一例外：`v_plus.html` 的 `<head>` 由 [OsHost/PlainHtmlIds.fs](../OsHost/PlainHtmlIds.fs) 默认写入 `html/word.css`、`html/word.js` 两条工具引用，供预览/定位；它们不进正文、不写回 Word。`v_pandoc.html` 与写回件仍不带这些标签；用 `{ defaults with InjectTools = false }` 可关闭。
 
 ### 它不是什么
 
@@ -116,7 +116,7 @@ pandoc "D:\work\doc.docx" -f docx -t html -s --wrap=none --embed-resources \
 | `-f docx` | 显式声明输入格式 | 靠扩展名猜，猜错不报错直接出怪结果 |
 | `--metadata lang=zh-CN` | 标语言 | 可有可无，不影响正文 |
 
-不要的：`--extract-media`（与单文件目标相反）、`--number-sections`（编号属于格式）、任何 `--css` / `-V` / `-H` 注入（违反无格式契约）。工具引用不用 pandoc 参数，统一由 3.3 的 `inject_ids.py` 写进 head。
+不要的：`--extract-media`（与单文件目标相反）、`--number-sections`（编号属于格式）、任何 `--css` / `-V` / `-H` 注入（违反无格式契约）。工具引用不用 pandoc 参数，统一由 3.3 的 `OsHost.PlainHtmlIds` 写进 head。
 
 `--metadata lang=zh-CN` 在 3.14 会打两条警告（缺 `translations/zh.yaml`、`Abstract` 无译名），不影响输出，忽略即可。
 
@@ -151,15 +151,21 @@ grep -c -i 'title-block-header' v_pandoc.html
 
 ### 3.3 注 id
 
-用 [inject_ids.py](inject_ids.py)。它给缺 `id` 的块补号（已有 id 原样不动，可反复跑、可续号），并默认在 head 写入 `word.css` / `word.js` 两条工具引用；两条都已存在时不重复写。.NET 侧对应实现见 [OsHost/PlainHtmlIds.fs](../OsHost/PlainHtmlIds.fs)（`System.Xml.Linq` 按 XML 解析，要求良构输入）：
+用 [OsHost/PlainHtmlIds.fs](../OsHost/PlainHtmlIds.fs)（Python 版 `inject_ids.py` 已清理，这里是唯一实现）。它给缺 `id` 的块补号（已有 id 原样不动，可反复跑、可续号），并默认在 head 写入 `word.css` / `word.js` 两条工具引用；两条都已存在时不重复写。`System.Xml.Linq` 按 XML 解析，**要求良构输入**（先过 3.4）。
 
-```bash
-python inject_ids.py "<源文件目录>\<源文件名>\v_plus.html"
+在 xUnit Fact 里调用 `injectFile`；不给输出路径就原地改，给路径则留中间态：
+
+```fsharp
+open OsHost
+
+let html = @"<源文件目录>\<源文件名>\v_plus.html"
+let _, stats = PlainHtmlIds.injectFile PlainHtmlIds.defaults html None
+// stats.AddedIds / stats.AddedTools
 ```
 
-不给 `-o` 就原地改；想留中间态用 `-o v_plus.ids.html`。`--no-li` 跳过 `li`（列表项太多时用），`--width` 调序号位数；`--no-tools` 只补 id、不写 head 工具引用（用不着或要搬走文件时用）。
+`defaults` 补 `li`、序号宽 3、写工具引用。要调整用记录副本：`{ PlainHtmlIds.defaults with IncludeLi = false }` 跳过 `li`，`Width = 4` 调位数，`InjectTools = false` 只补 id、不写 head 引用（用不着或要搬走文件时用）。
 
-**坑**：pandoc 3.14 会给标题自动写文本派生 id（如 `id="总则"`），`inject_ids.py` 按「已有 id 不动」跳过，所以标题常常拿不到 `h-001`；实测 87 个标题里 86 个是 pandoc 自带 id，只有题头 `h1` 得到 `h-001`。这些 id 与正文文字绑定，改标题就失效，且目录 `href="#总则"` 依赖它们。**默认保留**，别为了统一编号硬删；若必须全用 `h-00N`，要同时重映射所有 TOC `href`，不能只剥 id。
+**坑**：pandoc 3.14 会给标题自动写文本派生 id（如 `id="总则"`），`PlainHtmlIds` 按「已有 id 不动」跳过，所以标题常常拿不到 `h-001`；实测 87 个标题里 86 个是 pandoc 自带 id，只有题头 `h1` 得到 `h-001`。这些 id 与正文文字绑定，改标题就失效，且目录 `href="#总则"` 依赖它们。**默认保留**，别为了统一编号硬删；若必须全用 `h-00N`，要同时重映射所有 TOC `href`，不能只剥 id。
 
 ### 3.4 良构校验
 
@@ -215,7 +221,7 @@ Get-FileHash $f -Algorithm SHA256
 
 ### 5.0 加载方式
 
-浏览器直接打开 `v_plus.html` 即可：`inject_ids.py` 已把 CSS / JS 引用写进 head。下面两段只在生成时用了 `--no-tools`、或文件搬走导致 `file://` 路径失效时手动补，且同样不写盘：
+浏览器直接打开 `v_plus.html` 即可：`PlainHtmlIds` 已把 CSS / JS 引用写进 head。下面两段只在生成时关闭了 `InjectTools`、或文件搬走导致 `file://` 路径失效时手动补，且同样不写盘：
 
 ```javascript
 var l = document.createElement('link');
@@ -267,7 +273,7 @@ document.head.appendChild(s);
 | XML 良构 | `v_pandoc` / `v_plus` 严格 XML 解析通过：无裸 `<br>`、裸布尔属性、未定义实体、裸 `&`；.NET 用 `OsHost.PlainHtmlIds.validate` |
 | 非正文 | 批注、修订、域、页眉页脚、脚注尾注已单独列清单，未混进正文 |
 | 残渣 | `v_plus` 无 `style=`、无 `<style>`、无 `<col>`、无 `title-block-header` 外壳；`<a>` 仅 `href` |
-| 工具引用 | `v_plus` head 含 `word.css` / `word.js` 两条引用（`--no-tools` 时除外）；正文无 `<link>` / `<script>`；`v_pandoc` 无引用 |
+| 工具引用 | `v_plus` head 含 `word.css` / `word.js` 两条引用（`InjectTools = false` 时除外）；正文无 `<link>` / `<script>`；`v_pandoc` 无引用 |
 | 定位 | 注入 id 唯一；统计 pandoc 自带标题 id 数量并登记 |
 | 编码 | `v_plus` 为 UTF-8 BOM + CRLF，末尾 CRLF |
 | 元数据 | `conv.json` 里命令、pandoc 版本、mtime、SHA256 齐全 |
@@ -286,7 +292,7 @@ document.head.appendChild(s);
 | 修订文字混进正文 | 没指定 `--track-changes` | 显式 `=accept`，修订清单另从 Word 读 |
 | 多出 `title-block-header` | Word 用了「标题」样式，`-s` 生成题头块 | 内容并入正文，或留 `h1` 删外壳 |
 | `.doc` 直接报错 | pandoc 不读 `.doc` | `DocUpgrade.convert` 升 `.docx` |
-| 标题 id 是中文/业务词 | pandoc 自动按标题文字生成 id，`inject_ids.py` 不覆盖已有 id | 默认保留（TOC 锚点依赖）；要统一 `h-00N` 必须同时重映射 `href` |
+| 标题 id 是中文/业务词 | pandoc 自动按标题文字生成 id，`PlainHtmlIds` 不覆盖已有 id | 默认保留（TOC 锚点依赖）；要统一 `h-00N` 必须同时重映射 `href` |
 | `zh-CN` 翻译警告 | pandoc 缺 `translations/zh.yaml` | 无害，忽略；不影响正文 |
 | 浏览器打开 `v_plus` 卡死 | base64 图片让 HTML 几十 MB | 先用正则计数校验，渲染只抽查 |
 
@@ -311,7 +317,7 @@ HTML 文件夹里的 `conv.json` 至少写这些字段：
 | `htmlPath` | `v_plus.html` 绝对路径 |
 | `htmlMtimeUtc` | 3.5 取到的值 |
 | `htmlSha256` | 3.5 取到的值 |
-| `headTools` | head 工具引用路径、生成方式、`optOut`（`--no-tools`）与适用范围 |
+| `headTools` | head 工具引用路径、生成方式、`optOut`（`InjectTools = false`）与适用范围 |
 | `pandocPath` / `pandocSha256` | 转换基线，重跑对照用 |
 | `pandocVersion` / `cmd` | 实际执行的那条命令 |
 | `nonBodyList` | 批注/修订/域/页眉页脚/脚注尾注清单路径 |

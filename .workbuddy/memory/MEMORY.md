@@ -1,19 +1,20 @@
 ﻿# xUnitHost 长期笔记
 
-> 代码规范、API、编译运行、通用模式见 [README.md](../../README.md)。本文件负责任务编排、执行流程与软件操作经验。
+> 代码规范、API、编译运行、通用模式见 [README.md](../../README.md)。本文件负责任务编排与文档路由。
 
 ## 按需读取
 
-公共规则只看本文件；处理某个软件时，再读对应一份记忆和技巧，不预读其他软件。三份文档同列在各自项目目录。
+公共规则只看本文件；处理某个软件时，再读该项目的 `README.md`（一份吃下流程、技巧、API），不预读其他软件。
 
-| 任务 | 项目记忆 | 真机技巧 | 执行步骤 |
-|---|---|---|---|
-| Word | [WordHost/word.md](../../WordHost/word.md) | [WordHost/word-tips.md](../../WordHost/word-tips.md) | [WordHost/word-execution-steps.md](../../WordHost/word-execution-steps.md) |
-| Excel | [ExcelHost/excel.md](../../ExcelHost/excel.md) | [ExcelHost/excel-tips.md](../../ExcelHost/excel-tips.md) | [ExcelHost/excel-execution-steps.md](../../ExcelHost/excel-execution-steps.md) |
-| PowerPoint | [PowerPointHost/powerpoint.md](../../PowerPointHost/powerpoint.md) | [PowerPointHost/powerpoint-tips.md](../../PowerPointHost/powerpoint-tips.md) | — |
-| AutoCAD / DWG / LISP / accoreconsole | [AcadHost/acad.md](../../AcadHost/acad.md) | [AcadHost/acad-tips.md](../../AcadHost/acad-tips.md) | [AcadHost/acad-execution-steps.md](../../AcadHost/acad-execution-steps.md) |
-| 通用 xUnit 流程 | — | — | [xUnitHost/xunit-execution-steps.md](../../xUnitHost/xunit-execution-steps.md) |
+| 任务 | 文档 |
+|---|---|
+| Word / DOC / DOCX | [WordHost/README.md](../../WordHost/README.md)　｜　HTML 专题：[word转换成无格式html.md](../../WordHost/word转换成无格式html.md) |
+| Excel / XLS / XLSX / XLL | [ExcelHost/README.md](../../ExcelHost/README.md) |
+| PowerPoint / PPT / PPTX / PPTM | [PowerPointHost/README.md](../../PowerPointHost/README.md) |
+| AutoCAD / DWG / LISP / accoreconsole | [AcadHost/README.md](../../AcadHost/README.md) |
+| 通用 xUnit 执行规范 | [xUnitHost/xunit-execution-steps.md](../../xUnitHost/xunit-execution-steps.md) |
+| 平台层（STA／进程／文本／HTML id） | [OsHost/README.md](../../OsHost/README.md)　｜　Fact 与代码规范：[xUnitHost/README.md](../../xUnitHost/README.md) |
 
 - 跨软件任务只读取实际涉及的软件文档。
-- 真机操作前先读 `.workbuddy/skills/host-collaboration/SKILL.md`，再按上表读目标软件技巧。
-- `2026-11-*.md` 是只追加的日期日志；有复用价值的结论归入对应软件长期笔记，不在 `MEMORY.md` 堆积细节。
+- 真机操作前先读 `.workbuddy/skills/host-collaboration/SKILL.md`，再按上表读目标项目 README。
+- `2026-11-*.md` 是只追加的日期日志；有复用价值的结论归入对应软件 README，不在 `MEMORY.md` 堆积细节。
