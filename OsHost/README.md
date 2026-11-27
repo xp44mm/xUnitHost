@@ -2,7 +2,7 @@
 
 [← 返回根目录 README](../README.md)
 
-**定位**：`netstandard2.0`。STA、进程账本、窗口→PID、COM/ROT、时间、路径、文本读取、现场快照 `Identity`。
+**定位**：`netstandard2.0`。STA、进程账本、窗口→PID、COM/ROT、时间、路径、文本读取、现场快照 `Identity`、无格式 HTML 的 XML id 注入。
 
 ## STA
 
@@ -37,6 +37,11 @@ OsHost.Com.runningEntries: unit -> (string * obj) list
 OsHost.Rot.parse : string -> (string * int) option
 OsHost.Rot.build : string -> int -> string option
 OsHost.Errors.explain : exn -> string
+
+OsHost.PlainHtmlIds.defaults    : PlainHtmlIds.Options
+OsHost.PlainHtmlIds.inject      : Options -> newline:string -> XDocument -> Stats
+OsHost.PlainHtmlIds.injectFile  : Options -> inputPath:string -> outputPath:string option -> string * Stats
+OsHost.PlainHtmlIds.validate    : path:string -> Result<unit, ValidationIssue>
 ```
 
 `Rot.parse`／`build` 只做纯字符串处理，不认识具体软件前缀；前缀和身份核对归各 host。
@@ -52,6 +57,18 @@ OsHost.lines / OsHost.dec           : string -> Task<string * string[]>
 
 - 编码顺序：BOM → ASCII → UTF-8 / GBK 严格试解码；两者都过且文本不同报 `utf-8|gbk`。
 - BOM 会剥掉；`\r\n` / `\n` / `\r` 都切，末尾换行不多一个空行。
+
+## 无格式 HTML 当 XML 注入 id（`OsHost/PlainHtmlIds.fs`）
+
+`inject_ids.py` 的 .NET 版，只依赖 `System.Xml` / `System.Xml.Linq`：
+
+- `inject` 在内存 `XDocument` 上原地改；`injectFile` 读写文件，返回输出路径与 `Stats`。
+- 按 XHTML 命名空间匹配元素（`XName`），`id` 是无命名空间属性；已有 `id` 不动，按前缀续号。
+- `defaults` 与 Python 一致：补 `li`、序号宽 3、写 head 工具引用；`{ defaults with InjectTools = false }` 对应 `--no-tools`。
+- head 引用幂等；脚本用 `defer="defer"`，保持 HTML5/XHTML polyglot 兼容。
+- 解析保留空白，写回还原 UTF-8 BOM + CRLF；XML 解析会把 CRLF 规范成 LF，写回时用 `NewLineHandling.Replace` 还原。
+- `validate` 用 `XmlReader` 严格解析整份文件，忽略 DTD 并禁外部实体；良构返回 `Ok ()`，否则 `Error { Line; Position; Message }`。裸 `<br>`、裸布尔属性、未定义实体、裸 `&` 都会被拒。
+- 注入前先 `validate`；必须是良构 XML，raw HTML 的非 polyglot 写法先修源再注入。
 
 ## 文本与编码
 

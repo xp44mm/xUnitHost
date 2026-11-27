@@ -46,6 +46,8 @@
     <Compile Include="ExcelAttachTest.fs" />
     <Compile Include="AttachGateTest.fs" />
     <Compile Include="TextFileTest.fs" />
+    <!-- inject_ids.py 的 System.Xml.Linq 版：离线验证续号、head 引用与幂等 -->
+    <Compile Include="PlainHtmlIdsTest.fs" />
   </ItemGroup>
 
   <!-- 只开不关的跨 Fact 交接范例；语法总检放最后，引用前面的正文构造器 -->

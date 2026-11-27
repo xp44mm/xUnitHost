@@ -24,7 +24,7 @@ xUnitHost 站在 F# + .NET + xunit 三个成熟生态上，借它们的现有特
 
 | 项目 | 目标框架 | 职责 |
 |---|---|---|
-| [`OsHost`](OsHost/README.md) | netstandard2.0 | STA、进程账本、窗口→PID、COM/ROT、时间、路径、文本读取、现场快照 `Identity` |
+| [`OsHost`](OsHost/README.md) | netstandard2.0 | STA、进程账本、窗口→PID、COM/ROT、时间、路径、文本读取、现场快照 `Identity`、XML 版无格式 HTML id 注入 |
 | 三家 host（[`WordHost`](WordHost/README.md)/[`ExcelHost`](ExcelHost/README.md)/[`PowerPointHost`](PowerPointHost/README.md)） | netstandard2.0 | 各软件取实例、身份、收尾和专属实现 |
 | [`AcadHost`](AcadHost/README.md) | netstandard2.0 / x64 | AutoCAD 合并项目：COM 挂回 + accoreconsole NETLOAD 插件，一份程序集两条链 |
 | [`xUnitHost`](xUnitHost/README.md) | net10.0 Exe | 全部 Fact 同一 exe；引用了所有程序集，用fsharp自定义原子操作命令 |
@@ -45,6 +45,7 @@ xUnitHost 站在 F# + .NET + xunit 三个成熟生态上，借它们的现有特
 | 批量转换分派 | `xUnitHost/ConvertCore.fs` + `Convert.fs`；具体实现归各 host |
 | STA、进程、窗口、COM、ROT、身份 | `OsHost` 对应源文件 |
 | 未知编码文本 | `OsHost/TextFile.fs`，一律 `TextFile.decodeAllLinesAsync` |
+| 无格式 HTML 补 id / head 工具引用 | `OsHost/PlainHtmlIds.fs`：`System.Xml.Linq` 按 XML 解析，对应 `WordHost/inject_ids.py` |
 | 脚本闸门 | `xUnitHost/LispCheck.fs` |
 | 挂回闸门 | `xUnitHost/AttachGateTest` / `ExcelAttachTest` / `AcadAttachTest` |
 | 跨进程协作 | `xUnitHost/CollaborationTest` / `SecondProcessTest` |

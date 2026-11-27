@@ -40,18 +40,20 @@
 
 | 允许（结构标签） | 禁止（格式与残渣） |
 |---|---|
-| `h1`–`h6`、`p`、`ul`/`ol`/`li` | `style=` 属性、`<style>` 块、`<link rel=stylesheet>` |
+| `h1`–`h6`、`p`、`ul`/`ol`/`li` | `style=` 属性、`<style>` 块；正文内 `<link>` / `<script>` |
 | `table`/`thead`/`tbody`/`tr`/`th`/`td` | `width` / `border` / `align` / `valign` / `bgcolor` |
 | `br`、`a`（只留 `href`）、图片 | `<font>`、`<center>`、`<o:p>` 等 Word 残留 |
 | `strong`/`em`、非空 `span`、`blockquote`、`pre` | `<colgroup>`/`<col>`、`<header id="title-block-header">` 外壳 |
-| 每块一个稳定 `id` | 纯包裹 `<div>`、空 `<span>`、`<script>` |
+| 每块一个稳定 `id` | 纯包裹 `<div>`、空 `<span>`、正文内 `<script>` |
 
 具体清洗动作见 3.2；非空 `span` 为什么必须留（实测页码在 `span` 里），也在那里。
+
+唯一例外：`v_plus.html` 的 `<head>` 由 `inject_ids.py` 默认写入 `html/word.css`、`html/word.js` 两条工具引用，供预览/定位；它们不进正文、不写回 Word。`v_pandoc.html` 与写回件仍不带这些标签；用 `--no-tools` 可关闭。
 
 ### 它不是什么
 
 - **不是交付物**：交付是 Word。HTML 是会话期中间件，收摊可随目录一起删。
-- **不是视觉复刻**：不追 Word 版式；要看排版效果用 5.0 的临时 CSS，只进浏览器内存，不写进文件。
+- **不是视觉复刻**：不追 Word 版式；预览样式由 head 里的 `word.css` 提供，只影响浏览器显示，不进正文、不写回 Word。
 - **不是 Word 备份**：备份是原件副本，不能拿 HTML 顶。
 - **不是纯文本 / Markdown**：需要块级标签 + 稳定 id 才能按点定位、按点回写。
 
@@ -76,7 +78,7 @@ doc.docx --pandoc--> v_pandoc.html --洗残渣--> v_plus.html --注id--> v_plus.
 | 产物 | 内容 | 谁消费 |
 |---|---|---|
 | `v_pandoc.html` | pandoc 原样输出，改都不改 | 排错对照、重跑基线 |
-| `v_plus.html` | 去样式残渣 + 块级稳定 id | 修改轮（人工 + 大模型） |
+| `v_plus.html` | 去样式残渣 + 块级稳定 id + head 工具引用 | 修改轮（人工 + 大模型） |
 | `conv.json` | 源路径、完整命令、pandoc 版本、mtime、SHA256、非正文清单 | 写回轮与收摊 |
 
 工作目录 = HTML 文件夹 = `<源文件所在目录>\<源文件名>\`（文件夹名取源文件名，不含扩展名；与源文件同目录）。源文件本体不动，**不复制进包**；`v_pandoc` / `v_plus` / `conv.json` / `nonbody.md` 全部落这里。不进项目树，不污染仓库。
@@ -114,7 +116,7 @@ pandoc "D:\work\doc.docx" -f docx -t html -s --wrap=none --embed-resources \
 | `-f docx` | 显式声明输入格式 | 靠扩展名猜，猜错不报错直接出怪结果 |
 | `--metadata lang=zh-CN` | 标语言 | 可有可无，不影响正文 |
 
-不要的：`--extract-media`（与单文件目标相反）、`--number-sections`（编号属于格式）、任何 `--css` / `-V` / `-H` 注入（违反无格式契约）。
+不要的：`--extract-media`（与单文件目标相反）、`--number-sections`（编号属于格式）、任何 `--css` / `-V` / `-H` 注入（违反无格式契约）。工具引用不用 pandoc 参数，统一由 3.3 的 `inject_ids.py` 写进 head。
 
 `--metadata lang=zh-CN` 在 3.14 会打两条警告（缺 `translations/zh.yaml`、`Abstract` 无译名），不影响输出，忽略即可。
 
@@ -134,7 +136,7 @@ pandoc doc.docx -t html -s -o v_pandoc.html
 
 ### 3.2 洗残渣
 
-无格式契约只允许 `h1`–`h6`、`p`、`ul`/`ol`/`li`、`table`/`tr`/`th`/`td`、`br`、`a` 的 `href`、图片占位；`<strong>` / `<em>` 等语义内联保留，`blockquote` / `pre` 按原样保留（属于结构）。先查残留：
+正文的无格式契约只允许 `h1`–`h6`、`p`、`ul`/`ol`/`li`、`table`/`tr`/`th`/`td`、`br`、`a` 的 `href`、图片占位；`<strong>` / `<em>` 等语义内联保留，`blockquote` / `pre` 按原样保留（属于结构）；head 的工具引用例外见本节开头。先查正文残留：
 
 ```bash
 grep -c -i 'style=' v_pandoc.html
@@ -149,17 +151,28 @@ grep -c -i 'title-block-header' v_pandoc.html
 
 ### 3.3 注 id
 
-用 [inject_ids.py](inject_ids.py)。它只给缺 `id` 的块补号，已有 id 原样不动，所以能反复跑、能续号：
+用 [inject_ids.py](inject_ids.py)。它给缺 `id` 的块补号（已有 id 原样不动，可反复跑、可续号），并默认在 head 写入 `word.css` / `word.js` 两条工具引用；两条都已存在时不重复写。.NET 侧对应实现见 [OsHost/PlainHtmlIds.fs](../OsHost/PlainHtmlIds.fs)（`System.Xml.Linq` 按 XML 解析，要求良构输入）：
 
 ```bash
 python inject_ids.py "<源文件目录>\<源文件名>\v_plus.html"
 ```
 
-不给 `-o` 就原地改；想留中间态用 `-o v_plus.ids.html`。`--no-li` 跳过 `li`（列表项太多时用），`--width` 调序号位数。
+不给 `-o` 就原地改；想留中间态用 `-o v_plus.ids.html`。`--no-li` 跳过 `li`（列表项太多时用），`--width` 调序号位数；`--no-tools` 只补 id、不写 head 工具引用（用不着或要搬走文件时用）。
 
 **坑**：pandoc 3.14 会给标题自动写文本派生 id（如 `id="总则"`），`inject_ids.py` 按「已有 id 不动」跳过，所以标题常常拿不到 `h-001`；实测 87 个标题里 86 个是 pandoc 自带 id，只有题头 `h1` 得到 `h-001`。这些 id 与正文文字绑定，改标题就失效，且目录 `href="#总则"` 依赖它们。**默认保留**，别为了统一编号硬删；若必须全用 `h-00N`，要同时重映射所有 TOC `href`，不能只剥 id。
 
-### 3.4 登记
+### 3.4 良构校验
+
+pandoc 的 HTML 目标是 HTML5/XHTML polyglot，但 raw HTML 原样透传可能破坏 XML。注完 id 后用 XML 解析器严格验一遍，两份都要过：
+
+```powershell
+$f = "<源文件目录>\<源文件名>"
+python -c "import xml.etree.ElementTree as ET; ET.parse(r'$f\v_pandoc.html'); ET.parse(r'$f\v_plus.html'); print('OK')"
+```
+
+.NET 侧用 `OsHost.PlainHtmlIds.validate`，返回 `Ok ()` 或 `Error { Line; Position; Message }`。报错先修源（裸 `<br>`、裸 `defer`、未定义实体等），别在 HTML 里硬补；良构是 3.3 注入和后续修改轮的前提。
+
+### 3.5 登记
 
 ```powershell
 $f = "<源文件目录>\<源文件名>\v_plus.html"
@@ -167,7 +180,7 @@ Get-FileHash $f -Algorithm SHA256
 (Get-Item $f).LastWriteTimeUtc.ToString("o")
 ```
 
-两个值写进 `conv.json`。后续任何一轮复用前先核 mtime，对不上就重读，不拿旧缓存接着改。
+两个值写进 `conv.json`；head 工具引用路径另记 `headTools` 字段。后续任何一轮复用前先核 mtime，对不上就重读，不拿旧缓存接着改。
 
 ## 4. id 契约
 
@@ -193,25 +206,33 @@ Get-FileHash $f -Algorithm SHA256
 
 ## 5. 人机定位怎么用
 
-这一节是给第 4 步（多轮修改）备的工具，转完就能直接用。项目里放了两个辅助文件，**只作用于浏览器内存，不写回 HTML**：
+这一节是给第 4 步（多轮修改）备的工具，转完就能直接用。项目里放了两个辅助文件，**只作用于浏览器内存，不写回 HTML**；目录用途另见 `html/readme.md`：
 
 | 文件 | 用途 |
 |---|---|
-| `word-preview.css` | 给无格式 HTML 临时套一层接近 Word 的预览样式 |
-| `word-html-tools.js` | 公共定位脚本，暴露 `window.XH`，用于和大模型交换块坐标 |
+| `html/word.css` | 给无格式 HTML 临时套一层接近 Word 的预览样式（解决方案根目录 `html\`） |
+| `html/word.js` | 公共定位脚本，暴露 `window.XH`，用于和大模型交换块坐标（解决方案根目录 `html\`） |
 
 ### 5.0 加载方式
 
-浏览器打开 `v_plus.html` → DevTools Console。样式临时加载：
+浏览器直接打开 `v_plus.html` 即可：`inject_ids.py` 已把 CSS / JS 引用写进 head。下面两段只在生成时用了 `--no-tools`、或文件搬走导致 `file://` 路径失效时手动补，且同样不写盘：
 
 ```javascript
 var l = document.createElement('link');
 l.rel = 'stylesheet';
-l.href = 'file:///C:/Application%20Data/GitHub/xp44mm/xUnitHost/WordHost/word-preview.css';
+l.href = 'file:///C:/Application%20Data/GitHub/xp44mm/xUnitHost/html/word.css';
 document.head.appendChild(l);
 ```
 
-脚本把 `word-html-tools.js` 全文粘进 Console 回车即可。常用：
+JS 兜底（同样临时注入 head）：
+
+```javascript
+var s = document.createElement('script');
+s.src = 'file:///C:/Application%20Data/GitHub/xp44mm/xUnitHost/html/word.js';
+document.head.appendChild(s);
+```
+
+若不便使用 `file://` 路径，就把 `html/word.js` 全文粘进 Console 回车。常用：
 
 | 调用 | 作用 |
 |---|---|
@@ -243,8 +264,10 @@ document.head.appendChild(l);
 | 表格 | 行列数与原文一致，合并单元格按清单标注 |
 | 图片 | 全部内联可见，无 404 |
 | 字符 | `&`、`<`、`>`、引号已转义，中文无 `□` |
+| XML 良构 | `v_pandoc` / `v_plus` 严格 XML 解析通过：无裸 `<br>`、裸布尔属性、未定义实体、裸 `&`；.NET 用 `OsHost.PlainHtmlIds.validate` |
 | 非正文 | 批注、修订、域、页眉页脚、脚注尾注已单独列清单，未混进正文 |
 | 残渣 | `v_plus` 无 `style=`、无 `<style>`、无 `<col>`、无 `title-block-header` 外壳；`<a>` 仅 `href` |
+| 工具引用 | `v_plus` head 含 `word.css` / `word.js` 两条引用（`--no-tools` 时除外）；正文无 `<link>` / `<script>`；`v_pandoc` 无引用 |
 | 定位 | 注入 id 唯一；统计 pandoc 自带标题 id 数量并登记 |
 | 编码 | `v_plus` 为 UTF-8 BOM + CRLF，末尾 CRLF |
 | 元数据 | `conv.json` 里命令、pandoc 版本、mtime、SHA256 齐全 |
@@ -271,7 +294,7 @@ document.head.appendChild(l);
 
 - **视觉细节**：首行缩进、段前段后、行距、页边距全部不进 HTML。段落只剩 `<p>`，排版细节按设计丢失。
 - **复杂元素**：文本框、艺术字、页眉页脚、脚注尾注、复杂合并表格，转出来常缺或变形，先记清单再人工补。
-- **定位符**：不注入稳定 id；第 3.3 步自己做。它自带的标题 id 由文字派生，改文案就失效，不能当稳定坐标。
+- **定位符**：不注入稳定 id，也不带预览 CSS / 定位 JS；第 3.3 步一起注入。它自带的标题 id 由文字派生，改文案就失效，不能当稳定坐标。
 - **批注 / 修订**：批注不导出；修订只有 `--track-changes=all` 时才以 `span` 出现，而那会把修订混进正文——违反契约，所以仍走 `accept` + 单独清单。
 
 一句话：pandoc 是**结构转换**，不是**视觉复刻**。别拿它比 Word 排版，也别指望它替你做语义清洗。
@@ -286,8 +309,9 @@ HTML 文件夹里的 `conv.json` 至少写这些字段：
 | `htmlDir` | HTML 文件夹绝对路径：`<源文件所在目录>\<源文件名>\` |
 | `docMtimeUtc` / `docSha256` | 源文件指纹，证明只读未改 |
 | `htmlPath` | `v_plus.html` 绝对路径 |
-| `htmlMtimeUtc` | 3.4 取到的值 |
-| `htmlSha256` | 3.4 取到的值 |
+| `htmlMtimeUtc` | 3.5 取到的值 |
+| `htmlSha256` | 3.5 取到的值 |
+| `headTools` | head 工具引用路径、生成方式、`optOut`（`--no-tools`）与适用范围 |
 | `pandocPath` / `pandocSha256` | 转换基线，重跑对照用 |
 | `pandocVersion` / `cmd` | 实际执行的那条命令 |
 | `nonBodyList` | 批注/修订/域/页眉页脚/脚注尾注清单路径 |

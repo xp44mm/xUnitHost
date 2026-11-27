@@ -1,10 +1,12 @@
-﻿/* word-html-tools.js
- * 改 HTML 期间的人机定位公共脚本。只操作浏览器内存 DOM，不写回 v_pandoc/v_plus。
+﻿/* word.js
+ * 改 HTML 期间的人机定位公共脚本。只操作浏览器内存 DOM，不写回 Word。
+ *
+ * inject_ids.py 默认把本文件引用写进 v_plus.html 的 head；打开页面后直接调用 XH。
+ * 若生成时用了 --no-tools，可在 Console 临时注入 script 节点或粘贴本文件全文。
  *
  * 用法：
  *   1. 浏览器打开 v_plus.html；
- *   2. DevTools Console 粘贴本文件全部内容；
- *   3. 调用 XH.list() / XH.copyList() / XH.show('p-012') / XH.info() / XH.check()。
+ *   2. DevTools Console 调用 XH.list() / XH.copyList() / XH.show('p-012') / XH.info() / XH.check()。
  *
  * 暴露：window.XH
  */
