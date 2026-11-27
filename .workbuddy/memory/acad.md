@@ -12,13 +12,13 @@
 - 全库迁移走 `XH_XD_MIGRATE` / `XH_XD_MIGRATE_VERIFY` + Fact `迁移Xdata PID_CONNECTION改名并清系统段`；recipe `Valve|PID_CONNECTION|VALVE|-2,0|1,0|2,0|-1,0` 给 Valve 补回原两点向数据。默认只写副本，`XH_XD_MIGRATE_COMMIT=1` 才逐图备份到 `%TEMP%` 落盘。
 - 2026-11-22 实落盘：`Cuishengli PnID` 下 5 张 DWG 共迁移 101 块；`AcDbBlockRepETag`/`AcDbDynamicBlockGUID`/`Pipe_Routing`/`PID_PORTS` 残留均为 0。18:38 追加：用户批准后把 `AcDbDynamicBlockTrueName` 也加入 `migrateDrops`，复跑迁移删 32 块，5 图原件现只剩 `PID_CONNECTION`（91 块），所有系统段残留 0。
 - 消费方同步改名：`PidPorts.AppName`、`XhXdata.listXdata`、`XhBlockReplace.appName` 均读 `PID_CONNECTION`；改完用 `P&ID XDATA端子 真图清点` 验证导出 46 块。
-- 日志过滤坑：`Probe.line` 标签后补空格，形如 `[AcadMgdHost] MIG        ...`；按 `"] MIG|"` 过滤会全漏，要用 `"] MIG "`。
+- 日志过滤坑：`Probe.line` 标签后补空格，形如 `[AccoreConsole] MIG        ...`；按 `"] MIG|"` 过滤会全漏，要用 `"] MIG "`。
 - 按句柄查块定义 XData（2026-11-24）：`XH_XD_HANDLE`（env `XH_XD_HANDLE`=十六进制句柄，不带 0x）→ `XhXdata.showByHandle`；host 侧 `XhXdataRunner.ShowHandle`，Fact `按句柄查看块定义XData 当前图纸引用`。`db.GetObjectId(false, Handle(int64), 0)` → `BlockReference.BlockTableRecord` 直达 BLOCK_RECORD，绕开 AutoLISP 读不到块表记录 XData 的限制；原件只读，跑 %TEMP% 副本。
 - 圆设备块 AP 约定（2026-11-24）：Combustion Engine / Electric Motor / Drive 的块内圆中心 (0,0)、r=2；4 AP 落四象限点 `(2,0)/(0,2)/(-2,0)/(0,-2)`，方向径向朝内；写回 Fact `三个设备块AP点改到圆四象限`（默认预演，`XH_XD_QUAD_COMMIT=1` 才落盘）。`XH_XD_SHOW` 打印点为 `1010|(x,y,z)` 单组码。
 
 ## 挂回与命令
 
-- 只用 `AutoCADHost.AutoCADTask`：按 PID `GetApplicationAsync`；命令等 EndCommand，LISP 等 EndLisp。不手拼 `SendCommand`、不自订阅事件。
+- 只用 `InterOp.AutoCADTask`：按 PID `GetApplicationAsync`；命令等 EndCommand，LISP 等 EndLisp。不手拼 `SendCommand`、不自订阅事件。
 - 真机闸门 `XUNITHOST_ACAD_PID`，没设就 Skip；acad 没有隐藏启动，别为无关任务拉起它。
 - 命令串自带换行；`SendCommand` 返回不等于完成；`EndLisp` 也不等于成功，要结果文件。
 - LISP 文件 GBK+CRLF、路径正斜杠；写值用 `vl-princ-to-string`，不用 `itoa`；`(getvar "PID")` 不存在，身份写 `DWGNAME`／`ACADVER`。
@@ -26,11 +26,11 @@
 - 冷启动不靠 `IsQuiescent` 轮询；旧 `Ready.fs` 已删除。测试优先只读，写入用临时图，绝不往用户当前图加实体。
 - 2026-11-27 真机探测发现：`AcadAttachTest` 的 `readSettled` 用 `Encoding.UTF8` 读 LISP 结果文件，而 LISP 写本地 ANSI(GBK)；图纸名含全角 `－` 时 `Should.equal` 失败。按既有约定应走 `OsHost.TextFile.decodeAllLinesAsync`，不自己指定 UTF-8。
 
-## AcadMgdHost / accoreconsole
+## AccoreConsole / accoreconsole
 
-- 插件只引 `acdbmgd.dll` + `accoremgd.dll`（`Private=false`），不引 `acmgd`／UI DLL／`OsHost`。
+- Core Console 侧只引 `acdbmgd.dll` + `accoremgd.dll`（`Private=false`），不引 `acmgd` / UI DLL；合并后 `InterOp` 与 `OsHost` 依赖合法，但 NETLOAD 运行链不得碰它们。
 - 合并主项目 `AcadHost.dll` 的 NETLOAD 必须从 `AcadHost/bin/Debug/netstandard2.0/` 加载：该目录带 `System.Memory` / `System.Buffers` 等 netstandard2.0 依赖。若从 `xUnitHost/bin/Debug/net10.0/` 加载同名 DLL，依赖不全 → NETLOAD 静默失败（脚本只回 `nil`，无插件日志，后续命令「未知命令」）。
-- 合并后守卫契约：`AcadMgdGuardTest` 指向 `AcadHost.dll`；仅禁 `acmgd` / UI / Editor，放行 `Autodesk.AutoCAD.Interop(.Common)` 与 `OsHost`；mgd 引用 `Private=false`，Interop `Private=true`。`AcadMgdHost` / `AutoCADHost` 仅留档，不进 slnx。写命令 Fact 用 `XH_TBLROW_AUTORUN=1` 绕过无头命令注册，副本建 `TABLE_ROW` 后独立重开核验。
+- 合并后守卫契约：`AcadMgdGuardTest` 指向 `AcadHost.dll`；仅禁 `acmgd` / UI / Editor，放行 `Autodesk.AutoCAD.Interop(.Common)` 与 `OsHost`；mgd 引用 `Private=false`，Interop `Private=true`。旧 `AcadMgdHost/` / `AutoCADHost/` 仅留档；合并目录为 `AccoreConsole/` / `InterOp/`，不进 slnx 的是旧目录。写命令 Fact 用 `XH_TBLROW_AUTORUN=1` 绕过无头命令注册，副本建 `TABLE_ROW` 后独立重开核验。
 - `Application` 在 AcMgd.dll；无头取库优先 `HostApplicationServices.WorkingDatabase`。
 - `.scr` 用 `/i` 种子 DWG + 绝对路径 `/s`，先 `secureload 0`；`run.cmd` 纯 ASCII、CRLF、无 BOM。
 - `Console.Out` 被重定向到 `%TEMP%\accc*.tmp`，插件另写 `ACADMGDHOST_LOG`。
@@ -57,7 +57,7 @@
 - 符号库块名变化后，检查 `PidPipe.fs` 的 `portTable` 是否仍引用旧名；不要默认两者已同步。
 
 ## 表行块定义（2026-11-24）
-- `AcadMgdHost/XhTableRow.fs` + `XH_TBLROW` / `XH_TBLROW_VERIFY`：新图里建 `TABLE_ROW`（原点 0,行高/2；行高 4、字高 3、12 个单行 ATTDEF、列宽合计 200、15 条边框/分隔线），`XH_TBLROW_OUT` 指定落盘路径。
+- `AccoreConsole/XhTableRow.fs` + `XH_TBLROW` / `XH_TBLROW_VERIFY`：新图里建 `TABLE_ROW`（原点 0,行高/2；行高 4、字高 3、12 个单行 ATTDEF、列宽合计 200、15 条边框/分隔线），`XH_TBLROW_OUT` 指定落盘路径。
 - 无头执行时必须设 `XH_TBLROW_AUTORUN=1`：`CommandMethod` 在 accoreconsole 里不注册，命令入口不生效；改由 `IExtensionApplication.Initialize` 调 define + verify。
 - accoreconsole 调用要用 PowerShell：Git Bash 会把 `/i`、`/s` 开关按 POSIX 路径转换，脚本根本没送进去，表现是启动后永久挂起（只打印几条「命令:」）。
 - `.scr` 不能带 UTF-8 BOM，否则同样挂起；纯 ASCII + CRLF 无 BOM。stdout 是 UTF-16LE，按字节落盘再解码。

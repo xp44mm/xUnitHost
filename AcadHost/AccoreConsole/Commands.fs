@@ -1,4 +1,4 @@
-﻿namespace AcadMgdHost
+﻿namespace AccoreConsole
 
 open System
 open System.Reflection

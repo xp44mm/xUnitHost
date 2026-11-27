@@ -1,7 +1,7 @@
 ﻿/// P&ID 表行块：只读探查模板块定义（PID_DATAROW），供新建 PID_ELEMENT_ROW 参照。
 /// 只在 accoreconsole 里跑；只引 acdbmgd + accoremgd；输出一律走 Probe.line。
 /// XH_ELROW_BLOCKS：竖线分隔的块名，空=PID_DATAROW。
-module AcadMgdHost.XhElementRow
+module AccoreConsole.XhElementRow
 
 open System
 open System.Globalization

@@ -3,11 +3,11 @@
 ///   复制副本到 %TEMP% → 生成 .lsp/.scr → accoreconsole /i + /s → 报告落盘 → 解析成表。
 ///   原件只读；不碰用户开着的 acad.exe；整条链只依赖 accoreconsole.exe。
 ///
-/// 【为什么归在 xUnitHost，而不是 AcadMgdHost.dll】
+/// 【为什么归在 xUnitHost，而不是 AcadHost.dll 的 AccoreConsole 侧】
 ///   这是**主机侧**代码：运行在你自己的进程里，负责「另起一个 accoreconsole.exe」；
-///   而 AcadMgdHost.dll 是「被 accoreconsole NETLOAD 加载」的插件，方向正好相反。
-///   插件是 netstandard2.0、只引用 acdbmgd/accoremgd、明确不引用 OsHost；
-///   这一份却要用 OsHost.TextFile 和 .NET 5+ 的 WaitForExitAsync，编进插件既编不过也不该编。
+///   而 AccoreConsole 侧是「被 accoreconsole NETLOAD 加载」的插件，方向正好相反。
+///   旧约定「插件只引 acdbmgd/accoremgd、不引 OsHost」已随合并收窄为「NETLOAD 运行链不碰 acmgd/UI」；
+///   这一份却要用 OsHost.TextFile 和 .NET 5+ 的 WaitForExitAsync，编进插件侧既编不过也不该编。
 ///   归属：物理就在 xUnitHost/ 目录，由 xUnitHost.fsproj 的 <Compile Include="DwgProbeHost.fs" /> 本地编译；
 ///   不用 Link 链接到别的项目，插件 fsproj 完全不登记它。
 ///   合规守卫 CoreGuard 断言插件的 <Compile> 清单里不得出现本文件。

@@ -2,14 +2,14 @@
 /// 输出一律走 Console.WriteLine —— accoreconsole 是控制台进程，
 /// Editor.WriteMessage 和任何 UI 类型都不可用（acmgd.dll 也绝不能引）。
 
-module AcadMgdHost.Probe
+module AccoreConsole.Probe
 
 open System
 open System.Reflection
 open System.Runtime.Versioning
 open Autodesk.AutoCAD.DatabaseServices
 
-let private tag = "[AcadMgdHost]"
+let private tag = "[AccoreConsole]"
 
 /// accoreconsole 会把 Console.Out 重定向到 %TEMP%\accc* 临时文件，外层 stdout 里看不到。
 /// 所以额外往 ACADMGDHOST_LOG 指定的文件写一份，脚本 / Fact 才有稳定可读的回信。

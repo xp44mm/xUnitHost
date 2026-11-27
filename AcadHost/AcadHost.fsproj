@@ -1,10 +1,10 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    合并实验项目：同时包含 AutoCADHost（外部 COM 客户端）与 AcadMgdHost（accoreconsole NETLOAD 插件）的全部源码。
+    合并项目：同时包含 InterOp（外部 COM 客户端）与 AccoreConsole（accoreconsole NETLOAD 插件）的全部源码。
     配置口径沿用 xUnitHost：x64、LangVersion latest、FSharp.Core 11.0.101、NuGetAudit false。
     编译清单里 AssemblyInfo.fs 必须放在最后（程序集级属性要求）。
-    原 AutoCADHost / AcadMgdHost 与 xUnitHost 的引用关系不变；本项目只做合并验证。
+    旧 AutoCADHost / AcadMgdHost 目录仅作源码留档；本项目是唯一参与编译的 AutoCAD 合并程序集。
   -->
   <PropertyGroup>
     <OutputType>Library</OutputType>
@@ -19,22 +19,22 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- AutoCADHost：外部 COM 客户端 -->
-    <Compile Include="AutoCADHost/EventPair.fs" />
-    <Compile Include="AutoCADHost/AcadBeginEnd.fs" />
-    <Compile Include="AutoCADHost/Application.fs" />
-    <Compile Include="AutoCADHost/AutoCADTask.fs" />
+    <!-- InterOp：外部 COM 客户端 -->
+    <Compile Include="InterOp/EventPair.fs" />
+    <Compile Include="InterOp/AcadBeginEnd.fs" />
+    <Compile Include="InterOp/Application.fs" />
+    <Compile Include="InterOp/AutoCADTask.fs" />
 
-    <!-- AcadMgdHost：accoreconsole 进程内插件 -->
-    <Compile Include="AcadMgdHost/Probe.fs" />
-    <Compile Include="AcadMgdHost/XhXdata.fs" />
-    <Compile Include="AcadMgdHost/XhBlockReplace.fs" />
-    <Compile Include="AcadMgdHost/XhBlockAttr.fs" />
-    <Compile Include="AcadMgdHost/XhTableRow.fs" />
-    <Compile Include="AcadMgdHost/XhElementRow.fs" />
-    <Compile Include="AcadMgdHost/Commands.fs" />
+    <!-- AccoreConsole：accoreconsole 进程内插件 -->
+    <Compile Include="AccoreConsole/Probe.fs" />
+    <Compile Include="AccoreConsole/XhXdata.fs" />
+    <Compile Include="AccoreConsole/XhBlockReplace.fs" />
+    <Compile Include="AccoreConsole/XhBlockAttr.fs" />
+    <Compile Include="AccoreConsole/XhTableRow.fs" />
+    <Compile Include="AccoreConsole/XhElementRow.fs" />
+    <Compile Include="AccoreConsole/Commands.fs" />
     <!-- 程序集级属性必须在编译顺序最后一个文件 -->
-    <Compile Include="AcadMgdHost/AssemblyInfo.fs" />
+    <Compile Include="AccoreConsole/AssemblyInfo.fs" />
   </ItemGroup>
 
   <ItemGroup>

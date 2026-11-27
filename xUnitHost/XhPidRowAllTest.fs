@@ -11,12 +11,12 @@ open Xunit
 open FSharp.xUnit
 open Autodesk.AutoCAD.Interop
 open Autodesk.AutoCAD.Interop.Common
-open AutoCADHost
+open InterOp
 open ExcelHost
 open OsHost
 open Microsoft.Office.Interop.Excel
 
-module AutoCADTask = AutoCADHost.AutoCADTask
+module AutoCADTask = InterOp.AutoCADTask
 
 module internal PidRowsAll =
 

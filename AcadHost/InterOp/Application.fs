@@ -12,7 +12,7 @@
 /// 连固定 STA 线程的队列都不排；合格才把 findOnSta 排进 Sta.runAsync，
 /// Result.Error 由 unwrap 抛成异常，被 runAsync 的 TaskCompletionSource 置成 faulted。
 /// await 之后要用这个 RCW，仍得包一层 OsHost.Sta.run（COM 对象只在 STA 上用）。
-namespace AutoCADHost
+namespace InterOp
 
 open System
 open System.Threading.Tasks

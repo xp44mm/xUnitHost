@@ -26,14 +26,14 @@ open System.Threading.Tasks
 open Xunit
 open FSharp.xUnit
 open Autodesk.AutoCAD.Interop
-open AutoCADHost
+open InterOp
 open OsHost
 
-/// 库里的 `AutoCADHost.AutoCADTask` 模块与 `System.Threading.Tasks.Task` 同名，这里起个别名免得每次写全名。
+/// 库里的 `InterOp.AutoCADTask` 模块与 `System.Threading.Tasks.Task` 同名，这里起个别名免得每次写全名。
 /// 成品入口全在 `Task.fs`：挂回 `GetApplicationAsync`、命令 `sendCommandAsync`、
 /// LISP `sendLispAsync`（不等）/ `runLispAsync`（等后缀标记）；`Application.fs` 只留 checkPid / findOnSta / unwrap 这些零件。
 /// LISP 和命令一样都收**文档**（IAcadDocument），SendCommand 在文档上。
-module AutoCADTask = AutoCADHost.AutoCADTask
+module AutoCADTask = InterOp.AutoCADTask
 
 /// LISP 侧的小工具：路径、结果文件、脚本正文。都是纯函数，放在类前面。
 module internal AcadScript =

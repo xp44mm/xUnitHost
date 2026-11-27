@@ -9,10 +9,10 @@ open Xunit
 open FSharp.xUnit
 open Autodesk.AutoCAD.Interop
 open Autodesk.AutoCAD.Interop.Common
-open AutoCADHost
+open InterOp
 open OsHost
 
-module AutoCADTask = AutoCADHost.AutoCADTask
+module AutoCADTask = InterOp.AutoCADTask
 
 type XhVisualOrderApplyTest(output: ITestOutputHelper) =
     [<GuardedFact>]

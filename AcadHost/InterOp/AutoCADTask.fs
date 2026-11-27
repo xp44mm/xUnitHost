@@ -1,7 +1,7 @@
 ﻿/// 线程规约（与 SendCommand 一致，下面全部适用）：必须在挂着 RCW 的那条 STA 线程上调用，
 /// start 也在调用线程上同步执行。Async 版不改变这条 —— 它只把结果转成 Async，不替你切 STA；
-/// 要排进固定 STA，套 `OsHost.Sta.runAsync(fun () -> AutoCADHost.AutoCADTask.xxx ...)`。
-module AutoCADHost.AutoCADTask
+/// 要排进固定 STA，套 `OsHost.Sta.runAsync(fun () -> InterOp.AutoCADTask.xxx ...)`。
+module InterOp.AutoCADTask
 open System
 open System.Diagnostics
 open System.Runtime.ExceptionServices

@@ -5,7 +5,7 @@
 ///   · 12 个 AttributeDefinition（单行文字），字高 3，字段长度 = 列宽；
 ///   · 保存一份块参照到模型空间，打开图即可看见这一行；
 ///   · 用 XH_TBLROW_OUT 指定输出 DWG 全路径。
-module AcadMgdHost.XhTableRow
+module AccoreConsole.XhTableRow
 
 open System
 open System.Globalization

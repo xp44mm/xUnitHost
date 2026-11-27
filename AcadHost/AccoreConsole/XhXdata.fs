@@ -21,7 +21,7 @@
 /// recipe 每行（竖线分隔，字段数可变）：
 ///   blockName|appName|KIND|AP1x,AP1y|AP1dx,AP1dy|AP2x,AP2y|AP2dx,AP2dy|...
 ///   接入点数量 N = (字段数 - 3) / 2；Z 恒为 0.0（二维图）。
-module AcadMgdHost.XhXdata
+module AccoreConsole.XhXdata
 
 open System
 open System.Globalization

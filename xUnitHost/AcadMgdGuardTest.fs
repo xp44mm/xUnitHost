@@ -1,6 +1,6 @@
-﻿/// 合并插件 AcadHost.dll 的合规守卫（原 AcadMgdHost 守卫已随合并迁移）。
+﻿/// 合并插件 AcadHost.dll 的合规守卫（旧插件守卫已随合并迁移到合并产物）。
 ///
-/// 合并契约：AcadHost.dll 同时承载 AutoCADHost（COM 客户端）与 AcadMgdHost（Core Console 插件）。
+/// 合并契约：AcadHost.dll 同时承载 InterOp（COM 客户端）与 AccoreConsole（Core Console 插件）。
 /// 因此 Interop + OsHost 是合法依赖；铁律收窄为「NETLOAD 运行链绝不碰 acmgd / UI / Editor API」：
 ///   ① 读编译产物 PE 元数据的 AssemblyRef / TypeRef 表 —— 产物是最终证据；
 ///   ② 读 fsproj，断言两个 mgd DLL Private=false、两个 Interop DLL Private=true、依赖 OsHost；

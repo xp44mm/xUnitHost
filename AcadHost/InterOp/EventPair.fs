@@ -17,7 +17,7 @@
 ///   4. **一定退订**：成功、超时、取消、启动抛异常，四条路都在 finish 里退订，不在用户实例上留连接点。
 ///
 /// 这一层不认任何 COM 类型（AcadApplication 之类），所以 Word / Excel / 任意 .NET 事件都能套。
-namespace AutoCADHost
+namespace InterOp
 
 open System
 open System.Diagnostics

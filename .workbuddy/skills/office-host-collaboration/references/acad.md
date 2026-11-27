@@ -4,8 +4,8 @@
 
 ## 两条路线
 
-- `AutoCADHost`：完整版 acad.exe 的 COM 驱动，按 PID 挂回。
-- `AcadMgdHost`：accoreconsole 内 NETLOAD 的 netstandard2.0 插件；不经过 COM／ROT／HWND／会话地址。
+- `AcadHost/InterOp`（命名空间 `InterOp`）：完整版 acad.exe 的 COM 驱动，按 PID 挂回。
+- `AcadHost/AccoreConsole`（命名空间 `AccoreConsole`）：accoreconsole 内 NETLOAD 的 netstandard2.0 插件；不经过 COM／ROT／HWND／会话地址。
 
 ## 命令与 LISP 判据
 
@@ -34,9 +34,9 @@
 - 中文图层施工单写 GBK(936)；读结果文件用 `TextFile.decodeAllLinesAsync`，不猜编码。
 - 用户已有 acad 时优先只读命令，如 `_.DIST`，别往当前图加 LINE／CIRCLE。
 
-## AcadMgdHost 插件
+## AccoreConsole 插件（AcadHost 内）
 
-只引：
+Core Console 侧只引（合并后同一程序集还含 `InterOp` 与 `OsHost`，NETLOAD 运行链不得碰它们）：
 
 ```text
 C:\Program Files\Autodesk\AutoCAD 2020\acdbmgd.dll
@@ -44,7 +44,7 @@ C:\Program Files\Autodesk\AutoCAD 2020\accoremgd.dll
 Private=false
 ```
 
-不引 `acmgd.dll`／AcCui／AdUIMgd 等 UI DLL，不引 `OsHost`。`Application` 在 AcMgd.dll；无头取当前库优先 `HostApplicationServices.WorkingDatabase`。
+不引 `acmgd.dll`／AcCui／AdUIMgd 等 UI DLL；mgd 运行链不用 Editor/UI API。合并后 Interop DLL `Private=true` 合法，`OsHost` 依赖合法。`Application` 在 AcMgd.dll；无头取当前库优先 `HostApplicationServices.WorkingDatabase`。
 
 - `Probe.fs`：程序集／TFM／宿主／CLR 横幅和模型空间实体数；日志同时写 `ACADMGDHOST_LOG`。
 - `Commands.fs`：`XH_HELLO` / `XH_DB`；`AssemblyInfo.fs` 注册 `ExtensionApplication` / `CommandClass`。

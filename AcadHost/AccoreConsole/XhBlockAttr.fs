@@ -6,7 +6,7 @@
 ///
 /// 只动块定义内部的 AttributeDefinition 实体，不碰：几何实体、块表记录本身的 Xdata（业务应用）、
 /// 块参照（INSERT）及其 AttributeReference、块名。任一异常整体 Abort，改后的副本不落盘。
-module AcadMgdHost.XhBlockAttr
+module AccoreConsole.XhBlockAttr
 
 open System
 open Autodesk.AutoCAD.DatabaseServices

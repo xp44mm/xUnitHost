@@ -6,7 +6,7 @@
 ///   - 目标块名保持不变（执行机构在目标图里去掉了 Topology 后缀，源块名可不同）；
 ///   - 从源块定义读取 PID_CONNECTION Xdata，注册应用名后写到目标块定义，读回逐项核对；
 ///   - 任一条失败就整体 Abort，改后的副本不落盘。
-module AcadMgdHost.XhBlockReplace
+module AccoreConsole.XhBlockReplace
 
 open System
 open System.Collections.Generic

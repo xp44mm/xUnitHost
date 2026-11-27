@@ -4,7 +4,7 @@
 ///   · 连接点必须与 RCW 同公寓 → 订阅请在 OsHost.Sta.run 那条固定 STA 线程上做；
 ///   · 退订同样要回那条线程 → 传 options.Unsubscribe（例如 `Sta.run(fun () -> s.Dispose())`）。
 ///
-/// 成品入口（Task 版）都在 AutoCADHost/Task.fs；这里只管订阅，不造 Task。
+/// 成品入口（Task 版）都在 InterOp/AutoCADTask.fs；这里只管订阅，不造 Task。
 ///
 /// LISP 不是「没有事件」而是**应用级 / 文档级**的 BeginLisp / EndLisp（含 LispCancelled）：
 /// 整段表达式算一个整体，内部的 (command "_.LINE" ...) 各自另有 BeginCommand/EndCommand。
@@ -14,7 +14,7 @@
 /// 而 AcadApplication 本身实现了 _DAcadApplicationEvents_Event —— 所以 `:?>` 做一次 QI 就拿到了，
 /// 不必猜类型；add_/remove_ 都挂在这张事件接口上，不在 IAcadApplication 上。
 /// 委托类型名由 tlbimp 按事件参数生成（_DAcadApplicationEvents_<事件名>EventHandler）。
-namespace AutoCADHost
+namespace InterOp
 
 open System
 open Autodesk.AutoCAD.Interop
