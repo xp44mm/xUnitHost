@@ -91,7 +91,7 @@ xUnitHost 站在 F# + .NET + xunit 三个成熟生态上，借它们的现有特
 | 挂回闸门 | `xUnitHost/AttachGateTest` / `ExcelAttachTest` / `AcadAttachTest` |
 | 跨进程协作 | `xUnitHost/CollaborationTest` / `SecondProcessTest` |
 | 外部无头进程 | `xUnitHost/DwgProbeHost` / `DwgProbeTest` |
-| 一键跑测试 | `xUnitHost/run-facts.sh` |
+| 跑 Fact 的编排（编译 → 跑 → 对比现场） | `OsHost/FactRunner.fs` |
 
 ## 挂回与身份（四家统一）
 

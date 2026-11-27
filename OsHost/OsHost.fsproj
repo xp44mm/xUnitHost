@@ -21,6 +21,8 @@
     <Compile Include="Paths.fs" />
     <Compile Include="Errors.fs" />
     <Compile Include="Process.fs" />
+    <!-- 跑 Fact 的编排：找根 → 编译 → 起 xUnitHost.exe → 对比现场（原 scripts/run-facts.sh） -->
+    <Compile Include="FactRunner.fs" />
     <Compile Include="Win32.fs" />
     <Compile Include="COM.fs" />
     <!-- COM 消息过滤器：把「对方忙」的拒绝变成 COM 自己重试（线程级，STA 启动时挂上） -->
@@ -30,7 +32,7 @@
     <Compile Include="STA.fs" />
     <!-- 读文本：BOM 优先 + 无 BOM 的 UTF-8/GBK/ASCII 歧义判定；短名称注册也在这一份 -->
     <Compile Include="TextFile.fs" />
-    <!-- 无格式 HTML 当 XML：System.Xml.Linq 补块级 id + head 工具引用（inject_ids.py 的 .NET 版） -->
+    <!-- 无格式 HTML 当 XML：补块级 id + head 工具引用 + 良构校验（唯一实现） -->
     <Compile Include="PlainHtmlIds.fs" />
     <!-- ROT 的两个方向：注册名 ↔ 进程号（名字最后一段就是 pid；反查要枚举 ROT） -->
     <Compile Include="Rot.fs" />

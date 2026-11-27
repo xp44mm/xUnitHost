@@ -17,7 +17,7 @@ XUNITHOST_RUN_FACTS=1 xUnitHost/bin/Debug/net10.0/xUnitHost.exe -method "*关键
 - 只单跑相关 Fact，不默认全量（`-a`）。
 - `-m` 已废弃：报 unknown option 却可能退出 0，不能当通过；过滤用 `-method`。
 - `-showLiveOutput` 不能省，否则 xunit 收走 output，只剩 Summary。
-- 便捷脚本：`bash xUnitHost/run-facts.sh -m "*关键字*"`（脚本自己的 `-m` 会转成 exe 的 `-method`）。
+- 便捷跑测试：`OsHost.FactRunner.run`（编译 → 跑 `-method` → 对比现场），替代原 `run-facts.sh`；API 与调用示例见 [OsHost README](../OsHost/README.md)。
 
 ## 代码规范
 

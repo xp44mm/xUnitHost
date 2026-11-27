@@ -46,6 +46,36 @@ OsHost.PlainHtmlIds.validate    : path:string -> Result<unit, ValidationIssue>
 
 `Rot.parse`／`build` 只做纯字符串处理，不认识具体软件前缀；前缀和身份核对归各 host。
 
+## 跑 Fact 的编排（`OsHost/FactRunner.fs`）
+
+原 `xUnitHost/run-facts.sh` 的 F# 版：找根 → 编译 → 起 `xUnitHost.exe` → 对比现场。
+
+```fsharp
+OsHost.FactRunner.defaults : Options
+OsHost.FactRunner.findRoot : string -> string option           // 向上找 xUnitHost.slnx
+OsHost.FactRunner.snapshot : unit -> Row list                  // WINWORD / EXCEL / acad 现成进程
+OsHost.FactRunner.added    : Row list -> Row list -> Row list  // 跑完新出现的（按 pid 差集）
+OsHost.FactRunner.describe : Outcome -> string list            // 「现场」段落，可直接 Report.line
+OsHost.FactRunner.run      : Options -> Task<Result<Outcome,string>>
+```
+
+- `Options`：`Method`（对应 `-method`）、`All`（`-a`）、`Build`（`-n` 的取反）、`StartDirectory`。
+- `run` 先按 `StartDirectory` 向上找 `xUnitHost.slnx`，找不到再试当前工作目录；子进程固定带 `-noColor -showLiveOutput`，输出直通控制台。
+- 只统计 `WINWORD` / `EXCEL` / `acad` 三个映像：`Before` 是用户手上的（测试没碰），`Added` 是本次新起的（默认留着交差，不算失败，只供确认有无意外泄漏）。
+- 找不到根、编译失败、exe 不存在都返回 `Error`；否则 `Outcome` 带两个退出码。
+
+调用示例（写进 xUnitHost 的 Fact）：
+
+```fsharp
+let opts = { FactRunner.defaults with Method = "*挂回*" }
+
+match! FactRunner.run opts with
+| Error e -> failwith e
+| Ok o ->
+    for line in FactRunner.describe o do Report.line line
+    Should.equal 0 o.ExitCode
+```
+
 ## 文本读取（`OsHost/TextFile.fs`）
 
 ```fsharp
@@ -60,11 +90,11 @@ OsHost.lines / OsHost.dec           : string -> Task<string * string[]>
 
 ## 无格式 HTML 当 XML 注入 id（`OsHost/PlainHtmlIds.fs`）
 
-`inject_ids.py` 的 .NET 版，只依赖 `System.Xml` / `System.Xml.Linq`：
+依赖 `System.Xml` / `System.Xml.Linq`：
 
 - `inject` 在内存 `XDocument` 上原地改；`injectFile` 读写文件，返回输出路径与 `Stats`。
 - 按 XHTML 命名空间匹配元素（`XName`），`id` 是无命名空间属性；已有 `id` 不动，按前缀续号。
-- `defaults` 与 Python 一致：补 `li`、序号宽 3、写 head 工具引用；`{ defaults with InjectTools = false }` 对应 `--no-tools`。
+- `defaults`：补 `li`、序号宽 3、写 head 工具引用；`{ defaults with InjectTools = false }` 只补 id、不写引用。
 - head 引用幂等；脚本用 `defer="defer"`，保持 HTML5/XHTML polyglot 兼容。
 - 解析保留空白，写回还原 UTF-8 BOM + CRLF；XML 解析会把 CRLF 规范成 LF，写回时用 `NewLineHandling.Replace` 还原。
 - `validate` 用 `XmlReader` 严格解析整份文件，忽略 DTD 并禁外部实体；良构返回 `Ok ()`，否则 `Error { Line; Position; Message }`。裸 `<br>`、裸布尔属性、未定义实体、裸 `&` 都会被拒。
