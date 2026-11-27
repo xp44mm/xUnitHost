@@ -4,7 +4,48 @@
 
 基于 F# + .NET + xunit 的工具集合。本项目保存无交互的简单动作集合，这些动作是发出一个动作，等待结果返回的任务。
 
-本套文档是**细节实现层**——代码规范与 API 参考，写代码时才看。**指挥层**入口见 [.workbuddy/memory/MEMORY.md](.workbuddy/memory/MEMORY.md) 与 [SKILL.md](.workbuddy/skills/host-collaboration/SKILL.md)；各软件的流程、技巧与 API 已合并进各自 README：[WordHost](WordHost/README.md)、[ExcelHost](ExcelHost/README.md)、[PowerPointHost](PowerPointHost/README.md)、[AcadHost](AcadHost/README.md)、[xUnitHost](xUnitHost/README.md)、[OsHost](OsHost/README.md)。
+本文件是**入口与指挥层**：先按「先读哪一份」找到目标文档，再读「最佳实践」和「汇报」两条通用规则。代码规范、API、编译运行散在各项目 README。
+
+## 先读哪一份
+
+| 任务 | 必读 | 关键章节 |
+|---|---|---|
+| Word / DOC / DOCX / DOCM | [WordHost/README.md](WordHost/README.md) | 七阶段流程、无格式 HTML 契约、COM 与 F# 坑位、API |
+| Excel / XLS / XLSX / XLSM / XLL | [ExcelHost/README.md](ExcelHost/README.md) | 四段流程、批量工作台、公式与 XLL、静默接管、转换 |
+| PowerPoint / PPT / PPTX / PPTM | [PowerPointHost/README.md](PowerPointHost/README.md) | 挂回（同步 `Result`）、COM 差异、PPT 升级 |
+| AutoCAD / DWG / LISP / accoreconsole | [AcadHost/README.md](AcadHost/README.md) | 五步流程、命令与 LISP 判据、AccoreConsole/NETLOAD、XData、P&ID、ISO |
+| 通用执行规范 | [xUnitHost/xunit-execution-steps.md](xUnitHost/xunit-execution-steps.md) | Fact 拆分、交接落盘、改前备份、开关单列、报告格式 |
+| 写 Fact / 编译运行 | [xUnitHost/README.md](xUnitHost/README.md) | 代码规范、会话层、地址指纹、批量转换、COM 坑位 |
+| 平台层 | [OsHost/README.md](OsHost/README.md) | STA、进程账本、窗口→PID、ROT、文本读取、HTML id 注入 |
+| Word HTML 工具链 | [WordHost/word转换成无格式html.md](WordHost/word转换成无格式html.md) | 转换命令、契约细则、XML 校验 |
+| 任务编排与记忆索引 | [.workbuddy/memory/MEMORY.md](.workbuddy/memory/MEMORY.md) | 长期笔记与文档路由 |
+
+跨软件任务只读实际涉及的几份，不预读其他软件。
+
+## 最佳实践
+
+「饿汉式打开、懒汉式关闭」执行任务挂回已经打开的实例/文件，避免频繁开关。
+
+1. 饿汉式打开：感觉可能用到就立刻打开，比如你感觉要用 excel，立刻挂回/打开 excel，在获得相关 excel 文件名后，立刻挂回/打开这个文件。
+2. 读写（可多轮，对象一直在内存），不负责打开或关闭，你不要在代码中有处理文件没有打开的异常捕获，直接抛出异常给大模型，让大模型去重新回到第 1 步。
+3. 懒汉式关闭：默认不关，只有确实需要时才关（如人类明确指示、打开文件太多、内存紧张等）；类似 GC 的延迟回收，不到确实需要不动手，触发者是编排层（人类/人工智能判断），不是运行时自动。
+
+解读：
+
+- **两端是标准函数，中间是自定义 Fact**：启动/挂回、打开、存盘是固定套路，封成标准函数直接调（具体 API 见各项目 README）；关闭不设默认收尾，只有确实需要时才调收摊函数。中间的访问函数随任务变化，要不断写新的 Fact。
+- **启动和操作不放在同一个 Fact**：落单的进程/文件才好追踪；操作 Fact 只读写，崩了不牵连开关，重跑安全。
+- **交接活现场，默认不收摊**：启动 Fact 交回 PID + 启动时间 + 文件全名，下一步凭它回来续接；借用的实例/文件一个字不动，自己起的也默认留着交差，只有确实需要时才关。
+- **交接要能落盘**：状态写成 `%TEMP%` 里的小状态文件（PID、启动毫秒、归属、路径），跨进程也能接；回来时核 PID 与启动时间，对不上就拒接，不猜、不新建。
+- **读写段不碰进程、不开关文件**；只在内存里反复读写。省资源靠收窄操作范围、用副本隔离，不靠关掉已完成的本；已开的留着，只有确实需要时才关。
+- **四家同口径**：Word、Excel、PowerPoint、AutoCAD 都遵守这个规律。
+- 报告写明本 Fact 是哪一段、交接给下一步什么，并提示下一步的 `-method` 关键字。
+
+## 汇报
+
+1. **做了什么**：一句话说清最终目的。
+2. **结果**：贴相关 Fact 的 output，去掉 `[OUTPUT]` 和测试类名，不只说成功。
+3. **留下的代码**：文件与 Fact 名，说明可重跑。
+4. **现场干净**：只列本次相关进程；自己起的实例默认留着交差、如实列出，用户原有进程不算残留，确认没有意外泄漏的进程。
 
 ## 基本原理
 
@@ -50,6 +91,7 @@ xUnitHost 站在 F# + .NET + xunit 三个成熟生态上，借它们的现有特
 | 挂回闸门 | `xUnitHost/AttachGateTest` / `ExcelAttachTest` / `AcadAttachTest` |
 | 跨进程协作 | `xUnitHost/CollaborationTest` / `SecondProcessTest` |
 | 外部无头进程 | `xUnitHost/DwgProbeHost` / `DwgProbeTest` |
+| 一键跑测试 | `xUnitHost/run-facts.sh` |
 
 ## 挂回与身份（四家统一）
 
@@ -61,14 +103,3 @@ xUnitHost 站在 F# + .NET + xunit 三个成熟生态上，借它们的现有特
 | AutoCAD | `InterOp.AutoCADTask.GetApplicationAsync : int -> Task<IAcadApplication>`（`AcadHost.dll`） | `acad` |
 
 挂回统一：前置 PID 闸门 → 固定 STA → ROT 现成实例 → 硬核 PID；不新建、不 Quit、不 kill。取/建实例用各家 `GetOrCreate*`（已在固定 STA 内就用 `getOrCreateOnSta` 等同步版，不要自己 `Com.create`）。挂回只认 PID，ROT 名只作佐证。
-
-## 各项目 README 索引
-
-| 项目 | 文档 | 主要内容 |
-|---|---|---|
-| `OsHost` | [OsHost/README.md](OsHost/README.md) | STA、进程、ROT、路径、文本读取、COM 坑位 |
-| `WordHost` | [WordHost/README.md](WordHost/README.md) | Word 挂回、读写与转换 API |
-| `ExcelHost` | [ExcelHost/README.md](ExcelHost/README.md) | Excel 挂回、批量工作台、XLL 自检 |
-| `PowerPointHost` | [PowerPointHost/README.md](PowerPointHost/README.md) | PowerPoint 挂回与转换 API |
-| `AcadHost` | [AcadHost/README.md](AcadHost/README.md) | AutoCAD 合并项目：挂回、命令/LISP 等待入口、accoreconsole 插件、NETLOAD 部署约定 |
-| `xUnitHost` | [xUnitHost/README.md](xUnitHost/README.md) | 编译运行、Fact 规范、会话层、公共模式与坑位 |

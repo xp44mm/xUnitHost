@@ -16,5 +16,5 @@
 | 平台层（STA／进程／文本／HTML id） | [OsHost/README.md](../../OsHost/README.md)　｜　Fact 与代码规范：[xUnitHost/README.md](../../xUnitHost/README.md) |
 
 - 跨软件任务只读取实际涉及的软件文档。
-- 真机操作前先读 `.workbuddy/skills/host-collaboration/SKILL.md`，再按上表读目标项目 README。
+- 真机操作前先读[根 README](../../README.md) 的「先读哪一份」与「最佳实践」，再按上表读目标项目 README。
 - `2026-11-*.md` 是只追加的日期日志；有复用价值的结论归入对应软件 README，不在 `MEMORY.md` 堆积细节。
