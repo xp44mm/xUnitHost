@@ -1,6 +1,6 @@
 ﻿# Word 长期笔记
 
-只处理 Word 时读本文件；公共规则见 [MEMORY.md](../.workbuddy/memory/MEMORY.md)，动手前读 [Word 技巧](../.workbuddy/skills/office-host-collaboration/references/word.md)。真机执行流程见 [word-execution-steps.md](word-execution-steps.md)。
+只处理 Word 时读本文件；公共规则见 [MEMORY.md](../.workbuddy/memory/MEMORY.md)，动手前读 [Word 技巧](word-tips.md)。真机执行流程见 [word-execution-steps.md](word-execution-steps.md)。
 
 ## 挂回与身份
 

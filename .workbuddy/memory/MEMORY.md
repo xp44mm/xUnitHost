@@ -4,14 +4,14 @@
 
 ## 按需读取
 
-公共规则只看本文件；处理某个软件时，再读对应一份记忆和技巧，不预读其他软件。
+公共规则只看本文件；处理某个软件时，再读对应一份记忆和技巧，不预读其他软件。三份文档同列在各自项目目录。
 
 | 任务 | 项目记忆 | 真机技巧 | 执行步骤 |
 |---|---|---|---|
-| Word | [WordHost/word.md](../../WordHost/word.md) | [word.md](../skills/office-host-collaboration/references/word.md) | [WordHost/word-execution-steps.md](../../WordHost/word-execution-steps.md) |
-| Excel | [ExcelHost/excel.md](../../ExcelHost/excel.md) | [excel.md](../skills/office-host-collaboration/references/excel.md) | [ExcelHost/excel-execution-steps.md](../../ExcelHost/excel-execution-steps.md) |
-| PowerPoint | [PowerPointHost/powerpoint.md](../../PowerPointHost/powerpoint.md) | [powerpoint.md](../skills/office-host-collaboration/references/powerpoint.md) | — |
-| AutoCAD / DWG / LISP / accoreconsole | [AcadHost/acad.md](../../AcadHost/acad.md) | [acad.md](../skills/office-host-collaboration/references/acad.md) | [AcadHost/acad-execution-steps.md](../../AcadHost/acad-execution-steps.md) |
+| Word | [WordHost/word.md](../../WordHost/word.md) | [WordHost/word-tips.md](../../WordHost/word-tips.md) | [WordHost/word-execution-steps.md](../../WordHost/word-execution-steps.md) |
+| Excel | [ExcelHost/excel.md](../../ExcelHost/excel.md) | [ExcelHost/excel-tips.md](../../ExcelHost/excel-tips.md) | [ExcelHost/excel-execution-steps.md](../../ExcelHost/excel-execution-steps.md) |
+| PowerPoint | [PowerPointHost/powerpoint.md](../../PowerPointHost/powerpoint.md) | [PowerPointHost/powerpoint-tips.md](../../PowerPointHost/powerpoint-tips.md) | — |
+| AutoCAD / DWG / LISP / accoreconsole | [AcadHost/acad.md](../../AcadHost/acad.md) | [AcadHost/acad-tips.md](../../AcadHost/acad-tips.md) | [AcadHost/acad-execution-steps.md](../../AcadHost/acad-execution-steps.md) |
 | 通用 xUnit 流程 | — | — | [xUnitHost/xunit-execution-steps.md](../../xUnitHost/xunit-execution-steps.md) |
 
 - 跨软件任务只读取实际涉及的软件文档。

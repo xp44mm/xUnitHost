@@ -1,6 +1,6 @@
 ﻿# ExcelHost
 
-[← 返回根目录 README](../README.md)　｜　相关文档：[excel.md](excel.md)、[excel-execution-steps.md](excel-execution-steps.md)。
+[← 返回根目录 README](../README.md)　｜　相关文档：[excel.md](excel.md)、[excel-tips.md](excel-tips.md)、[excel-execution-steps.md](excel-execution-steps.md)。
 
 **定位**：`netstandard2.0`。Excel 取实例、身份、收尾和专属实现。
 

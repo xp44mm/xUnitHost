@@ -1,6 +1,6 @@
 ﻿# Excel 长期笔记
 
-只处理 Excel 时读本文件；公共规则见 [MEMORY.md](../.workbuddy/memory/MEMORY.md)，动手前读 [Excel 技巧](../.workbuddy/skills/office-host-collaboration/references/excel.md)。真机执行流程见 [excel-execution-steps.md](excel-execution-steps.md)。
+只处理 Excel 时读本文件；公共规则见 [MEMORY.md](../.workbuddy/memory/MEMORY.md)，动手前读 [Excel 技巧](excel-tips.md)。真机执行流程见 [excel-execution-steps.md](excel-execution-steps.md)。
 
 ## ExcelTask 常用工具（2026-11-20，全程 COM 不用 python）
 - `ExcelHost.ExcelTask` 新增成品 Task：`ReadBookAsync(path)` 读整本→BookSnapshot（含 ToText）；`RestoreExcelAsync()` 关所有 Excel→/x 重起→area(2,3)=6 + VSTO Connect 自检；`BatchWriteAndReadAsync(path,writes)` 写前 XLL 自检→备份→批量写→Save→读回快照+回执。第1项取/挂实例是已有 GetApplicationAsync/GetOrCreateApplicationAsync。

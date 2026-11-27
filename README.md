@@ -4,7 +4,7 @@
 
 基于 F# + .NET + xunit 的工具集合。本项目保存无交互的简单动作集合，这些动作是发出一个动作，等待结果返回的任务。
 
-本套文档是**细节实现层**——代码规范与 API 参考，写代码时才看。**指挥层**入口见 [.workbuddy/memory/MEMORY.md](.workbuddy/memory/MEMORY.md) 与 [SKILL.md](.workbuddy/skills/office-host-collaboration/SKILL.md)；各软件记忆与执行步骤已归到 [WordHost](WordHost/README.md)、[ExcelHost](ExcelHost/README.md)、[PowerPointHost](PowerPointHost/README.md)、[AcadHost](AcadHost/README.md)、[xUnitHost](xUnitHost/README.md) 项目目录，与各自 README 并列。
+本套文档是**细节实现层**——代码规范与 API 参考，写代码时才看。**指挥层**入口见 [.workbuddy/memory/MEMORY.md](.workbuddy/memory/MEMORY.md) 与 [SKILL.md](.workbuddy/skills/office-host-collaboration/SKILL.md)；各软件记忆、技巧与执行步骤已归到 [WordHost](WordHost/README.md)、[ExcelHost](ExcelHost/README.md)、[PowerPointHost](PowerPointHost/README.md)、[AcadHost](AcadHost/README.md)、[xUnitHost](xUnitHost/README.md) 项目目录，与各自 README 并列。
 
 ## 基本原理
 
@@ -45,7 +45,7 @@ xUnitHost 站在 F# + .NET + xunit 三个成熟生态上，借它们的现有特
 | 批量转换分派 | `xUnitHost/ConvertCore.fs` + `Convert.fs`；具体实现归各 host |
 | STA、进程、窗口、COM、ROT、身份 | `OsHost` 对应源文件 |
 | 未知编码文本 | `OsHost/TextFile.fs`，一律 `TextFile.decodeAllLinesAsync` |
-| 无格式 HTML 补 id / head 工具引用 | `OsHost/PlainHtmlIds.fs`：`System.Xml.Linq` 按 XML 解析，对应 `WordHost/inject_ids.py` |
+| 无格式 HTML 补 id / head 工具引用、良构校验 | `OsHost/PlainHtmlIds.fs`：`System.Xml.Linq` / `XmlReader` 按 XML 解析（Python 版已清理） |
 | 脚本闸门 | `xUnitHost/LispCheck.fs` |
 | 挂回闸门 | `xUnitHost/AttachGateTest` / `ExcelAttachTest` / `AcadAttachTest` |
 | 跨进程协作 | `xUnitHost/CollaborationTest` / `SecondProcessTest` |

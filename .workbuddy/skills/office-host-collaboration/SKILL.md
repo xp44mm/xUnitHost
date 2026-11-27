@@ -1,6 +1,6 @@
 ﻿---
 name: office-host-collaboration
-description: 在 xUnitHost 工作区驱动 Word、Excel、PowerPoint 或 AutoCAD 时使用。入口只载任务编排、执行流程、软件操作经验与汇报规则；代码规范、API、编译运行见项目根 README.md。执行前按任务读取 references/word.md、excel.md、powerpoint.md 或 acad.md。
+description: 在 xUnitHost 工作区驱动 Word、Excel、PowerPoint 或 AutoCAD 时使用。入口只载任务编排、执行流程、软件操作经验与汇报规则；代码规范、API、编译运行见项目根 README.md。执行前按任务读取目标项目下的 word-tips.md、excel-tips.md、powerpoint-tips.md 或 acad-tips.md。
 agent_created: true
 ---
 
@@ -39,10 +39,10 @@ agent_created: true
 
 | 任务 | 必读技巧 |
 |---|---|
-| Word / DOC / DOCX / DOCM | [references/word.md](references/word.md) |
-| Excel / XLS / XLSX / XLSM / XLL | [references/excel.md](references/excel.md) |
-| PowerPoint / PPT / PPTX / PPTM | [references/powerpoint.md](references/powerpoint.md) |
-| AutoCAD / DWG / LISP / accoreconsole | [references/acad.md](references/acad.md) |
+| Word / DOC / DOCX / DOCM | [WordHost/word-tips.md](../../../WordHost/word-tips.md) |
+| Excel / XLS / XLSX / XLSM / XLL | [ExcelHost/excel-tips.md](../../../ExcelHost/excel-tips.md) |
+| PowerPoint / PPT / PPTX / PPTM | [PowerPointHost/powerpoint-tips.md](../../../PowerPointHost/powerpoint-tips.md) |
+| AutoCAD / DWG / LISP / accoreconsole | [AcadHost/acad-tips.md](../../../AcadHost/acad-tips.md) |
 
 - 公共会话、`OsHost`、地址指纹、文本读取、COM/STA、F# 坑位等代码细节见项目根 [README.md](../../../README.md)。
 - 项目记忆同样按需：[.workbuddy/memory/MEMORY.md](../../../.workbuddy/memory/MEMORY.md) 是索引；细节已归各项目：[WordHost/word.md](../../../WordHost/word.md) / [ExcelHost/excel.md](../../../ExcelHost/excel.md) / [PowerPointHost/powerpoint.md](../../../PowerPointHost/powerpoint.md) / [AcadHost/acad.md](../../../AcadHost/acad.md)，执行步骤见同项目 `*-execution-steps.md`，通用流程见 [xUnitHost/xunit-execution-steps.md](../../../xUnitHost/xunit-execution-steps.md)。

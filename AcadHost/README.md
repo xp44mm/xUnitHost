@@ -24,4 +24,4 @@ AcadHost/bin/Debug/netstandard2.0/AcadHost.dll
 
 不要从 `xUnitHost/bin/Debug/net10.0/AcadHost.dll` 加载：该目录缺 `System.Memory` / `System.Buffers` 等 netstandard2.0 依赖，NETLOAD 会静默失败（脚本只回 `nil`，无插件日志，后续命令「未知命令」）。
 
-[← 返回根目录 README](../README.md)　｜　相关文档：[acad.md](acad.md)、[acad-execution-steps.md](acad-execution-steps.md)。
+[← 返回根目录 README](../README.md)　｜　相关文档：[acad.md](acad.md)、[acad-tips.md](acad-tips.md)、[acad-execution-steps.md](acad-execution-steps.md)。

@@ -1,6 +1,6 @@
 ﻿# PowerPointHost
 
-[← 返回根目录 README](../README.md)　｜　相关文档：[powerpoint.md](powerpoint.md)。
+[← 返回根目录 README](../README.md)　｜　相关文档：[powerpoint.md](powerpoint.md)、[powerpoint-tips.md](powerpoint-tips.md)。
 
 **定位**：`netstandard2.0`。PowerPoint 取实例、身份、收尾和专属实现。
 

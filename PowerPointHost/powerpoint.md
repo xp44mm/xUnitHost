@@ -1,6 +1,6 @@
 ﻿# PowerPoint 长期笔记
 
-只处理 PowerPoint 时读本文件；公共规则见 [MEMORY.md](../.workbuddy/memory/MEMORY.md)，动手前读 [PowerPoint 技巧](../.workbuddy/skills/office-host-collaboration/references/powerpoint.md)。
+只处理 PowerPoint 时读本文件；公共规则见 [MEMORY.md](../.workbuddy/memory/MEMORY.md)，动手前读 [PowerPoint 技巧](powerpoint-tips.md)。
 
 ## 挂回与运行方式
 
