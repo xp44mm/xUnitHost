@@ -1,6 +1,6 @@
 ﻿# AutoCAD 技巧
 
-公共闭环见 [SKILL.md](../.workbuddy/skills/office-host-collaboration/SKILL.md)。代码规范与 API 见 [README.md](../README.md)。acad COM、DWG、LISP、accoreconsole 都读本文件；专项长期经验另见 [acad.md](acad.md)，真机执行步骤见 [acad-execution-steps.md](acad-execution-steps.md)。
+公共闭环见 [SKILL.md](../.workbuddy/skills/host-collaboration/SKILL.md)。代码规范与 API 见 [README.md](../README.md)。acad COM、DWG、LISP、accoreconsole 都读本文件；专项长期经验另见 [acad.md](acad.md)，真机执行步骤见 [acad-execution-steps.md](acad-execution-steps.md)。
 
 ## 两条路线
 

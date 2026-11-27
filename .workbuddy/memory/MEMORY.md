@@ -15,5 +15,5 @@
 | 通用 xUnit 流程 | — | — | [xUnitHost/xunit-execution-steps.md](../../xUnitHost/xunit-execution-steps.md) |
 
 - 跨软件任务只读取实际涉及的软件文档。
-- 真机操作前先读 `.workbuddy/skills/office-host-collaboration/SKILL.md`，再按上表读目标软件技巧。
+- 真机操作前先读 `.workbuddy/skills/host-collaboration/SKILL.md`，再按上表读目标软件技巧。
 - `2026-11-*.md` 是只追加的日期日志；有复用价值的结论归入对应软件长期笔记，不在 `MEMORY.md` 堆积细节。

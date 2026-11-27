@@ -1,6 +1,6 @@
 ﻿# Word 技巧
 
-公共闭环见 [SKILL.md](../.workbuddy/skills/office-host-collaboration/SKILL.md)。代码规范与 API 见 [README.md](../README.md)。只有 Word 任务读本文件。
+公共闭环见 [SKILL.md](../.workbuddy/skills/host-collaboration/SKILL.md)。代码规范与 API 见 [README.md](../README.md)。只有 Word 任务读本文件。
 
 ## 挂回与身份
 

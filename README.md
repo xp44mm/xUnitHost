@@ -4,7 +4,7 @@
 
 基于 F# + .NET + xunit 的工具集合。本项目保存无交互的简单动作集合，这些动作是发出一个动作，等待结果返回的任务。
 
-本套文档是**细节实现层**——代码规范与 API 参考，写代码时才看。**指挥层**入口见 [.workbuddy/memory/MEMORY.md](.workbuddy/memory/MEMORY.md) 与 [SKILL.md](.workbuddy/skills/office-host-collaboration/SKILL.md)；各软件记忆、技巧与执行步骤已归到 [WordHost](WordHost/README.md)、[ExcelHost](ExcelHost/README.md)、[PowerPointHost](PowerPointHost/README.md)、[AcadHost](AcadHost/README.md)、[xUnitHost](xUnitHost/README.md) 项目目录，与各自 README 并列。
+本套文档是**细节实现层**——代码规范与 API 参考，写代码时才看。**指挥层**入口见 [.workbuddy/memory/MEMORY.md](.workbuddy/memory/MEMORY.md) 与 [SKILL.md](.workbuddy/skills/host-collaboration/SKILL.md)；各软件记忆、技巧与执行步骤已归到 [WordHost](WordHost/README.md)、[ExcelHost](ExcelHost/README.md)、[PowerPointHost](PowerPointHost/README.md)、[AcadHost](AcadHost/README.md)、[xUnitHost](xUnitHost/README.md) 项目目录，与各自 README 并列。
 
 ## 基本原理
 

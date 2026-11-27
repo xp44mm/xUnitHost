@@ -1,10 +1,10 @@
 ﻿---
-name: office-host-collaboration
+name: host-collaboration
 description: 在 xUnitHost 工作区驱动 Word、Excel、PowerPoint 或 AutoCAD 时使用。入口只载任务编排、执行流程、软件操作经验与汇报规则；代码规范、API、编译运行见项目根 README.md。执行前按任务读取目标项目下的 word-tips.md、excel-tips.md、powerpoint-tips.md 或 acad-tips.md。
 agent_created: true
 ---
 
-# 在 xUnitHost 里驱动 Office / AutoCAD
+# 在 xUnitHost 里驱动 Word / Excel / PowerPoint / AutoCAD
 
 > 代码规范、API、编译运行见 [README.md](../../../README.md)。本入口只留指挥层：任务编排与执行流程。
 
