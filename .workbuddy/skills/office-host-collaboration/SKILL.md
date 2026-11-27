@@ -45,4 +45,4 @@ agent_created: true
 | AutoCAD / DWG / LISP / accoreconsole | [references/acad.md](references/acad.md) |
 
 - 公共会话、`OsHost`、地址指纹、文本读取、COM/STA、F# 坑位等代码细节见项目根 [README.md](../../../README.md)。
-- 项目记忆同样按需：`.workbuddy/memory/MEMORY.md` 是索引，细节在同目录 `word.md` / `excel.md` / `powerpoint.md` / `acad.md`。
+- 项目记忆同样按需：[.workbuddy/memory/MEMORY.md](../../../.workbuddy/memory/MEMORY.md) 是索引；细节已归各项目：[WordHost/word.md](../../../WordHost/word.md) / [ExcelHost/excel.md](../../../ExcelHost/excel.md) / [PowerPointHost/powerpoint.md](../../../PowerPointHost/powerpoint.md) / [AcadHost/acad.md](../../../AcadHost/acad.md)，执行步骤见同项目 `*-execution-steps.md`，通用流程见 [xUnitHost/xunit-execution-steps.md](../../../xUnitHost/xunit-execution-steps.md)。

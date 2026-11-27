@@ -1,8 +1,10 @@
 ﻿# xUnitHost
 
+本项目用于帮助避免`powershell`、`bash`等shell工具去动态生成操作代码，绝大多数的动态生成的代码都可以被本项目的一个函数或一个fact取代。
+
 基于 F# + .NET + xunit 的工具集合。本项目保存无交互的简单动作集合，这些动作是发出一个动作，等待结果返回的任务。
 
-本套文档是**细节实现层**——代码规范与 API 参考，写代码时才看。**指挥层**（任务编排、执行流程、软件操作经验、饿汉式打开懒汉式关闭策略）在 `.workbuddy/memory/` 与 `.workbuddy/skills/office-host-collaboration/`。
+本套文档是**细节实现层**——代码规范与 API 参考，写代码时才看。**指挥层**入口见 [.workbuddy/memory/MEMORY.md](.workbuddy/memory/MEMORY.md) 与 [SKILL.md](.workbuddy/skills/office-host-collaboration/SKILL.md)；各软件记忆与执行步骤已归到 [WordHost](WordHost/README.md)、[ExcelHost](ExcelHost/README.md)、[PowerPointHost](PowerPointHost/README.md)、[AcadHost](AcadHost/README.md)、[xUnitHost](xUnitHost/README.md) 项目目录，与各自 README 并列。
 
 ## 基本原理
 

@@ -63,7 +63,7 @@
 
 ## 标准函数（两端，固定套路直接调）
 
-标准函数与 API 见 [README.md](../../README.md)。
+标准函数与 API 见 [AcadHost README](README.md)。
 
 - `AutoCADTask` 是唯一 COM 驱动入口；不要自己拼 `doc.SendCommand`、不自己订阅事件。
 - 真机闸门 `XUNITHOST_ACAD_PID`：没设就 Skip；按 PID 挂回，不 `GetOrCreateApplication`。
@@ -125,4 +125,4 @@ member this.``P&ID 表行块 5独立核验``() : Task = task { … }
 
 ## 命令
 
-编译与运行见 [README.md](../../README.md)。上面 4a/4b/4c/5 的关键字是**建议拆分的命名**；日常只按现有 Fact 名单跑即可。
+编译与运行见 [AcadHost README](README.md)。上面 4a/4b/4c/5 的关键字是**建议拆分的命名**；日常只按现有 Fact 名单跑即可。

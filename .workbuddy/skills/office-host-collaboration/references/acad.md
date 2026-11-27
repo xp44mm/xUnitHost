@@ -1,6 +1,6 @@
 ﻿# AutoCAD 技巧
 
-公共闭环见 [../SKILL.md](../SKILL.md)。代码规范与 API 见 [README.md](../../../../README.md)。acad COM、DWG、LISP、accoreconsole 都读本文件；专项长期经验另见 `.workbuddy/memory/acad.md`。
+公共闭环见 [../SKILL.md](../SKILL.md)。代码规范与 API 见 [README.md](../../../../README.md)。acad COM、DWG、LISP、accoreconsole 都读本文件；专项长期经验另见 [AcadHost/acad.md](../../../../AcadHost/acad.md)，真机执行步骤见 [AcadHost/acad-execution-steps.md](../../../../AcadHost/acad-execution-steps.md)。
 
 ## 两条路线
 
@@ -66,6 +66,6 @@ Private=false
 
 - P&ID：`PidPipe.fs` 纯函数生成施工单，`PidApply.fs` 无头执行；原件只读，另存并读回。三条 Fact：`*规则自检*`、`*真图清点*`、`*真图执行*`。
 - 环境变量：`XUNITHOST_PID_DWG`／`_SPEC`／`_OUT`／`_ACCORECONSOLE`。
-- 幂等、定轴优先级、容差、句柄集合核对等长期规则见 `.workbuddy/memory/acad.md`，不要仅凭段数验收。
+- 幂等、定轴优先级、容差、句柄集合核对等长期规则见 [AcadHost/acad.md](../../../../AcadHost/acad.md)，不要仅凭段数验收。
 - ISO：`*ISO 模板*`；`XUNITHOST_LTYPE_TEMPLATE`／`_LIN`／`_OUT`／`_LISP` 可覆盖。复杂正文在 `xUnitHost/lisp/ltype-sheet.lsp`，不嵌 F#。
 - 块定义清名复用 `XUNITHOST_BLOCK_DWG` + `XUNITHOST_BLOCK_COMMIT`：预演 → trial → 正式 → 独立复核。

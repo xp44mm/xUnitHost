@@ -1,6 +1,6 @@
 ﻿# xUnitHost（Fact 执行项目）
 
-[← 返回根目录 README](../README.md)
+[← 返回根目录 README](../README.md)　｜　相关文档：[xunit-execution-steps.md](xunit-execution-steps.md)。
 
 **定位**：`net10.0 Exe`。全部 Fact 同一 exe；引用了所有程序集，用 F# 自定义原子操作命令。公共代码位置见 [根目录 README](../README.md)。
 

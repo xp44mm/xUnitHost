@@ -2,7 +2,7 @@
 
 > 适用：利用 Excel 软件、由 xUnit/xUnitHost 驱动 COM 有状态现场的通用方法。
 > 核心约束：饿汉式打开、懒汉式关闭——感觉可能用到就立刻打开；读写不负责开关，没打开就把异常抛给编排层；默认不关，只有确实需要时才关工作簿、退 Excel、杀进程（人类明确指示、文件太多、内存紧张等，类 GC 延迟回收）。
-> 本文是 `xunit-execution-steps.md` 的 Excel 专用版；AutoCAD 侧同构流程见 `acad-execution-steps.md`，代码地图与通用模式见 [README.md](../../README.md)。
+> 本文是 [xunit-execution-steps.md](../xUnitHost/xunit-execution-steps.md) 的 Excel 专用版；AutoCAD 侧同构流程见 [acad-execution-steps.md](../AcadHost/acad-execution-steps.md)，代码地图与通用模式见 [README.md](README.md)。
 
 ## 要点
 
@@ -49,7 +49,7 @@
 
 链路：启动/挂回 → 打开副本 → 读写（可多轮，每轮一个 Fact）→ 保存落盘 →（需要时另起 Fact 复制并打开副本 → 读副本核对）→ 保留现场交差。
 
-**默认没有关文件、退进程这两步，只有确实需要时才关。** 旧版 Excel 流程的第 4/5 步（关文件守归属、退进程守归属）已删除；至此 Excel 与 `acad-execution-steps.md` 一致，不再有「是否收摊」的区别——两边统一为饿汉式打开、懒汉式关闭。
+**默认没有关文件、退进程这两步，只有确实需要时才关。** 旧版 Excel 流程的第 4/5 步（关文件守归属、退进程守归属）已删除；至此 Excel 与 [acad-execution-steps.md](../AcadHost/acad-execution-steps.md) 一致，不再有「是否收摊」的区别——两边统一为饿汉式打开、懒汉式关闭。
 
 ## 核心原则
 
@@ -67,7 +67,7 @@
 
 ## 标准函数（两端，固定套路直接调）
 
-标准函数与 API 见 [README.md](../../README.md)。
+标准函数与 API 见 [README.md](README.md)。
 
 四种入场（对齐 `BatchEntry` 实际定义）：
 
@@ -142,6 +142,6 @@ member this.``3保存 副本落盘``() : Task = task { … }
 
 ## 命令
 
-编译与运行见 [README.md](../../README.md)。四段命名取自现有 `ExcelBatchTest.fs`；实际执行以现有 Fact 名单为准。
+编译与运行见 [README.md](README.md)。四段命名取自现有 `ExcelBatchTest.fs`；实际执行以现有 Fact 名单为准。
 
-> 通用饿汉式打开、懒汉式关闭流程见 `xunit-execution-steps.md`；AutoCAD 侧同构流程见 `acad-execution-steps.md`。
+> 通用饿汉式打开、懒汉式关闭流程见 [xunit-execution-steps.md](../xUnitHost/xunit-execution-steps.md)；AutoCAD 侧同构流程见 [acad-execution-steps.md](../AcadHost/acad-execution-steps.md)。

@@ -1,6 +1,6 @@
 ﻿# WordHost
 
-[← 返回根目录 README](../README.md)
+[← 返回根目录 README](../README.md)　｜　相关文档：[word.md](word.md)、[word-execution-steps.md](word-execution-steps.md)。
 
 **定位**：`netstandard2.0`。Word 取实例、身份、收尾和专属实现。
 

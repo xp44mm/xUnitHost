@@ -1,6 +1,6 @@
 ﻿# AutoCAD 长期笔记
 
-处理 acad、DWG、LISP、accoreconsole 时读本文件；公共规则见 [MEMORY.md](MEMORY.md)，动手前读 [AutoCAD 技巧](../skills/office-host-collaboration/references/acad.md)。真机执行流程（饿汉式打开、懒汉式关闭 + 小 Fact 拆分）见 [acad-execution-steps.md](acad-execution-steps.md)。
+处理 acad、DWG、LISP、accoreconsole 时读本文件；公共规则见 [MEMORY.md](../.workbuddy/memory/MEMORY.md)，动手前读 [AutoCAD 技巧](../.workbuddy/skills/office-host-collaboration/references/acad.md)。真机执行流程（饿汉式打开、懒汉式关闭 + 小 Fact 拆分）见 [acad-execution-steps.md](acad-execution-steps.md)。
 
 ## XData 增删（2026-11-22 实测）
 
