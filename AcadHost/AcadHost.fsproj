@@ -4,7 +4,7 @@
     合并项目：同时包含 InterOp（外部 COM 客户端）与 AccoreConsole（accoreconsole NETLOAD 插件）的全部源码。
     配置口径沿用 xUnitHost：x64、LangVersion latest、FSharp.Core 11.0.101、NuGetAudit false。
     编译清单里 AssemblyInfo.fs 必须放在最后（程序集级属性要求）。
-    旧 AutoCADHost / AcadMgdHost 目录仅作源码留档；本项目是唯一参与编译的 AutoCAD 合并程序集。
+    旧 AutoCADHost / AcadMgdHost 源码已并入本项目并删除旧目录；本项目是唯一参与编译的 AutoCAD 合并程序集。
   -->
   <PropertyGroup>
     <OutputType>Library</OutputType>

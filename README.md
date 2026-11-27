@@ -27,7 +27,7 @@ xUnitHost 站在 F# + .NET + xunit 三个成熟生态上，借它们的现有特
 | [`AcadHost`](AcadHost/README.md) | netstandard2.0 / x64 | AutoCAD 合并项目：COM 挂回 + accoreconsole NETLOAD 插件，一份程序集两条链 |
 | [`xUnitHost`](xUnitHost/README.md) | net10.0 Exe | 全部 Fact 同一 exe；引用了所有程序集，用fsharp自定义原子操作命令 |
 
-旧 `AutoCADHost/` 与 `AcadMgdHost/` 目录作为源码来源保留，已从解决方案移除；`AcadHost` 内对应子目录已改名为 `InterOp/` 与 `AccoreConsole/`，`xUnitHost` 只引用 `AcadHost`。
+旧 `AutoCADHost/` 与 `AcadMgdHost/` 目录已删除；源码分别并入 `AcadHost/InterOp/` 与 `AcadHost/AccoreConsole/`，`xUnitHost` 只引用 `AcadHost`。
 
 - 不许私自新建项目；往现有项目加文件可以，要开新项目先问用户。
 - 零 `<Compile Link>`／`..\`：`<Compile>` 只指本项目文件。
@@ -68,6 +68,4 @@ xUnitHost 站在 F# + .NET + xunit 三个成熟生态上，借它们的现有特
 | `ExcelHost` | [ExcelHost/README.md](ExcelHost/README.md) | Excel 挂回、批量工作台、XLL 自检 |
 | `PowerPointHost` | [PowerPointHost/README.md](PowerPointHost/README.md) | PowerPoint 挂回与转换 API |
 | `AcadHost` | [AcadHost/README.md](AcadHost/README.md) | AutoCAD 合并项目：挂回、命令/LISP 等待入口、accoreconsole 插件、NETLOAD 部署约定 |
-| `AutoCADHost`（旧源码留档） | [AutoCADHost/README.md](AutoCADHost/README.md) | 已并入 `AcadHost/InterOp`，不再参与解决方案编译 |
-| `AcadMgdHost`（旧源码留档） | [AcadMgdHost/README.md](AcadMgdHost/README.md) | 已并入 `AcadHost/AccoreConsole`，插件守卫已迁到合并产物 |
 | `xUnitHost` | [xUnitHost/README.md](xUnitHost/README.md) | 编译运行、Fact 规范、会话层、公共模式与坑位 |

@@ -30,7 +30,7 @@
 
 - Core Console 侧只引 `acdbmgd.dll` + `accoremgd.dll`（`Private=false`），不引 `acmgd` / UI DLL；合并后 `InterOp` 与 `OsHost` 依赖合法，但 NETLOAD 运行链不得碰它们。
 - 合并主项目 `AcadHost.dll` 的 NETLOAD 必须从 `AcadHost/bin/Debug/netstandard2.0/` 加载：该目录带 `System.Memory` / `System.Buffers` 等 netstandard2.0 依赖。若从 `xUnitHost/bin/Debug/net10.0/` 加载同名 DLL，依赖不全 → NETLOAD 静默失败（脚本只回 `nil`，无插件日志，后续命令「未知命令」）。
-- 合并后守卫契约：`AcadMgdGuardTest` 指向 `AcadHost.dll`；仅禁 `acmgd` / UI / Editor，放行 `Autodesk.AutoCAD.Interop(.Common)` 与 `OsHost`；mgd 引用 `Private=false`，Interop `Private=true`。旧 `AcadMgdHost/` / `AutoCADHost/` 仅留档；合并目录为 `AccoreConsole/` / `InterOp/`，不进 slnx 的是旧目录。写命令 Fact 用 `XH_TBLROW_AUTORUN=1` 绕过无头命令注册，副本建 `TABLE_ROW` 后独立重开核验。
+- 合并后守卫契约：`AcadMgdGuardTest` 指向 `AcadHost.dll`；仅禁 `acmgd` / UI / Editor，放行 `Autodesk.AutoCAD.Interop(.Common)` 与 `OsHost`；mgd 引用 `Private=false`，Interop `Private=true`。旧 `AcadMgdHost/` / `AutoCADHost/` 已删除；源码在 `AcadHost/AccoreConsole/` / `AcadHost/InterOp/`。写命令 Fact 用 `XH_TBLROW_AUTORUN=1` 绕过无头命令注册，副本建 `TABLE_ROW` 后独立重开核验。
 - `Application` 在 AcMgd.dll；无头取库优先 `HostApplicationServices.WorkingDatabase`。
 - `.scr` 用 `/i` 种子 DWG + 绝对路径 `/s`，先 `secureload 0`；`run.cmd` 纯 ASCII、CRLF、无 BOM。
 - `Console.Out` 被重定向到 `%TEMP%\accc*.tmp`，插件另写 `ACADMGDHOST_LOG`。

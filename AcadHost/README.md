@@ -2,7 +2,7 @@
 
 AutoCAD 合并项目：`InterOp`（外部 COM 客户端）与 `AccoreConsole`（accoreconsole NETLOAD 插件）的源码分别放在 `InterOp/` 与 `AccoreConsole/` 两个子目录，由 `AcadHost.fsproj` 编成一只 `AcadHost.dll`。
 
-- `xUnitHost` 只引用本项目；旧 `AutoCADHost` / `AcadMgdHost` 目录是源码留档，已从 `xUnitHost.slnx` 移除，不参与编译。
+- `xUnitHost` 只引用本项目；旧 `AutoCADHost` / `AcadMgdHost` 目录已删除，源码分别并入本项目的 `InterOp/` / `AccoreConsole/`。
 - 命名空间已同步改为 `InterOp` / `AccoreConsole`，测试代码里的 `open` 与 Fact 已一并更新。
 - 程序集级 `ExtensionApplication` / `CommandClass` 仍写在 `AccoreConsole/AssemblyInfo.fs`，编译顺序最后。
 - 引用：Interop（`Private=true`）与 `acdbmgd` / `accoremgd`（`Private=false`），并依赖 `OsHost`。
