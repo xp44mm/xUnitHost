@@ -1,12 +1,11 @@
-﻿/// accoreconsole 插件的合规守卫。
+﻿/// 合并插件 AcadHost.dll 的合规守卫（原 AcadMgdHost 守卫已随合并迁移）。
 ///
-/// 铁律：AcadMgdHost.dll 只能引用 accoremgd.dll + acdbmgd.dll，
-///       **绝不能出现 acmgd.dll 或任何 UI / 编辑器 API**（Core Console 没有界面，加载即崩）。
-/// 光在 fsproj 里写注释挡不住后来的人「顺手加个引用」，所以这里做成 Fact：
-///   ① 读编译产物 PE 元数据的 AssemblyRef 表 —— 这是最终证据，配置写得再漂亮也要看产物；
-///   ② 读 fsproj，断言引用只有两个且 Private=false（Copy Local = False）；
-///   ③ 扫插件**实际编译清单**里的源码，断言零 Editor / UI 命名空间；
-///   ④ 断言输出目录没有 Autodesk 托管 DLL 的副本（复制本地 = false 的落地效果）；
+/// 合并契约：AcadHost.dll 同时承载 AutoCADHost（COM 客户端）与 AcadMgdHost（Core Console 插件）。
+/// 因此 Interop + OsHost 是合法依赖；铁律收窄为「NETLOAD 运行链绝不碰 acmgd / UI / Editor API」：
+///   ① 读编译产物 PE 元数据的 AssemblyRef / TypeRef 表 —— 产物是最终证据；
+///   ② 读 fsproj，断言两个 mgd DLL Private=false、两个 Interop DLL Private=true、依赖 OsHost；
+///   ③ 扫**实际编译清单**里的源码，断言零 Editor / UI 命名空间；
+///   ④ 断言输出目录没有 acmgd / accoremgd / acdbmgd 副本（Interop 副本合法）；
 ///   ⑤ 真机起一次 accoreconsole，NETLOAD 后跑 XH_HELLO / XH_DB，证明 DLL 真能加载、命令真能注册。
 ///
 /// 全部只读：不新建图纸、不写源 DWG；真机那条只碰 %TEMP% 里自己的副本与脚本。
@@ -31,10 +30,20 @@ module internal CoreGuard =
     let root () =
         Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."))
 
-    let projectDir () = Path.Combine(root (), "AcadMgdHost")
+    let projectDir () = Path.Combine(root (), "AcadHost")
     let outputDir () = Path.Combine(projectDir (), "bin", "Debug", "netstandard2.0")
-    let pluginDll () = Path.Combine(outputDir (), "AcadMgdHost.dll")
-    let projectFile () = Path.Combine(projectDir (), "AcadMgdHost.fsproj")
+    let pluginDll () = Path.Combine(outputDir (), "AcadHost.dll")
+    let projectFile () = Path.Combine(projectDir (), "AcadHost.fsproj")
+
+    /// 合并契约：Core Console 侧两个 mgd DLL 不复制；主机侧两个 Interop DLL 必须复制本地。
+    let coreMgd = set [ "accoremgd"; "acdbmgd" ]
+    let comInterop = set [ "autodesk.autocad.interop"; "autodesk.autocad.interop.common" ]
+    let allowedSpaces =
+        set [ "Autodesk.AutoCAD.DatabaseServices"
+              "Autodesk.AutoCAD.Geometry"
+              "Autodesk.AutoCAD.Runtime"
+              "Autodesk.AutoCAD.Interop"
+              "Autodesk.AutoCAD.Interop.Common" ]
 
     let private attr (e: XElement) (name: string) =
         match e.Attribute(XName.Get name) with
@@ -179,7 +188,7 @@ type AcadMgdGuardTest(output: ITestOutputHelper) =
 
     [<GuardedFact>]
     member this.``插件合规守卫 产物 配置 源码 输出目录 都绝无 AcMgd``() : Task = task {
-        Report.title output "accoreconsole 插件合规　只引 AcCoreMgd + AcDbMgd"
+        Report.title output "合并插件合规　AcMgd/UI 必无，Interop/OsHost 合法"
 
         let dll = CoreGuard.pluginDll ()
         let cfg = CoreGuard.readConfig ()
@@ -188,26 +197,36 @@ type AcadMgdGuardTest(output: ITestOutputHelper) =
         Report.line output "目标框架" cfg.Framework
         Report.line output "产物" dll
 
-        // ① fsproj：引用只有两个，且都 Copy Local = False
+        // ① fsproj：mgd 两个不复制，Interop 两个复制本地；任何 acmgd 都不许出现
         let names =
             cfg.References
             |> List.map (fun r -> r.Name.ToLowerInvariant())
             |> List.sort
 
-        Should.equal [ "accoremgd"; "acdbmgd" ] names
-
-        let privateFlags =
-            cfg.References
-            |> List.map (fun r -> r.Private.Trim().ToLowerInvariant())
-            |> List.sort
-
-        Should.equal [ "false"; "false" ] privateFlags
+        Should.equal [ "accoremgd"; "acdbmgd"; "autodesk.autocad.interop"; "autodesk.autocad.interop.common" ] names
 
         for reference in cfg.References do
-            Report.line2 output "引用" reference.Name (sprintf "%s　Private=%s" reference.Hint reference.Private)
+            let key = reference.Name.ToLowerInvariant()
+            let expectedPrivate = if CoreGuard.coreMgd.Contains key then "false" else "true"
+
+            Report.line2 output "引用" reference.Name (sprintf "%s　Private=%s（期望 %s）" reference.Hint reference.Private expectedPrivate)
             Should.equal true (File.Exists reference.Hint)
-            // HintPath 指向的必须是核心 DLL，不能是 acmgd.dll
             Should.equal false (Path.GetFileName(reference.Hint).ToLowerInvariant().StartsWith "acmgd")
+            Should.equal expectedPrivate (reference.Private.Trim().ToLowerInvariant())
+
+        // 合并产物依赖 OsHost：主机侧的 STA / COM / 进程账本仍由它提供
+        let projectRefs =
+            XDocument.Load(CoreGuard.projectFile ()).Descendants(XName.Get "ProjectReference")
+            |> Seq.map (fun e ->
+                match e.Attribute(XName.Get "Include") with
+                | null -> ""
+                | a -> a.Value)
+            |> Seq.toList
+
+        for row in projectRefs do
+            Report.line2 output "项目引用" "" row
+
+        Should.equal true (projectRefs |> List.exists (fun p -> p.Contains "OsHost.fsproj"))
 
         // 主机侧驱动不编进 NETLOAD 插件（上一轮刚定下的分层，一并守住）
         Report.line2 output "编译清单" "文件数" (string cfg.Compiles.Length)
@@ -244,23 +263,21 @@ type AcadMgdGuardTest(output: ITestOutputHelper) =
             Should.equal false (lowered |> List.exists (fun name -> name.StartsWith "acmgd"))
             Should.equal true (lowered |> List.contains "accoremgd")
             Should.equal true (lowered |> List.contains "acdbmgd")
+            Should.equal true (lowered |> List.contains "autodesk.autocad.interop")
 
             let spaces = CoreGuard.autodeskNamespaces dll
-            let allowed =
-                set [ "Autodesk.AutoCAD.DatabaseServices"
-                      "Autodesk.AutoCAD.Geometry"
-                      "Autodesk.AutoCAD.Runtime" ]
+            let bad = spaces |> List.filter (fun space -> not (CoreGuard.allowedSpaces.Contains space))
 
             for space in spaces do
                 Report.line2 output "TypeRef" "" space
 
-            Should.equal [] (spaces |> List.filter (fun space -> not (allowed.Contains space)))
-            Report.conclusion output "通过：产物只链两个核心 DLL，引用/源码/输出目录均无 UI 依赖"
+            Should.equal [] bad
+            Report.conclusion output "通过：Core Console 链只含 mgd/Interop 白名单，引用/源码/输出目录均无 UI 依赖"
     }
 
     [<GuardedFact>]
     member this.``真机 NETLOAD 加载插件 XH_HELLO 与 XH_DB 都要跑通``() : Task = task {
-        Report.title output "accoreconsole 真机　NETLOAD → XH_HELLO / XH_DB"
+        Report.title output "合并插件真机　NETLOAD → XH_HELLO / XH_DB"
 
         let root = CoreGuard.root ()
         let dll = CoreGuard.pluginDll ()

@@ -42,6 +42,7 @@
     <Compile Include="DwgProbeHost.fs" />
     <Compile Include="AcadAttachTest.fs" />
     <Compile Include="AcadMgdGuardTest.fs" />
+    <Compile Include="AcadHostSmokeTest.fs" />
     <Compile Include="ExcelAttachTest.fs" />
     <Compile Include="AttachGateTest.fs" />
     <Compile Include="TextFileTest.fs" />
@@ -75,11 +76,10 @@
   <ItemGroup>
     <ProjectReference Include="..\OsHost\OsHost.fsproj" />
     <ProjectReference Include="..\..\FSharp.AutoLisp\FSharp.AutoLisp\FSharp.AutoLisp.fsproj" />
-    <ProjectReference Include="..\AutoCADHost\AutoCADHost.fsproj" />
+    <ProjectReference Include="..\AcadHost\AcadHost.fsproj" />
     <ProjectReference Include="..\WordHost\WordHost.fsproj" />
     <ProjectReference Include="..\ExcelHost\ExcelHost.fsproj" />
     <ProjectReference Include="..\PowerPointHost\PowerPointHost.fsproj" />
-    <ProjectReference Include="..\AcadMgdHost\AcadMgdHost.fsproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
   <ItemGroup>

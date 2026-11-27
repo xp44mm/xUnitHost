@@ -18,14 +18,16 @@ xUnitHost 站在 F# + .NET + xunit 三个成熟生态上，借它们的现有特
 
 ## 项目结构与代码地图
 
-七个项目：
+六个项目：
 
 | 项目 | 目标框架 | 职责 |
 |---|---|---|
 | [`OsHost`](OsHost/README.md) | netstandard2.0 | STA、进程账本、窗口→PID、COM/ROT、时间、路径、文本读取、现场快照 `Identity` |
-| 四家 host（[`WordHost`](WordHost/README.md)/[`ExcelHost`](ExcelHost/README.md)/[`PowerPointHost`](PowerPointHost/README.md)/[`AutoCADHost`](AutoCADHost/README.md)） | netstandard2.0 | 各软件取实例、身份、收尾和专属实现 |
-| [`AcadMgdHost`](AcadMgdHost/README.md) | netstandard2.0 / x64 | accoreconsole 插件 |
+| 三家 host（[`WordHost`](WordHost/README.md)/[`ExcelHost`](ExcelHost/README.md)/[`PowerPointHost`](PowerPointHost/README.md)） | netstandard2.0 | 各软件取实例、身份、收尾和专属实现 |
+| [`AcadHost`](AcadHost/README.md) | netstandard2.0 / x64 | AutoCAD 合并项目：COM 挂回 + accoreconsole NETLOAD 插件，一份程序集两条链 |
 | [`xUnitHost`](xUnitHost/README.md) | net10.0 Exe | 全部 Fact 同一 exe；引用了所有程序集，用fsharp自定义原子操作命令 |
+
+旧 `AutoCADHost/` 与 `AcadMgdHost/` 目录作为源码来源保留，已从解决方案移除；`xUnitHost` 只引用 `AcadHost`。
 
 - 不许私自新建项目；往现有项目加文件可以，要开新项目先问用户。
 - 零 `<Compile Link>`／`..\`：`<Compile>` 只指本项目文件。
@@ -53,7 +55,7 @@ xUnitHost 站在 F# + .NET + xunit 三个成熟生态上，借它们的现有特
 | Word | `WordHost.WordTask.GetApplicationAsync : int -> Task<Application>` | `WINWORD` |
 | Excel | `ExcelHost.ExcelTask.GetApplicationAsync : int -> Task<Application>` | `EXCEL` |
 | PowerPoint | `PowerPointHost.Host.GetApplication : int -> Result<Application,string>` | `POWERPNT` |
-| AutoCAD | `AutoCADHost.AutoCADTask.GetApplicationAsync : int -> Task<IAcadApplication>` | `acad` |
+| AutoCAD | `AutoCADHost.AutoCADTask.GetApplicationAsync : int -> Task<IAcadApplication>`（`AcadHost.dll`） | `acad` |
 
 挂回统一：前置 PID 闸门 → 固定 STA → ROT 现成实例 → 硬核 PID；不新建、不 Quit、不 kill。取/建实例用各家 `GetOrCreate*`（已在固定 STA 内就用 `getOrCreateOnSta` 等同步版，不要自己 `Com.create`）。挂回只认 PID，ROT 名只作佐证。
 
@@ -65,6 +67,7 @@ xUnitHost 站在 F# + .NET + xunit 三个成熟生态上，借它们的现有特
 | `WordHost` | [WordHost/README.md](WordHost/README.md) | Word 挂回、读写与转换 API |
 | `ExcelHost` | [ExcelHost/README.md](ExcelHost/README.md) | Excel 挂回、批量工作台、XLL 自检 |
 | `PowerPointHost` | [PowerPointHost/README.md](PowerPointHost/README.md) | PowerPoint 挂回与转换 API |
-| `AutoCADHost` | [AutoCADHost/README.md](AutoCADHost/README.md) | AutoCAD 挂回、命令/LISP 等待入口 |
-| `AcadMgdHost` | [AcadMgdHost/README.md](AcadMgdHost/README.md) | accoreconsole 插件与 LISP 存放约定 |
+| `AcadHost` | [AcadHost/README.md](AcadHost/README.md) | AutoCAD 合并项目：挂回、命令/LISP 等待入口、accoreconsole 插件、NETLOAD 部署约定 |
+| `AutoCADHost`（旧源码留档） | [AutoCADHost/README.md](AutoCADHost/README.md) | 已并入 `AcadHost`，不再参与解决方案编译 |
+| `AcadMgdHost`（旧源码留档） | [AcadMgdHost/README.md](AcadMgdHost/README.md) | 已并入 `AcadHost`，插件守卫已迁到合并产物 |
 | `xUnitHost` | [xUnitHost/README.md](xUnitHost/README.md) | 编译运行、Fact 规范、会话层、公共模式与坑位 |

@@ -24,10 +24,13 @@
 - LISP 文件 GBK+CRLF、路径正斜杠；写值用 `vl-princ-to-string`，不用 `itoa`；`(getvar "PID")` 不存在，身份写 `DWGNAME`／`ACADVER`。
 - `entnext` 遍历必须 `(and ee …)` + 计数上限；复杂 LISP 写独立源文件并过语法闸门，不嵌在 F# 里拼。
 - 冷启动不靠 `IsQuiescent` 轮询；旧 `Ready.fs` 已删除。测试优先只读，写入用临时图，绝不往用户当前图加实体。
+- 2026-11-27 真机探测发现：`AcadAttachTest` 的 `readSettled` 用 `Encoding.UTF8` 读 LISP 结果文件，而 LISP 写本地 ANSI(GBK)；图纸名含全角 `－` 时 `Should.equal` 失败。按既有约定应走 `OsHost.TextFile.decodeAllLinesAsync`，不自己指定 UTF-8。
 
 ## AcadMgdHost / accoreconsole
 
 - 插件只引 `acdbmgd.dll` + `accoremgd.dll`（`Private=false`），不引 `acmgd`／UI DLL／`OsHost`。
+- 合并主项目 `AcadHost.dll` 的 NETLOAD 必须从 `AcadHost/bin/Debug/netstandard2.0/` 加载：该目录带 `System.Memory` / `System.Buffers` 等 netstandard2.0 依赖。若从 `xUnitHost/bin/Debug/net10.0/` 加载同名 DLL，依赖不全 → NETLOAD 静默失败（脚本只回 `nil`，无插件日志，后续命令「未知命令」）。
+- 合并后守卫契约：`AcadMgdGuardTest` 指向 `AcadHost.dll`；仅禁 `acmgd` / UI / Editor，放行 `Autodesk.AutoCAD.Interop(.Common)` 与 `OsHost`；mgd 引用 `Private=false`，Interop `Private=true`。`AcadMgdHost` / `AutoCADHost` 仅留档，不进 slnx。写命令 Fact 用 `XH_TBLROW_AUTORUN=1` 绕过无头命令注册，副本建 `TABLE_ROW` 后独立重开核验。
 - `Application` 在 AcMgd.dll；无头取库优先 `HostApplicationServices.WorkingDatabase`。
 - `.scr` 用 `/i` 种子 DWG + 绝对路径 `/s`，先 `secureload 0`；`run.cmd` 纯 ASCII、CRLF、无 BOM。
 - `Console.Out` 被重定向到 `%TEMP%\accc*.tmp`，插件另写 `ACADMGDHOST_LOG`。

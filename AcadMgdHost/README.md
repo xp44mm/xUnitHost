@@ -4,6 +4,8 @@
 
 **定位**：`netstandard2.0 / x64`，accoreconsole 插件。xunit Fact 不在此项目，统一在 [xUnitHost](../xUnitHost/README.md)。
 
+> 源码留档：已并入 [`AcadHost`](../AcadHost/README.md)，本项目已从解决方案移除，不再参与编译；守卫已迁到 `AcadHost.dll`。
+
 ## 源码与相关测试
 
 - 源码：`AssemblyInfo.fs`、`Commands.fs`、`Probe.fs`、`XhBlockAttr.fs`、`XhBlockReplace.fs`、`XhElementRow.fs`、`XhTableRow.fs`、`XhXdata.fs`。
