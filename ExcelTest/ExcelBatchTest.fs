@@ -5,7 +5,7 @@
 ///   XUNITHOST_EXCEL_PID   可选；设置时借用现成 Excel，不设时自起一只
 ///
 /// 四段依次单跑；没有「关本 / Quit / kill」收摊 Fact，完成后活现场与副本都留着。
-namespace XUnitHost
+namespace ExcelTest
 
 open System
 open System.IO

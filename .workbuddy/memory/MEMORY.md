@@ -9,7 +9,7 @@
 | 任务 | 文档 |
 |---|---|
 | Word / DOC / DOCX | [WordHost/README.md](../../WordHost/README.md)　｜　HTML 专题：[word转换成无格式html.md](../../WordHost/word转换成无格式html.md) |
-| Excel / XLS / XLSX / XLL | [ExcelHost/README.md](../../ExcelHost/README.md) |
+| Excel / XLS / XLSX / XLL | [ExcelHost/README.md](../../ExcelHost/README.md)　｜　Excel 的 Fact：[ExcelTest/README.md](../../ExcelTest/README.md) |
 | PowerPoint / PPT / PPTX / PPTM | [PowerPointHost/README.md](../../PowerPointHost/README.md) |
 | AutoCAD / DWG / LISP / accoreconsole | [AcadHost/README.md](../../AcadHost/README.md) |
 | accoreconsole 无头读图（外部起进程，不加载插件） | [AccoreConsole/README.md](../../AccoreConsole/README.md) |

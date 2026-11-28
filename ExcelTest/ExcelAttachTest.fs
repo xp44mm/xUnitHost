@@ -1,11 +1,11 @@
 ﻿/// ExcelHost.ExcelTask.GetApplicationAsync(pid) 的验证：按进程号挂回那一只 Excel，绝不新建、绝不 Quit。
 ///
 /// 离线两条只查进程表（不碰 COM，随时可跑）：
-///   xUnitHost.exe -method "*Excel 挂回*" -noColor -showLiveOutput
+///   ExcelTest.exe -method "*Excel 挂回*" -noColor -showLiveOutput
 ///
 /// 真机那条要先看本机 EXCEL 的进程号：
-///   XUNITHOST_EXCEL_PID=12345 xUnitHost.exe -method "*Excel 挂回真机*" -noColor -showLiveOutput
-namespace XUnitHost
+///   XUNITHOST_EXCEL_PID=12345 ExcelTest.exe -method "*Excel 挂回真机*" -noColor -showLiveOutput
+namespace ExcelTest
 
 open System
 open System.Diagnostics

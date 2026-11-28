@@ -1,0 +1,57 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    ExcelTest：Excel 一条线的 Fact 执行项目。
+    net10.0 Exe，与 xUnitHost 同一套口径（xunit v3 跑 exe、GuardedFact 闸门、xunit.runner.json 串行）。
+
+    定位：只做 Excel 的测试侧。挂回、打开、读写、保存全部走 ExcelHost 的成品 Task，
+    本项目不重复实现 COM 细节；ExcelHost 仍是 netstandard2.0 库，原地不动。
+    Word / AutoCAD / 批量转换 / 会话协调仍归 xUnitHost。
+
+    只引 OsHost（进程 / 文本 / 时钟 / 报告）与 ExcelHost（成品 Task）。
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <!-- 与 OsHost / ExcelHost / xUnitHost 同为 x64，免得 MSIL 引 AMD64 报 MSB3270 -->
+    <PlatformTarget>x64</PlatformTarget>
+    <LangVersion>latest</LangVersion>
+    <NuGetAudit>false</NuGetAudit>
+    <AssemblyName>ExcelTest</AssemblyName>
+    <RootNamespace>ExcelTest</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- 闸门 → 公共件 → Fact：挂回闸门在前，业务 Fact 在后 -->
+  <ItemGroup>
+    <Compile Include="GuardedFact.fs" />
+    <Compile Include="Common.fs" />
+    <Compile Include="ExcelAttachTest.fs" />
+    <Compile Include="ExcelBatchTest.fs" />
+    <Compile Include="XhExcelFieldMoveTest.fs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Update="FSharp.Core" Version="11.0.101" />
+    <PackageReference Include="FSharp.xUnit" Version="1.4.1" />
+    <PackageReference Include="xunit.v3.mtp-v2" Version="4.0.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\OsHost\OsHost.fsproj" />
+    <ProjectReference Include="..\ExcelHost\ExcelHost.fsproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Fact 里直接 cast 到 Worksheet，编译期要类型库；与 xUnitHost 同一份 HintPath -->
+    <Reference Include="Interop.Excel16">
+      <HintPath>..\refs\interop16\Interop.Excel16.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+  </ItemGroup>
+
+</Project>

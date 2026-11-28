@@ -2,7 +2,7 @@
 /// 1 只读清点；2 挂回并打开字段表；3 备份；4 写入并读回；5 保存；6 独立重开副本复核。
 /// 打开、保存各自单列；读写段不兜底打开，没打开就由编排层补一次再重跑。
 /// 工作簿路径可由 XUNITHOST_EXCEL_FILE 覆盖；Excel PID 由 XUNITHOST_EXCEL_PID 指定（默认要求机器上恰好一只）。
-namespace XUnitHost
+namespace ExcelTest
 
 open System
 open System.IO

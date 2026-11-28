@@ -2,9 +2,9 @@
 
 [← 返回根目录 README](../README.md)　｜　相关文档：[xunit-execution-steps.md](xunit-execution-steps.md)。
 
-**定位**：`net10.0 Exe`。全部 Fact 同一 exe；引用了所有程序集，用 F# 自定义原子操作命令。公共代码位置见 [根目录 README](../README.md)。
+**定位**：`net10.0 Exe`。Word / PowerPoint / `acad.exe` 三条线的 Fact 同一 exe；引用了对应程序集，用 F# 自定义原子操作命令。公共代码位置见 [根目录 README](../README.md)。
 
-覆盖范围：Office 三件套（COM 会话）与 `acad.exe`（COM 挂回），外加 accoreconsole 插件的合规守卫 `AcadMgdGuardTest` 与 NETLOAD 冒烟 `AcadHostSmokeTest`。accoreconsole 的**无头读图探针**（`DwgProbeHost` / `DwgProbeTest` / `dwg-probe.cmd`）已移到 [AccoreConsole](../AccoreConsole/README.md) 项目：那一条线只在外部驱动进程，不加载插件、不走 COM。
+覆盖范围：Office 三件套（COM 会话）与 `acad.exe`（COM 挂回），外加 accoreconsole 插件的合规守卫 `AcadMgdGuardTest` 与 NETLOAD 冒烟 `AcadHostSmokeTest`。accoreconsole 的**无头读图探针**（`DwgProbeHost` / `DwgProbeTest` / `dwg-probe.cmd`）已移到 [AccoreConsole](../AccoreConsole/README.md) 项目：那一条线只在外部驱动进程，不加载插件、不走 COM。Excel 的 Fact（`ExcelAttachTest` / `ExcelBatchTest` / `XhExcelFieldMoveTest`）已移到 [ExcelTest](../ExcelTest/README.md)；本项目的 `Session.fs` 仍保留 Excel 会话通道，供 Word/Excel 混合与 `.xls` 转换使用。
 
 ## 编译与运行
 
