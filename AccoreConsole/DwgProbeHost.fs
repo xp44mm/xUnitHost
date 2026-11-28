@@ -3,18 +3,11 @@
 ///   复制副本到 %TEMP% → 生成 .lsp/.scr → accoreconsole /i + /s → 报告落盘 → 解析成表。
 ///   原件只读；不碰用户开着的 acad.exe；整条链只依赖 accoreconsole.exe。
 ///
-/// 【为什么归在 xUnitHost，而不是 AcadHost.dll 的 AccoreConsole 侧】
-///   这是**主机侧**代码：运行在你自己的进程里，负责「另起一个 accoreconsole.exe」；
-///   而 AccoreConsole 侧是「被 accoreconsole NETLOAD 加载」的插件，方向正好相反。
-///   旧约定「插件只引 acdbmgd/accoremgd、不引 OsHost」已随合并收窄为「NETLOAD 运行链不碰 acmgd/UI」；
-///   这一份却要用 OsHost.TextFile 和 .NET 5+ 的 WaitForExitAsync，编进插件侧既编不过也不该编。
-///   归属：物理就在 xUnitHost/ 目录，由 xUnitHost.fsproj 的 <Compile Include="DwgProbeHost.fs" /> 本地编译；
-///   不用 Link 链接到别的项目，插件 fsproj 完全不登记它。
-///   合规守卫 CoreGuard 断言插件的 <Compile> 清单里不得出现本文件。
-///
-/// 【为什么和 Office 的 Fact 住在同一个 exe】
-///   跨软件传数据是常事（Excel 里读出的参数直接拿去画 DWG），同进程就是一个 task {} 顺序调用，
-///   不用跨进程传。这里只起外部 accoreconsole 进程，与本进程加载的 AutoCAD COM Interop 互不相干。
+/// 【为什么归在 AccoreConsole，而不是 AcadHost 的插件侧】
+///   这是**主机侧**代码：运行在测试进程里，负责「另起一个 accoreconsole.exe」；
+///   插件那侧是「被 accoreconsole NETLOAD 加载」的代码，方向正好相反，仍在 AcadHost/AccoreConsole。
+///   本项目只驱动外部进程：不 NETLOAD 插件、不碰 acmgd、不走 COM，所以只要 OsHost 就够。
+///   插件侧的合规守卫（AcadMgdGuardTest）与本文件无关，留在 xUnitHost，断言插件清单里没有 DwgProbeHost。
 ///
 /// 内建避开几个已踩过的坑：
 ///   · LISP 里 (load ...) / (open ...) 的路径必须用正斜杠（反斜杠会被吃掉，LOAD 失败）；
@@ -23,7 +16,7 @@
 ///   · report.txt 由 (write-line) 用本地 ANSI 写，交给 OsHost.TextFile 认编码。
 ///
 /// 报告分段一律是「=== 段名 ===」独占一行；实体每行一条 (entget ...) 关联表。
-namespace XUnitHost
+namespace AccoreConsole
 
 open System
 open System.Collections.Generic
@@ -268,7 +261,7 @@ module DwgProbe =
 
     /// 跑一次探针。只写 %TEMP% 里自己的副本与脚本；source 从头到尾没有打开过。
     let runAsync (exe: string) (source: string) : Task<ProbeResult> = task {
-        let work = Path.Combine(Path.GetTempPath(), "xUnitHost-dwgprobe")
+        let work = Path.Combine(Path.GetTempPath(), "AccoreConsole-dwgprobe")
         Directory.CreateDirectory work |> ignore
 
         let copy = Path.Combine(work, "probe.dwg")

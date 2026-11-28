@@ -209,6 +209,24 @@ module internal CopyHandoff =
 
         File.ReadAllText(path).Trim()
 
+/// accoreconsole 的两个入口地址：插件冒烟 / 合规守卫 Facts 只要这两样，
+/// 不为此引用主机侧探针项目（DwgProbeHost 在 AccoreConsole 项目里）。
+/// 环境变量口径与那边保持一致，同一台机器上换个控制台或换张图不用改两边。
+module internal AccorePath =
+
+    let console () =
+        match Environment.GetEnvironmentVariable "XUNITHOST_ACCORECONSOLE" with
+        | null
+        | "" -> @"C:\Program Files\Autodesk\AutoCAD 2020\accoreconsole.exe"
+        | value -> value.Trim([| '"' |])
+
+    /// 目标图纸必须由调用方给出；没有内置客户图纸
+    let targetDwg () =
+        match Environment.GetEnvironmentVariable "XUNITHOST_DWG" with
+        | null
+        | "" -> ""
+        | value -> value.Trim([| '"' |])
+
 /// AutoCAD 通道的闸门：没有实例在跑时**默认不新起**。
 /// AutoCAD 没有隐藏启动，一弹就是一个真窗口，而绝大多数任务根本不碰 CAD。
 /// 真要测这条通道，跑之前设 `XUNITHOST_LAUNCH_ACAD=1`。

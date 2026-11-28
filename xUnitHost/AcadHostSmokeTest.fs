@@ -19,7 +19,7 @@ type AcadHostSmokeTest(output: ITestOutputHelper) =
     member this.``合并插件 mgd 块定义表获取 冒烟``() : Task = task {
         Report.title output "合并插件 AcadHost　mgd 块定义表获取（只读冒烟）"
 
-        let source = DwgProbe.targetDwg ()
+        let source = AccorePath.targetDwg ()
         if String.IsNullOrWhiteSpace source || not (File.Exists source) then
             Assert.Skip("设 XUNITHOST_DWG=<待验证.dwg>，且文件必须存在")
 
@@ -66,7 +66,7 @@ type AcadHostSmokeTest(output: ITestOutputHelper) =
         for row in script.Split([| '\r'; '\n' |]) |> Array.filter (fun s -> s <> "") do
             Report.line2 output "脚本" "" row
 
-        let psi = ProcessStartInfo(DwgProbe.consolePath())
+        let psi = ProcessStartInfo(AccorePath.console ())
         psi.Arguments <- sprintf "/i \"%s\" /s \"%s\"" seed scr
         psi.UseShellExecute <- false
         psi.CreateNoWindow <- true
@@ -148,7 +148,7 @@ type AcadHostSmokeTest(output: ITestOutputHelper) =
         Report.title output "合并插件 AcadHost　mgd 写命令 TABLE_ROW（副本）"
 
         let seedSource =
-            match DwgProbe.targetDwg () with
+            match AccorePath.targetDwg () with
             | null
             | "" -> @"C:\Program Files\Autodesk\AutoCAD 2020\Express\brkline.dwg"
             | value -> value.Trim([| '"' |])
@@ -187,7 +187,7 @@ type AcadHostSmokeTest(output: ITestOutputHelper) =
         Report.line output "种子" seedSource
         Report.line output "输出" out
 
-        let psi = ProcessStartInfo(DwgProbe.consolePath())
+        let psi = ProcessStartInfo(AccorePath.console ())
         psi.Arguments <- sprintf "/i \"%s\" /s \"%s\"" seed scr
         psi.UseShellExecute <- false
         psi.CreateNoWindow <- true

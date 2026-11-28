@@ -4,6 +4,8 @@
 
 **定位**：`net10.0 Exe`。全部 Fact 同一 exe；引用了所有程序集，用 F# 自定义原子操作命令。公共代码位置见 [根目录 README](../README.md)。
 
+覆盖范围：Office 三件套（COM 会话）与 `acad.exe`（COM 挂回），外加 accoreconsole 插件的合规守卫 `AcadMgdGuardTest` 与 NETLOAD 冒烟 `AcadHostSmokeTest`。accoreconsole 的**无头读图探针**（`DwgProbeHost` / `DwgProbeTest` / `dwg-probe.cmd`）已移到 [AccoreConsole](../AccoreConsole/README.md) 项目：那一条线只在外部驱动进程，不加载插件、不走 COM。
+
 ## 编译与运行
 
 ```bash

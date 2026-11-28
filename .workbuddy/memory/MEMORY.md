@@ -12,6 +12,7 @@
 | Excel / XLS / XLSX / XLL | [ExcelHost/README.md](../../ExcelHost/README.md) |
 | PowerPoint / PPT / PPTX / PPTM | [PowerPointHost/README.md](../../PowerPointHost/README.md) |
 | AutoCAD / DWG / LISP / accoreconsole | [AcadHost/README.md](../../AcadHost/README.md) |
+| accoreconsole 无头读图（外部起进程，不加载插件） | [AccoreConsole/README.md](../../AccoreConsole/README.md) |
 | 通用 xUnit 执行规范 | [xUnitHost/xunit-execution-steps.md](../../xUnitHost/xunit-execution-steps.md) |
 | 平台层（STA／进程／文本／HTML id） | [OsHost/README.md](../../OsHost/README.md)　｜　Fact 与代码规范：[xUnitHost/README.md](../../xUnitHost/README.md) |
 

@@ -4,7 +4,7 @@
 
 **定位**：AutoCAD 合并项目。`InterOp`（外部 COM 客户端）与 `AccoreConsole`（accoreconsole NETLOAD 插件）源码分放 `InterOp/` 与 `AccoreConsole/`，由 `AcadHost.fsproj` 编成一只 `AcadHost.dll`。
 
-**目录**：[概览](#概览)｜[路线选择](#路线选择)｜[执行流程](#执行流程)｜[autocad-专属原则](#autocad-专属原则)｜[自定义-fact](#自定义-factpid_element_row-示例)｜[命令与-lisp-判据](#命令与-lisp-判据)｜[accoreconsole-与-netload](#accoreconsole-与-netload)｜[xdata-与块定义](#xdata-与块定义)｜[p&id-规整](#pid-规整)｜[iso-线型与块清理](#iso-线型与块清理)｜[主机侧-dwg-探针](#主机侧-dwg-探针)｜[实践经验与坑位](#实践经验与坑位)｜[api](#api)
+**目录**：[概览](#概览)｜[路线选择](#路线选择)｜[执行流程](#执行流程)｜[autocad-专属原则](#autocad-专属原则)｜[自定义-fact](#自定义-factpid_element_row-示例)｜[命令与-lisp-判据](#命令与-lisp-判据)｜[accoreconsole-与-netload](#accoreconsole-与-netload)｜[xdata-与块定义](#xdata-与块定义)｜[p&id-规整](#pid-规整)｜[iso-线型与块清理](#iso-线型与块清理)｜[实践经验与坑位](#实践经验与坑位)｜[api](#api)
 
 ## 概览
 
@@ -57,6 +57,7 @@ AccoreConsole.XhTableRow.*  /  XhXdata.*  /  XhBlockReplace.*              // NE
 - `CommandMethod` 在 accoreconsole 里不注册；无头执行要 `XH_*_AUTORUN=1`，由 `IExtensionApplication.Initialize` 调 define + verify。真机 acad 里 NETLOAD 后命令照常可用。
 - 跨程序集碰 AutoCAD 类型可能 JIT 时才 `FileNotFoundException`；`StarGeometry` 公开签名护栏见 `*纯几何的公开签名*`。
 - `Star.fs` 只能在 accoreconsole 内跑，测试进程不可 `new Database`；现作留档。
+- 主机侧无头探针（在外部起 accoreconsole 读图、读报告）不在本项目：见 [AccoreConsole README](../AccoreConsole/README.md)。
 - 源码分工：`Probe.fs`（程序集／TFM／宿主／CLR 横幅与模型空间实体数，日志同时写 `ACADMGDHOST_LOG`）、`Commands.fs`（`XH_HELLO` / `XH_DB`）、`AssemblyInfo.fs`（注册 `ExtensionApplication` / `CommandClass`）、`test/run.cmd`（复制种子 DWG 到 `%TEMP%` → 生成绝对路径 `.scr` → `/i` + `/s` → 打印日志）。
 
 ## InterOp

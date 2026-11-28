@@ -2,10 +2,10 @@
 ///   一条纯计算（拿内嵌的小报告验解析，离线也能跑）；
 ///   一条真跑 accoreconsole（只碰 %TEMP% 里的副本，原件只读）。
 ///
-/// 复用法：XUNITHOST_DWG=<任意 .dwg> 后单跑 `-m "*DwgProbeTest*"`（xUnitHost.exe）；
-///         或直接 `xUnitHost\dwg-probe.cmd "某张图.dwg"`。
+/// 复用法：XUNITHOST_DWG=<任意 .dwg> 后单跑 `-method "*DwgProbeTest*"`（AccoreConsole.exe）；
+///         或直接 `AccoreConsole\dwg-probe.cmd "某张图.dwg"`。
 /// 断言只验「报告自洽」，不写死任何一张图的实体数，换图照样能过。
-namespace XUnitHost
+namespace AccoreConsole
 
 open System
 open System.IO

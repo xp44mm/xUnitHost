@@ -14,6 +14,7 @@
 | Excel / XLS / XLSX / XLSM / XLL | [ExcelHost/README.md](ExcelHost/README.md) | 四段流程、批量工作台、公式与 XLL、静默接管、转换 |
 | PowerPoint / PPT / PPTX / PPTM | [PowerPointHost/README.md](PowerPointHost/README.md) | 挂回（同步 `Result`）、COM 差异、PPT 升级 |
 | AutoCAD / DWG / LISP / accoreconsole | [AcadHost/README.md](AcadHost/README.md) | 五步流程、命令与 LISP 判据、AccoreConsole/NETLOAD、XData、P&ID、ISO |
+| accoreconsole 无头读图（外部起进程） | [AccoreConsole/README.md](AccoreConsole/README.md) | Fact 清单、起进程/发脚本/读报告、坑位 |
 | 通用执行规范 | [xUnitHost/xunit-execution-steps.md](xUnitHost/xunit-execution-steps.md) | Fact 拆分、交接落盘、改前备份、开关单列、报告格式 |
 | 写 Fact / 编译运行 | [xUnitHost/README.md](xUnitHost/README.md) | 代码规范、会话层、地址指纹、批量转换、COM 坑位 |
 | 平台层 | [OsHost/README.md](OsHost/README.md) | STA、进程账本、窗口→PID、ROT、文本读取、HTML id 注入 |
@@ -61,14 +62,15 @@ xUnitHost 站在 F# + .NET + xunit 三个成熟生态上，借它们的现有特
 
 ## 项目结构与代码地图
 
-六个项目：
+七个项目：
 
 | 项目 | 目标框架 | 职责 |
 |---|---|---|
 | [`OsHost`](OsHost/README.md) | netstandard2.0 | STA、进程账本、窗口→PID、COM/ROT、时间、路径、文本读取、现场快照 `Identity`、XML 版无格式 HTML id 注入 |
 | 三家 host（[`WordHost`](WordHost/README.md)/[`ExcelHost`](ExcelHost/README.md)/[`PowerPointHost`](PowerPointHost/README.md)） | netstandard2.0 | 各软件取实例、身份、收尾和专属实现 |
 | [`AcadHost`](AcadHost/README.md) | netstandard2.0 / x64 | AutoCAD 合并项目：COM 挂回 + accoreconsole NETLOAD 插件，一份程序集两条链 |
-| [`xUnitHost`](xUnitHost/README.md) | net10.0 Exe | 全部 Fact 同一 exe；引用了所有程序集，用fsharp自定义原子操作命令 |
+| [`AccoreConsole`](AccoreConsole/README.md) | net10.0 Exe | accoreconsole 无头一条线：Fact 起外部进程读图，不加载插件、不走 COM |
+| [`xUnitHost`](xUnitHost/README.md) | net10.0 Exe | Office 与 acad.exe COM 两条线的全部 Fact 同一 exe；引用了所有程序集，用fsharp自定义原子操作命令 |
 
 旧 `AutoCADHost/` 与 `AcadMgdHost/` 目录已删除；源码分别并入 `AcadHost/InterOp/` 与 `AcadHost/AccoreConsole/`，`xUnitHost` 只引用 `AcadHost`。
 
@@ -87,10 +89,10 @@ xUnitHost 站在 F# + .NET + xunit 三个成熟生态上，借它们的现有特
 | STA、进程、窗口、COM、ROT、身份 | `OsHost` 对应源文件 |
 | 未知编码文本 | `OsHost/TextFile.fs`，一律 `TextFile.decodeAllLinesAsync` |
 | 无格式 HTML 补 id / head 工具引用、良构校验 | `OsHost/PlainHtmlIds.fs`：`System.Xml.Linq` / `XmlReader` 按 XML 解析（Python 版已清理） |
-| 脚本闸门 | `xUnitHost/LispCheck.fs` |
+| 脚本闸门 | `xUnitHost/LispCheck.fs`（COM 侧）/ `AccoreConsole/LispCheck.fs`（无头侧，同源两份，改一处要同步） |
 | 挂回闸门 | `xUnitHost/AttachGateTest` / `ExcelAttachTest` / `AcadAttachTest` |
 | 跨进程协作 | `xUnitHost/CollaborationTest` / `SecondProcessTest` |
-| 外部无头进程 | `xUnitHost/DwgProbeHost` / `DwgProbeTest` |
+| 外部无头进程 | `AccoreConsole/DwgProbeHost` / `DwgProbeTest`（起 accoreconsole、发脚本、读报告） |
 | 跑 Fact 的编排（编译 → 跑 → 对比现场） | `OsHost/FactRunner.fs` |
 
 ## 挂回与身份（四家统一）

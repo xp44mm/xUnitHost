@@ -4,5 +4,6 @@
   <Project Path="ExcelHost/ExcelHost.fsproj" />
   <Project Path="PowerPointHost/PowerPointHost.fsproj" />
   <Project Path="AcadHost/AcadHost.fsproj" />
+  <Project Path="AccoreConsole/AccoreConsole.fsproj" />
   <Project Path="xUnitHost/xUnitHost.fsproj" />
 </Solution>

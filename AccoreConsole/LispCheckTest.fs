@@ -4,7 +4,7 @@
 ///   ① 正常脚本放行，并给出「几个顶层表达式 / 几错几警告」；
 ///   ② 坏脚本被拦下，消息里带 行:列 和出错那一行 —— acad 只回一句 malformed list，不给行号；
 ///   ③ 保留下来的宿主侧 LISP 正文构造器逐份过闸门，别让 acad 当第一个读者。
-namespace XUnitHost
+namespace AccoreConsole
 
 open System
 open System.IO
@@ -92,10 +92,9 @@ type LispCheckTest(output: ITestOutputHelper) =
         let p (name: string) = Path.Combine(work, name)
 
         let sources =
-            [ "DwgProbe 探针", DwgProbe.lispSource (p "probe.txt")
-              "AcadAttach 最后实体", String.Join("\r\n", AcadScript.lastEntityLines)
-              "AcadAttach 命令通道脚本",
-              String.Join("\r\n", AcadScript.scriptLines AcadScript.lastEntityLines (p "acadattach.txt")) ]
+            // 本项目只保留探针的正文构造器；AcadAttach 那两条正文属于 xUnitHost 的 COM 通道，
+            // 它们的闸门在 AcadAttachTest 里写盘前实时过（LispCheck.writeScript），不在这里重复。
+            [ "DwgProbe 探针", DwgProbe.lispSource (p "probe.txt") ]
 
         let failed = ResizeArray<string * exn>()
 

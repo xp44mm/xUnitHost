@@ -1,8 +1,10 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    清理后的 xUnitHost：只保留通用基础设施与最小典型范例。
-    编译顺序按「闸门 / 公共件 → 会话与离线测试 → 主机通道 → 业务 Fact → 语法总检」排列。
+    xUnitHost：Office 三件套与 acad.exe COM 两条线的 Fact 执行项目。
+    accoreconsole 的无头探针（主机侧驱动 accoreconsole.exe 读图纸）已搬到 AccoreConsole 项目；
+    插件的合规守卫与 NETLOAD 冒烟仍留在这里，与 AcadHost 插件同项目口径。
+    编译顺序按「闸门 / 公共件 → 会话与离线测试 → 主机通道 → 业务 Fact」排列。
     新增一次性任务应另写 Fact，不要把客户路径、图纸名或计算公式塞回这些通用文件。
   -->
   <PropertyGroup>
@@ -39,7 +41,6 @@
 
   <!-- 事件对、挂回闸门、外部无头进程、命令/LISP 通道 -->
   <ItemGroup>
-    <Compile Include="DwgProbeHost.fs" />
     <Compile Include="AcadAttachTest.fs" />
     <Compile Include="AcadMgdGuardTest.fs" />
     <Compile Include="AcadHostSmokeTest.fs" />
@@ -53,7 +54,6 @@
   <!-- 只开不关的跨 Fact 交接范例；语法总检放最后，引用前面的正文构造器 -->
   <ItemGroup>
     <Compile Include="ExcelBatchTest.fs" />
-    <Compile Include="DwgProbeTest.fs" />
     <Compile Include="XhAttrCenterTest.fs" />
     <Compile Include="XhAttrLayerTest.fs" />
     <Compile Include="XhPidRowInsertTest.fs" />
@@ -67,7 +67,6 @@
     <Compile Include="XhVisualOrderApply.fs" />
     <Compile Include="XhVerifyCleanup.fs" />
     <Compile Include="XhExcelFieldMoveTest.fs" />
-    <Compile Include="LispCheckTest.fs" />
   </ItemGroup>
 
   <ItemGroup>
