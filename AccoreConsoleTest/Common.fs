@@ -4,7 +4,7 @@
 ///
 /// Office 会话、COM 忙重试、文档认人、副本交接这些与 accoreconsole 无关的件不在这里：
 /// 它们留在 xUnitHost（Word/Excel/acad.exe COM 那条线），本项目不引 WordHost / ExcelHost / PowerPointHost。
-namespace AccoreConsole
+namespace AccoreConsoleTest
 
 open System
 open System.Diagnostics

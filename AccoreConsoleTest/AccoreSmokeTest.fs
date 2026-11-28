@@ -1,8 +1,8 @@
-﻿/// 合并项目 AcadHost.dll 的真机冒烟：验证 NETLOAD 后 mgd 侧能打开块定义表。
+﻿/// 插件 AccoreConsole.dll 的真机冒烟：验证 NETLOAD 后 mgd 侧能打开块定义表。
 ///
 /// 只读：复制 XUNITHOST_DWG 到 %TEMP%，脚本与日志也只写 %TEMP%；
 /// 原图不动，也不碰用户开着的 acad.exe（走独立 accoreconsole）。
-namespace AcadTest
+namespace AccoreConsoleTest
 
 open System
 open System.Diagnostics
@@ -13,18 +13,18 @@ open Xunit
 open FSharp.xUnit
 open OsHost
 
-type AcadHostSmokeTest(output: ITestOutputHelper) =
+type AccoreSmokeTest(output: ITestOutputHelper) =
 
     [<GuardedFact>]
-    member this.``合并插件 mgd 块定义表获取 冒烟``() : Task = task {
-        Report.title output "合并插件 AcadHost　mgd 块定义表获取（只读冒烟）"
+    member this.``插件 mgd 块定义表获取 冒烟``() : Task = task {
+        Report.title output "AccoreConsole 插件　mgd 块定义表获取（只读冒烟）"
 
-        let source = AccorePath.targetDwg ()
+        let source = DwgProbe.targetDwg ()
         if String.IsNullOrWhiteSpace source || not (File.Exists source) then
             Assert.Skip("设 XUNITHOST_DWG=<待验证.dwg>，且文件必须存在")
 
         let before = Report.procIds "accoreconsole"
-        let work = Path.Combine(Path.GetTempPath(), "xUnitHost-acadhost-smoke")
+        let work = Path.Combine(Path.GetTempPath(), "AccoreConsole-smoke")
         Directory.CreateDirectory work |> ignore
 
         let seed = Path.Combine(work, "seed.dwg")
@@ -33,9 +33,9 @@ type AcadHostSmokeTest(output: ITestOutputHelper) =
         let stdoutPath = Path.Combine(work, "acad-stdout.bin")
         let stderrPath = Path.Combine(work, "acad-stderr.bin")
         // NETLOAD 必须从插件自己的输出目录加载：那里有 System.Memory / System.Buffers 等
-        // netstandard2.0 依赖。AcadTest 的 bin 里没有这些副本，加载会静默失败。
+        // netstandard2.0 依赖。AccoreConsoleTest 的 bin 里没有这些副本，加载会静默失败。
         let root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."))
-        let dll = Path.Combine(root, "AcadHost", "bin", "Debug", "netstandard2.0", "AcadHost.dll")
+        let dll = Path.Combine(root, "AccoreConsole", "bin", "Debug", "netstandard2.0", "AccoreConsole.dll")
 
         for path in [ seed; scr; log; stdoutPath; stderrPath ] do
             if File.Exists path then File.Delete path
@@ -66,7 +66,7 @@ type AcadHostSmokeTest(output: ITestOutputHelper) =
         for row in script.Split([| '\r'; '\n' |]) |> Array.filter (fun s -> s <> "") do
             Report.line2 output "脚本" "" row
 
-        let psi = ProcessStartInfo(AccorePath.console ())
+        let psi = ProcessStartInfo(DwgProbe.consolePath ())
         psi.Arguments <- sprintf "/i \"%s\" /s \"%s\"" seed scr
         psi.UseShellExecute <- false
         psi.CreateNoWindow <- true
@@ -140,15 +140,15 @@ type AcadHostSmokeTest(output: ITestOutputHelper) =
         Report.line output "现场" (if leftovers.IsEmpty then "无新增 accoreconsole 残留" else string leftovers)
         Should.equal Set.empty<int> leftovers
 
-        Report.conclusion output (sprintf "通过：合并 DLL 可 NETLOAD，mgd 读到 %d 个块定义" blocks.Length)
+        Report.conclusion output (sprintf "通过：AccoreConsole 插件可 NETLOAD，mgd 读到 %d 个块定义" blocks.Length)
     }
 
     [<GuardedFact>]
-    member this.``合并插件 mgd 写命令 TABLE_ROW 冒烟``() : Task = task {
-        Report.title output "合并插件 AcadHost　mgd 写命令 TABLE_ROW（副本）"
+    member this.``插件 mgd 写命令 TABLE_ROW 冒烟``() : Task = task {
+        Report.title output "AccoreConsole 插件　mgd 写命令 TABLE_ROW（副本）"
 
         let seedSource =
-            match AccorePath.targetDwg () with
+            match DwgProbe.targetDwg () with
             | null
             | "" -> @"C:\Program Files\Autodesk\AutoCAD 2020\Express\brkline.dwg"
             | value -> value.Trim([| '"' |])
@@ -156,11 +156,11 @@ type AcadHostSmokeTest(output: ITestOutputHelper) =
         if not (File.Exists seedSource) then Assert.Skip("找不到种子 DWG：" + seedSource)
 
         let root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."))
-        let dll = Path.Combine(root, "AcadHost", "bin", "Debug", "netstandard2.0", "AcadHost.dll")
+        let dll = Path.Combine(root, "AccoreConsole", "bin", "Debug", "netstandard2.0", "AccoreConsole.dll")
         if not (File.Exists dll) then Assert.Skip("插件还没编译：" + dll)
 
         let before = Report.procIds "accoreconsole"
-        let work = Path.Combine(Path.GetTempPath(), "xUnitHost-acadhost-write")
+        let work = Path.Combine(Path.GetTempPath(), "AccoreConsole-write")
         Directory.CreateDirectory work |> ignore
 
         let seed = Path.Combine(work, "seed.dwg")
@@ -187,7 +187,7 @@ type AcadHostSmokeTest(output: ITestOutputHelper) =
         Report.line output "种子" seedSource
         Report.line output "输出" out
 
-        let psi = ProcessStartInfo(AccorePath.console ())
+        let psi = ProcessStartInfo(DwgProbe.consolePath ())
         psi.Arguments <- sprintf "/i \"%s\" /s \"%s\"" seed scr
         psi.UseShellExecute <- false
         psi.CreateNoWindow <- true
@@ -233,5 +233,5 @@ type AcadHostSmokeTest(output: ITestOutputHelper) =
         Report.line output "现场" (if leftovers.IsEmpty then "无新增 accoreconsole 残留" else string leftovers)
         Should.equal Set.empty<int> leftovers
 
-        Report.conclusion output "通过：合并 DLL 写命令在副本里定义 TABLE_ROW 并独立重开核验"
+        Report.conclusion output "通过：插件写命令在副本里定义 TABLE_ROW 并独立重开核验"
     }

@@ -4,7 +4,7 @@
 ///   ① 正常脚本放行，并给出「几个顶层表达式 / 几错几警告」；
 ///   ② 坏脚本被拦下，消息里带 行:列 和出错那一行 —— acad 只回一句 malformed list，不给行号；
 ///   ③ 保留下来的宿主侧 LISP 正文构造器逐份过闸门，别让 acad 当第一个读者。
-namespace AccoreConsole
+namespace AccoreConsoleTest
 
 open System
 open System.IO

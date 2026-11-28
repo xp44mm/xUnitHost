@@ -2,11 +2,12 @@
 
 [← 返回根目录 README](../README.md)　｜　通用执行规范：[xunit-execution-steps.md](../docs/xunit-execution-steps.md)
 
-**定位**：`net10.0 Exe`（x64）。装 AutoCAD 一条线的全部 Fact：`acad.exe` 的 COM 挂回、插件合规守卫、NETLOAD 冒烟、真机小步 Fact `Xh*`。
+**定位**：`net10.0 Exe`（x64）。装 `acad.exe` 一条线的 Fact：COM 挂回与真机小步 Fact `Xh*`。
 
 - 挂回入口仍是 `AcadHost` 的 `InterOp.AutoCADTask.GetApplicationAsync(pid)`：只接现成实例，绝不新建、不 Quit、不 kill。
-- `LispCheck.fs` 是送脚本进 AutoCAD 之前的语法闸门，与 [AccoreConsole](../AccoreConsole/README.md) 的同名文件同源两份，改一处要同步。
-- 合规守卫读的是 `AcadHost.dll` 的 PE 元数据、`AcadHost.fsproj` 与编译清单，**不起任何进程**。
+- `LispCheck.fs` 是送脚本进 AutoCAD 之前的语法闸门，与 [AccoreConsoleTest](../AccoreConsoleTest/README.md) 的同名文件同源两份，改一处要同步。
+- 插件那条线（`AccoreConsole.dll` 的合规守卫、NETLOAD 冒烟）不在本项目：见 [AccoreConsoleTest](../AccoreConsoleTest/README.md)。
+- 本项目只碰 acad.exe 的 COM 与真机小步，不加载插件、不起 accoreconsole。
 
 **目录**：[编译与运行](#编译与运行)｜[Fact 清单](#fact-清单)｜[真机流程](#真机流程)｜[坑位](#坑位)
 
@@ -16,24 +17,18 @@
 cd "C:/Application Data/GitHub/xp44mm/xUnitHost"
 dotnet build xUnitHost.slnx -v q        # 必须 0 警告 0 错误
 
-# 离线：插件合规守卫 + 负向自检
-XUNITHOST_RUN_FACTS=1 AcadTest/bin/Debug/net10.0/AcadTest.exe -method "*插件合规守卫*" -method "*守卫自检*" -noColor -showLiveOutput
-
 # 真机：挂回已开着的 acad.exe
 XUNITHOST_RUN_FACTS=1 XUNITHOST_ACAD_PID=12345 AcadTest/bin/Debug/net10.0/AcadTest.exe -method "*acad*" -noColor -showLiveOutput
 ```
 
 - 没有 `XUNITHOST_RUN_FACTS=1` 时全部 Fact 默认 Skip（`GuardedFact`）。
-- 真机环境变量：`XUNITHOST_ACAD_PID`（活着的 acad）、`XUNITHOST_DWG`（目标图纸）、`XUNITHOST_ACCORECONSOLE`（换版本时）。
-- 冒烟走**独立 accoreconsole**，不动用户开着的 `acad.exe`。
+- 真机环境变量：`XUNITHOST_ACAD_PID`（活着的 acad）、`XUNITHOST_DWG`（目标图纸；`Xh*` 与 `AcadAttachTest` 用）。
 
 ## Fact 清单
 
 | 组 | 干什么 |
 |---|---|
 | `AcadAttachTest.*`（5 条） | 挂回闸门：PID 不合格 / 非 acad 进程就地拒绝；真机按 PID 反查同一只 |
-| `AcadMgdGuardTest.*`（3 条） | 合规守卫：产物 / 配置 / 源码 / 输出目录白名单；负向样本必被抓；真机 NETLOAD 后 `XH_HELLO` / `XH_DB` 要跑通 |
-| `AcadHostSmokeTest.*`（2 条） | `AcadHost.dll` 在 accoreconsole 里读块定义表、写 `TABLE_ROW` |
 | `XhAttrCenter*`（6 段） | 块定义属性居中：清点 → 改定义 → 同步参照 → 保存 → 复制并打开副本 → 读副本核对 |
 | `XhAttrLayer*`（6 段） | 全部块定义 ATTDEF 移到 attribute 图层 |
 | `XhAttrOrder*`（6 段） | `PID_ELEMENT_ROW` 属性换序（Size / Material / Pressure），其余不动 |

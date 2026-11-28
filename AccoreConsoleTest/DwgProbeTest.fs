@@ -5,7 +5,7 @@
 /// 复用法：XUNITHOST_DWG=<任意 .dwg> 后单跑 `-method "*DwgProbeTest*"`（AccoreConsole.exe）；
 ///         或直接 `AccoreConsole\dwg-probe.cmd "某张图.dwg"`。
 /// 断言只验「报告自洽」，不写死任何一张图的实体数，换图照样能过。
-namespace AccoreConsole
+namespace AccoreConsoleTest
 
 open System
 open System.IO

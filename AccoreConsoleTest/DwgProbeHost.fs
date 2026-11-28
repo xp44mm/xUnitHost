@@ -16,7 +16,7 @@
 ///   · report.txt 由 (write-line) 用本地 ANSI 写，交给 OsHost.TextFile 认编码。
 ///
 /// 报告分段一律是「=== 段名 ===」独占一行；实体每行一条 (entget ...) 关联表。
-namespace AccoreConsole
+namespace AccoreConsoleTest
 
 open System
 open System.Collections.Generic

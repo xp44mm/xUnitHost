@@ -2,7 +2,7 @@
 
 [← 返回根目录 README](../README.md)　｜　通用执行规范：[xunit-execution-steps.md](../docs/xunit-execution-steps.md)
 
-**定位**：AutoCAD 合并项目。`InterOp`（外部 COM 客户端）与 `AccoreConsole`（accoreconsole NETLOAD 插件）源码分放 `InterOp/` 与 `AccoreConsole/`，由 `AcadHost.fsproj` 编成一只 `AcadHost.dll`。
+**定位**：AutoCAD 的 COM 客户端（`InterOp/`），编成 `AcadHost.dll`。accoreconsole 的 NETLOAD 插件已独立成 [`AccoreConsole`](../AccoreConsole/README.md) 项目（netstandard2.0，只引 mgd），本项目不再包含它。
 
 **目录**：[概览](#概览)｜[路线选择](#路线选择)｜[执行流程](#执行流程)｜[autocad-专属原则](#autocad-专属原则)｜[自定义-fact](#自定义-factpid_element_row-示例)｜[命令与-lisp-判据](#命令与-lisp-判据)｜[accoreconsole-与-netload](#accoreconsole-与-netload)｜[xdata-与块定义](#xdata-与块定义)｜[p&id-规整](#pid-规整)｜[iso-线型与块清理](#iso-线型与块清理)｜[实践经验与坑位](#实践经验与坑位)｜[api](#api)
 
@@ -10,7 +10,7 @@
 
 **两条路线**
 
-- `AcadHost/AccoreConsole`（命名空间 `AccoreConsole`）：accoreconsole 内 NETLOAD 的 netstandard2.0 插件；不经过 COM／ROT／HWND／会话地址。
+- `AccoreConsole`（独立项目，命名空间 `AccoreConsole`）：accoreconsole 内 NETLOAD 的 netstandard2.0 插件；不经过 COM／ROT／HWND／会话地址。详见 [AccoreConsole README](../AccoreConsole/README.md)。
 - `AcadHost/InterOp`（命名空间 `InterOp`）：完整版 `acad.exe` 的 COM 驱动，按 PID 挂回。
 
 **路线选择**
@@ -24,6 +24,8 @@
 
 ## AccoreConsole
 
+插件已独立成 [AccoreConsole](../AccoreConsole/README.md) 项目；本节只留与本项目交界处要知道的口径。
+
 引用：
 
 ```text
@@ -32,9 +34,9 @@ C:\Program Files\Autodesk\AutoCAD 2020\accoremgd.dll
 Private=false
 ```
 
-- 不引 `acmgd.dll`／AcCui／AdUIMgd 等 UI DLL；mgd 运行链不用 Editor/UI API。合并后 Interop DLL `Private=true` 合法，`OsHost` 依赖合法。
+- 不引 `acmgd.dll`／AcCui／AdUIMgd 等 UI DLL；本项目只走 COM，Interop DLL `Private=true`、`OsHost` 依赖均合法。插件那条线的 mgd 约束见 [AccoreConsole README](../AccoreConsole/README.md)。
 - `Application` 在 AcMgd.dll；无头取当前库优先 `HostApplicationServices.WorkingDatabase`。
-- **NETLOAD 必须从本项目输出目录加载**：`AcadHost/bin/Debug/netstandard2.0/AcadHost.dll`。不要从 `xUnitHost/bin/Debug/net10.0/AcadHost.dll` 加载——该目录缺 `System.Memory` / `System.Buffers` 等 netstandard2.0 依赖，NETLOAD 会静默失败（脚本只回 `nil`，无插件日志，后续命令「未知命令」）。
+- **NETLOAD 必须从插件自己的输出目录加载**：`AccoreConsole/bin/Debug/netstandard2.0/AccoreConsole.dll`。不要从测试项目的 bin 加载——那里缺 `System.Memory` / `System.Buffers` 等 netstandard2.0 依赖，NETLOAD 会静默失败（脚本只回 `nil`，无插件日志，后续命令「未知命令」）。
 
 accoreconsole 侧同样顺序单线程：优先复用已打开的控制台，一文件一控制台，不会两个控制台同开同一文件，不存在并发争抢。日志按 DWG 文件名区分即可（`ACADMGDHOST_LOG=%TEMP%\<任务>\<DWG基名>.log`），`accc*.tmp` 按进程隔离，不串味。
 
@@ -47,18 +49,18 @@ AccoreConsole.XhTableRow.*  /  XhXdata.*  /  XhBlockReplace.*              // NE
 
 **项目关系**
 
-- 程序集级 `ExtensionApplication` / `CommandClass` 写在 `AccoreConsole/AssemblyInfo.fs`，编译顺序最后。
+- 程序集级 `ExtensionApplication` / `CommandClass` 写在 `AccoreConsole/AssemblyInfo.fs`（插件项目），编译顺序最后。
 - 引用：Interop（`Private=true`）与 `acdbmgd` / `accoremgd`（`Private=false`），并依赖 `OsHost`。
 ## AccoreConsole 与 NETLOAD
 
-- 守卫契约：`AcadMgdGuardTest` 指向 `AcadHost.dll`；仅禁 `acmgd` / UI / Editor，放行 `Autodesk.AutoCAD.Interop(.Common)` 与 `OsHost`；mgd 引用 `Private=false`，Interop `Private=true`。
+- 守卫契约：`AccoreConsoleTest` 的 `AccoreGuardTest` 指向 `AccoreConsole.dll`；只许 mgd 两个引用，`Private=false`，不许 `acmgd` / UI / Editor / Interop / OsHost。
 - `.scr`：`secureload 0`、`filedia 0`、`netload`、命令、`_.quit _y`；`/s` 只认绝对路径，`/i` 必给。纯 ASCII、CRLF、无 BOM。
 - accoreconsole 的 `Console.Out` 会重定向到 `%TEMP%\accc*.tmp`，外层 stdout 看不到，必须读插件日志（`ACADMGDHOST_LOG`）；stdout 是 UTF-16LE，按字节落盘再解码。
 - `CommandMethod` 在 accoreconsole 里不注册；无头执行要 `XH_*_AUTORUN=1`，由 `IExtensionApplication.Initialize` 调 define + verify。真机 acad 里 NETLOAD 后命令照常可用。
 - 跨程序集碰 AutoCAD 类型可能 JIT 时才 `FileNotFoundException`；`StarGeometry` 公开签名护栏见 `*纯几何的公开签名*`。
 - `Star.fs` 只能在 accoreconsole 内跑，测试进程不可 `new Database`；现作留档。
-- 主机侧无头探针（在外部起 accoreconsole 读图、读报告）不在本项目：见 [AccoreConsole README](../AccoreConsole/README.md)。
-- 源码分工：`Probe.fs`（程序集／TFM／宿主／CLR 横幅与模型空间实体数，日志同时写 `ACADMGDHOST_LOG`）、`Commands.fs`（`XH_HELLO` / `XH_DB`）、`AssemblyInfo.fs`（注册 `ExtensionApplication` / `CommandClass`）、`test/run.cmd`（复制种子 DWG 到 `%TEMP%` → 生成绝对路径 `.scr` → `/i` + `/s` → 打印日志）。
+- 主机侧无头探针、插件合规守卫、NETLOAD 冒烟都在测试项目：见 [AccoreConsoleTest README](../AccoreConsoleTest/README.md)。
+- 源码分工：`Probe.fs`（程序集／TFM／宿主／CLR 横幅与模型空间实体数，日志同时写 `ACADMGDHOST_LOG`）、`Commands.fs`（`XH_HELLO` / `XH_DB`）、`AssemblyInfo.fs`（注册 `ExtensionApplication` / `CommandClass`）。跑法见 `AccoreConsoleTest/run.cmd`（复制种子 DWG 到 `%TEMP%` → 生成绝对路径 `.scr` → `/i` + `/s` → 打印日志）。
 
 ## InterOp
 

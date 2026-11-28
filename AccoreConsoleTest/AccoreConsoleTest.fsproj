@@ -1,0 +1,55 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    AccoreConsoleTest：accoreconsole 一条线的 Fact 执行项目。
+    net10.0 Exe，与其余 Test 项目同一套口径（xunit v3 跑 exe、GuardedFact 闸门、xunit.runner.json 串行）。
+
+    覆盖：
+      · 主机侧外部驱动 `DwgProbeHost` / `DwgProbeTest`：起 accoreconsole 进程、发脚本、读报告
+      · 插件合规守卫 `AccoreGuardTest`：读 ../AccoreConsole 的 fsproj、编译清单与 PE 元数据
+      · NETLOAD 冒烟 `AccoreSmokeTest`：独立 accoreconsole 进程加载插件，跑 XH_HELLO / XH_DB
+      · LISP 语法闸门自检 `LispCheckTest`
+
+    本进程不加载插件、不碰 acmgd、不走 COM；插件产物在 ../AccoreConsole/bin/Debug/netstandard2.0/AccoreConsole.dll。
+    只引 OsHost（进程 / 文本 / 时钟 / 报告）与 FSharp.AutoLisp（LISP 语法闸门）。
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <!-- accoreconsole 只有 64 位版本 -->
+    <PlatformTarget>x64</PlatformTarget>
+    <LangVersion>latest</LangVersion>
+    <NuGetAudit>false</NuGetAudit>
+    <AssemblyName>AccoreConsoleTest</AssemblyName>
+    <RootNamespace>AccoreConsoleTest</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- 闸门 → 公共件 → 语法闸门 → 主机侧驱动 → Fact -->
+  <ItemGroup>
+    <Compile Include="GuardedFact.fs" />
+    <Compile Include="Common.fs" />
+    <Compile Include="LispCheck.fs" />
+    <Compile Include="DwgProbeHost.fs" />
+    <Compile Include="DwgProbeTest.fs" />
+    <Compile Include="AccoreSmokeTest.fs" />
+    <Compile Include="AccoreGuardTest.fs" />
+    <Compile Include="LispCheckTest.fs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Update="FSharp.Core" Version="11.0.101" />
+    <PackageReference Include="FSharp.xUnit" Version="1.4.1" />
+    <PackageReference Include="xunit.v3.mtp-v2" Version="4.0.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\OsHost\OsHost.fsproj" />
+    <ProjectReference Include="..\..\FSharp.AutoLisp\FSharp.AutoLisp\FSharp.AutoLisp.fsproj" />
+  </ItemGroup>
+
+</Project>

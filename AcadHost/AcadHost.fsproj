@@ -1,10 +1,11 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    合并项目：同时包含 InterOp（外部 COM 客户端）与 AccoreConsole（accoreconsole NETLOAD 插件）的全部源码。
+    AcadHost：AutoCAD 完整版 acad.exe 的 COM 客户端（InterOp/ 下的源码）。
     配置口径沿用 xUnitHost：x64、LangVersion latest、FSharp.Core 11.0.101、NuGetAudit false。
-    编译清单里 AssemblyInfo.fs 必须放在最后（程序集级属性要求）。
-    旧 AutoCADHost / AcadMgdHost 源码已并入本项目并删除旧目录；本项目是唯一参与编译的 AutoCAD 合并程序集。
+
+    accoreconsole 插件已独立成 ../AccoreConsole 项目，本项目不再编插件源码，
+    因此也不再引 acdbmgd / accoremgd：这里只有 Interop（COM）与 OsHost。
   -->
   <PropertyGroup>
     <OutputType>Library</OutputType>
@@ -14,27 +15,15 @@
     <LangVersion>latest</LangVersion>
     <PlatformTarget>x64</PlatformTarget>
     <NuGetAudit>false</NuGetAudit>
-    <!-- FSharp.Core.dll 要跟着输出到 bin，NETLOAD 时才解析得到 -->
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
   </PropertyGroup>
 
   <ItemGroup>
     <!-- InterOp：外部 COM 客户端 -->
-    <Compile Include="AccoreConsole/Probe.fs" />
-    <Compile Include="AccoreConsole/XhXdata.fs" />
-    <Compile Include="AccoreConsole/XhBlockReplace.fs" />
-    <Compile Include="AccoreConsole/XhBlockAttr.fs" />
-    <Compile Include="AccoreConsole/XhTableRow.fs" />
-    <Compile Include="AccoreConsole/XhElementRow.fs" />
-    <Compile Include="AccoreConsole/Commands.fs" />
-    <Compile Include="AccoreConsole/AssemblyInfo.fs" />
     <Compile Include="InterOp/EventPair.fs" />
     <Compile Include="InterOp/AcadBeginEnd.fs" />
     <Compile Include="InterOp/Application.fs" />
     <Compile Include="InterOp/AutoCADTask.fs" />
-
-    <!-- AccoreConsole：accoreconsole 进程内插件 -->
-    <!-- 程序集级属性必须在编译顺序最后一个文件 -->
   </ItemGroup>
 
   <ItemGroup>
@@ -52,15 +41,6 @@
       <HintPath>C:\Program Files\Autodesk\AutoCAD 2020\Autodesk.AutoCAD.Interop.Common.dll</HintPath>
       <EmbedInteropTypes>false</EmbedInteropTypes>
       <Private>true</Private>
-    </Reference>
-    <!-- accoreconsole 插件：AutoCAD 自带，绝不复制 -->
-    <Reference Include="AcDbMgd">
-      <HintPath>C:\Program Files\Autodesk\AutoCAD 2020\acdbmgd.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="AcCoreMgd">
-      <HintPath>C:\Program Files\Autodesk\AutoCAD 2020\accoremgd.dll</HintPath>
-      <Private>false</Private>
     </Reference>
 
     <PackageReference Update="FSharp.Core" Version="11.0.101" />

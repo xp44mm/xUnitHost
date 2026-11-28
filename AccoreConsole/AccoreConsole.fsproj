@@ -1,51 +1,48 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    AccoreConsole：accoreconsole.exe 一条线的 Fact 执行项目。
-    net10.0 Exe，与 xUnitHost 同一套口径（xunit v3 跑 exe、GuardedFact 闸门、xunit.runner.json 串行）。
+    AccoreConsole：accoreconsole 的 NETLOAD 插件（只有插件，没有测试）。
+    netstandard2.0 Library，只引 acdbmgd / accoremgd，两个都 Private=false（运行时由 accoreconsole 提供）。
+    不引 Interop、不引 OsHost、不引 UI DLL，源码里零 Editor / UI 命名空间 —— 合规守卫见 ../AccoreConsoleTest。
 
-    定位：**主机侧**。Fact 自己启动 accoreconsole 进程（/i 图纸 /s 脚本），
-    用 .lsp 取数据、写报告文件，再读回断言 —— 不在本进程加载插件、不碰 acmgd、不走 COM。
-    插件（NETLOAD 进 accoreconsole 的那一份）仍在 AcadHost/AccoreConsole，由 AcadHost 项目编译；
-    它的合规守卫与真机冒烟 Fact 也在 xUnitHost，本项目一概不引。
-
-    只引 OsHost（进程 / 文本 / 时钟 / 报告）与 FSharp.AutoLisp（LISP 语法闸门）。
+    测试在 AccoreConsoleTest：那只 exe 起外部 accoreconsole 进程、读报告、验本产物，不引用本项目。
+    AssemblyInfo.fs 必须编译顺序最后（程序集级属性）。
   -->
   <PropertyGroup>
-    <OutputType>Exe</OutputType>
-    <TargetFramework>net10.0</TargetFramework>
-    <IsPackable>false</IsPackable>
-    <!-- accoreconsole 只有 64 位版本 -->
-    <PlatformTarget>x64</PlatformTarget>
-    <LangVersion>latest</LangVersion>
-    <NuGetAudit>false</NuGetAudit>
+    <OutputType>Library</OutputType>
+    <TargetFramework>netstandard2.0</TargetFramework>
     <AssemblyName>AccoreConsole</AssemblyName>
     <RootNamespace>AccoreConsole</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <PlatformTarget>x64</PlatformTarget>
+    <NuGetAudit>false</NuGetAudit>
+    <!-- FSharp.Core.dll 要跟着输出到 bin，NETLOAD 时才解析得到 -->
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
   </PropertyGroup>
 
   <ItemGroup>
-    <None Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
-  </ItemGroup>
-
-  <!-- 闸门 → 公共件 → 语法闸门 → 主机侧驱动 → Fact -->
-  <ItemGroup>
-    <Compile Include="GuardedFact.fs" />
-    <Compile Include="Common.fs" />
-    <Compile Include="LispCheck.fs" />
-    <Compile Include="DwgProbeHost.fs" />
-    <Compile Include="DwgProbeTest.fs" />
-    <Compile Include="LispCheckTest.fs" />
+    <Compile Include="Probe.fs" />
+    <Compile Include="XhXdata.fs" />
+    <Compile Include="XhBlockReplace.fs" />
+    <Compile Include="XhBlockAttr.fs" />
+    <Compile Include="XhTableRow.fs" />
+    <Compile Include="XhElementRow.fs" />
+    <Compile Include="Commands.fs" />
+    <Compile Include="AssemblyInfo.fs" />
   </ItemGroup>
 
   <ItemGroup>
+    <!-- accoreconsole 自带，绝不复制 -->
+    <Reference Include="AcDbMgd">
+      <HintPath>C:\Program Files\Autodesk\AutoCAD 2020\acdbmgd.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="AcCoreMgd">
+      <HintPath>C:\Program Files\Autodesk\AutoCAD 2020\accoremgd.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+
     <PackageReference Update="FSharp.Core" Version="11.0.101" />
-    <PackageReference Include="FSharp.xUnit" Version="1.4.1" />
-    <PackageReference Include="xunit.v3.mtp-v2" Version="4.0.3" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <ProjectReference Include="..\OsHost\OsHost.fsproj" />
-    <ProjectReference Include="..\..\FSharp.AutoLisp\FSharp.AutoLisp\FSharp.AutoLisp.fsproj" />
   </ItemGroup>
 
 </Project>

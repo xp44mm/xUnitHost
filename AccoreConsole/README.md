@@ -1,55 +1,67 @@
-﻿# AccoreConsole（accoreconsole 无头 Fact 项目）
+﻿# AccoreConsole（accoreconsole 的 NETLOAD 插件）
 
-[← 返回根目录 README](../README.md)　｜　通用执行规范：[xunit-execution-steps.md](../docs/xunit-execution-steps.md)
+[← 返回根目录 README](../README.md)　｜　测试：[AccoreConsoleTest](../AccoreConsoleTest/README.md)　｜　通用执行规范：[docs/xunit-execution-steps.md](../docs/xunit-execution-steps.md)
 
-**定位**：`net10.0 Exe`。Fact **自己启动** `accoreconsole.exe`，给它一张图纸副本和一个脚本，让它跑 LISP 写报告，然后把报告读回来断言。
+**定位**：`netstandard2.0 Library / x64`，产物 `AccoreConsole.dll`。唯一职责：被 `accoreconsole.exe` 用 `NETLOAD` 加载，在**那个进程里**读写 DWG。
 
-- 不在测试进程里加载插件，不 NETLOAD，不碰 `acmgd` / UI / Editor API。
-- 不走 COM、不挂回 `acad.exe`、不需要 PID 闸门；一个文件一个控制台，串行不并发。
-- 只引 `OsHost`（进程 / 文本 / 时钟 / 报告）与 `FSharp.AutoLisp`（LISP 语法闸门）。
+- 没有测试、没有 Exe、没有 Fact —— 测试全在 [AccoreConsoleTest](../AccoreConsoleTest/README.md)。
+- 引用面只有两个 mgd：`acdbmgd.dll` + `accoremgd.dll`，都 `Private=false`（运行时由 accoreconsole 提供）。
+- 不引 `acmgd` / AcCui / AdUIMgd 等 UI DLL，不引 Interop，不引 `OsHost`；源码里零 `Editor` / `Window` / 顶层 `ApplicationServices.Application`。
+- 只能用 `Console.WriteLine` 报信：`Editor.WriteMessage` 在 accoreconsole 里不存在。
 
-**目录**：[编译与运行](#编译与运行)｜[Fact 清单](#fact-清单)｜[与另外两个项目的分工](#与另外两个项目的分工)｜[坑位](#坑位)
+**目录**：[引用与产物](#引用与产物)｜[源码分工](#源码分工)｜[命令与开关](#命令与开关)｜[NETLOAD 口径](#netload-口径)｜[坑位](#坑位)
 
-## 编译与运行
+## 引用与产物
 
-```bash
-cd "C:/Application Data/GitHub/xp44mm/xUnitHost"
-dotnet build xUnitHost.slnx -v q        # 必须 0 警告 0 错误
-
-XUNITHOST_RUN_FACTS=1 AccoreConsole/bin/Debug/net10.0/AccoreConsole.exe -method "*DwgProbeTest*" -noColor -showLiveOutput
+```text
+C:\Program Files\Autodesk\AutoCAD 2020\acdbmgd.dll      Private=false
+C:\Program Files\Autodesk\AutoCAD 2020\accoremgd.dll    Private=false
 ```
 
-- xunit v3 直接跑 exe，不能 `dotnet test`；测试串行，不并行抢控制台。
-- 只要一份图纸就够：`XUNITHOST_DWG=<任意 .dwg>`；控制台换版本用 `XUNITHOST_ACCORECONSOLE`。
-- 没编译完、没图纸、没控制台一律 `Assert.Skip`，不猜路径、不新建替代现场。
-- 便捷入口：`AccoreConsole\dwg-probe.cmd "某张图.dwg"`（内部就是上面那条命令）。
+- NETLOAD **必须**加载本项目自己的输出：`AccoreConsole/bin/Debug/netstandard2.0/AccoreConsole.dll`。别从 `AccoreConsoleTest/bin/...` 加载 —— 那里没有 `System.Memory` / `System.Buffers` 等 netstandard2.0 依赖，加载会静默失败（只回 `nil`、无插件日志、后续命令「未知命令」）。
+- `AssemblyInfo.fs` 编译顺序最后，负责注册 `ExtensionApplication` / `CommandClass`。
+- 交付前先跑 `AccoreConsoleTest -method "*合规守卫*"`：它读 fsproj、编译清单、PE 元数据三条一起验，比人看代码可靠。
 
-## Fact 清单
+## 源码分工
 
-| Fact | 干什么 | 依赖 |
-|---|---|---|
-| `DwgProbeTest.*离线自检*` | 拿内嵌小报告验分段 / 组码 / 统计解析，不碰真机 | 无 |
-| `DwgProbeTest.*给一张图纸导出线型 图层 实体清单*` | 真跑 accoreconsole 读一张图，导出线型表、图层表、实体清单、文字 | `XUNITHOST_DWG` |
-| `LispCheckTest.*` | LISP 语法闸门自检：放行 / 带行号拒绝 / 探针正文逐份过闸门 | 无 |
-
-报告一律「标题 → 事实行 → 结论」，`-showLiveOutput` 不能省。
-
-## 与另外两个项目的分工
-
-| 项目 | 管什么 |
+| 文件 | 内容 |
 |---|---|
-| `AcadHost/AccoreConsole`（插件源码，编成 `AcadHost.dll`） | 被 accoreconsole **NETLOAD 加载**的 mgd 插件：`XH_*` 命令、Xdata、块属性、表行块 |
-| `xUnitHost`（Fact） | 插件的合规守卫 `AcadMgdGuardTest` 与 NETLOAD 冒烟 `AcadHostSmokeTest`；acad.exe 的 COM 挂回 |
-| `AccoreConsole`（本项目，Fact） | 主机侧**外部驱动**：起进程、发脚本、读报告。插件一行都不加 |
+| `Probe.fs` | 加载横幅（程序集 / 目标框架 / 宿主进程 / CLR）与模型空间实体数；日志同时写 `ACADMGDHOST_LOG` |
+| `Commands.fs` | `Entry`（`IExtensionApplication.Initialize`）、`XH_HELLO` / `XH_DB`、以及各 `CommandClass`…… |
+| `XhXdata.fs` | 块定义 Xdata 读写、迁移、路由（连接线），dump/verify 成对 |
+| `XhBlockReplace.fs` | 块参照替换（`XH_BLK_REPLACE`） |
+| `XhBlockAttr.fs` | 块属性读写与参照属性（`XH_ATTR_*` / `XH_ATTRREF_*`） |
+| `XhTableRow.fs` | 表行块定义 + 独立重开核验（`XH_TBLROW` / `XH_TBLROW_VERIFY`） |
+| `XhElementRow.fs` | 元素行块（`XH_ELROW_*`） |
+| `AssemblyInfo.fs` | 程序集级属性，编译顺序最后 |
 
-- 插件只能 `netstandard2.0`（accoreconsole 2020 是 .NET Framework 宿主），本项目只能 `net10.0`（xunit v3 + `WaitForExitAsync`），所以必须分项目，不合并。
-- `DwgProbeHost.fs` 是主机侧驱动：NETLOAD 插件那条线不登记它，插件守卫会断言这一点。
+## 命令与开关
+
+- `XH_HELLO`（横幅）、`XH_DB`（数据库可用性）是冒烟判据；其余 `XH_*` 都是具体业务小步。
+- `CommandMethod` 在 accoreconsole 里**不注册**：无头执行靠环境变量让 `Initialize` 直接调 define + verify。
+  - `ACADMGDHOST_AUTORUN=1` → 横幅 + 数据库自检。
+  - `XH_TBLROW_AUTORUN=1`（配 `XH_TBLROW_OUT`）→ 表行块定义 + 核验。
+  - 其它模块的开关名各自在 `*_AUTORUN` / `*_OUT` 里，见 `Xh*.fs` 顶部。
+- `ACADMGDHOST_LOG=<路径>` → 把 `Probe.line` 的每一行同时追加进文件（`Encoding.Default`，即系统 ANSI）。不设就只往 stdout 写，而 stdout 被 accoreconsole 重定向到 `%TEMP%\accc*.tmp`，外层读不到。
+
+## NETLOAD 口径
+
+```text
+(setvar "secureload" 0)
+(setvar "filedia" 0)
+(command "_.netload" "<插件绝对路径，正斜杠>")
+XH_HELLO
+XH_DB
+_.quit _y
+```
+
+- `.scr` 必须**纯 ASCII + CRLF、无 BOM**；`/s` 只认绝对路径，`/i` 必给。
+- accoreconsole 里 `_.quit _y` 是**放弃**修改（与完整版 `acad.exe` 相反），所以读图脚本不会改脏副本。
+- 现成跑法：`AccoreConsoleTest\run.cmd`（复制种子 DWG → 生成 `.scr` → `/i` + `/s` → 打印日志）。
 
 ## 坑位
 
-- `.scr` 与 `.lsp` 都写**纯 ASCII + CRLF、无 BOM**：AutoCAD 2020 按本地 ANSI 读，非 ASCII 会变 `?`。
-- LISP 里 `(load ...)` / `(open ...)` 的路径用**正斜杠**，反斜杠会被吃掉。
-- accoreconsole 的 `Console.Out` 被重定向到 `%TEMP%\accc*.tmp`，外层 stdout 是 UTF-16LE 且看不到插件输出；要数据就让 LISP 写报告文件，交给 `TextFile.decodeAllLinesAsync` 认编码（实测 `gbk`）。
-- `(write-line)` 写出来的报告是本地 ANSI；按 UTF-8 硬解会得到乱码，别猜。
-- 脚本末尾必须 `_.quit _y`：accoreconsole 里 `_y` 是**放弃**修改（与完整版 acad.exe 相反），副本才不会被改脏。
-- 一个 Fact 一个决策单元：起进程读图、纯解析自检分开，失败只重跑受影响的那一条。
+- stdout 是 UTF-16LE，且 `Console.Out` 被重定向到 `accc*.tmp`：想拿数据只能写日志文件或让 LISP 写报告。
+- 日志文件是系统 ANSI：读的时候交给 `TextFile.decodeAllLinesAsync`，别硬解 UTF-8。
+- 跨程序集碰 AutoCAD 类型可能拖到 JIT 时才 `FileNotFoundException`：`Probe.banner()` 先打一行 `assembly` 证明真加载了。
+- 「命令未知」十有八九是 NETLOAD 路径指错（指到测试项目的 bin）或 DLL 缺依赖，不是命令名写错。

@@ -17,7 +17,7 @@
 ///
 /// 与 `xUnitHost/LispCheck.fs` 同源：acad.exe COM 那条线也要用同一道闸门。
 /// 两个项目各自持有一份，是为了谁都不必引用对方的测试工程；改一处就同步改另一处。
-namespace AccoreConsole
+namespace AccoreConsoleTest
 
 open System
 open System.IO

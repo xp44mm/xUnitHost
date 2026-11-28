@@ -6,11 +6,10 @@
 
     覆盖：
       · acad.exe 的 COM 挂回闸门 `AcadAttachTest`（命令通道 + LISP 通道的完成判据）
-      · 插件合规守卫 `AcadMgdGuardTest`（读 PE 元数据 + fsproj + 编译清单）
-      · NETLOAD 冒烟 `AcadHostSmokeTest`（独立 accoreconsole 进程，不碰用户 acad.exe）
       · 真机小步 Fact `Xh*`（P&ID 表行块、属性、图层、字段；一律备份 → 改 → 保存 → 副本复核）
 
-    `LispCheck.fs` 是送进 AutoCAD 之前的语法闸门，与 AccoreConsole 的同名文件同源两份，改一处要同步。
+    插件的合规守卫与 NETLOAD 冒烟在 ../AccoreConsoleTest（插件产物 ../AccoreConsole 的事，不在这里）。
+    `LispCheck.fs` 是送进 AutoCAD 之前的语法闸门，与 AccoreConsoleTest 的同名文件同源两份，改一处要同步。
   -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -34,8 +33,6 @@
     <Compile Include="Common.fs" />
     <Compile Include="LispCheck.fs" />
     <Compile Include="AcadAttachTest.fs" />
-    <Compile Include="AcadMgdGuardTest.fs" />
-    <Compile Include="AcadHostSmokeTest.fs" />
   </ItemGroup>
 
   <!-- 真机小步 Fact：备份 → 改 → 保存 → 副本复核，可按 -method 单跑 -->

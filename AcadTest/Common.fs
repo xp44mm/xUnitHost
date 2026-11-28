@@ -3,7 +3,6 @@
 ///   · `Report` —— 把发生的事写成报告。**写进 `output` 的那份就是交回给人的返回信息**。
 ///   · `Doc`    —— 动笔之前先认人：文件名 + 最后实质保存时间。
 ///   · `CopyHandoff` —— 复核副本交接：打开副本落路径，读副本按路径接手。
-///   · `AccorePath`  —— accoreconsole 与目标图纸的入口地址（插件冒烟用）。
 ///
 /// 操作系统功课（线程、进程账本、窗口 → 进程号、时间）在 `OsHost` 里；本项目不引其他 Test 项目。
 namespace AcadTest
@@ -158,22 +157,3 @@ module internal CopyHandoff =
             failwithf "没有复核副本交接文件 %s，先跑「复制并打开复核副本」那一步" path
 
         File.ReadAllText(path).Trim()
-
-/// accoreconsole 的两个入口地址：插件冒烟 / 合规守卫 Facts 只要这两样，
-/// 不为此引用主机侧探针项目（DwgProbeHost 在 AccoreConsole 项目里）。
-/// 环境变量口径与那边保持一致，同一台机器上换个控制台或换张图不用改两边。
-module internal AccorePath =
-
-    let console () =
-        match Environment.GetEnvironmentVariable "XUNITHOST_ACCORECONSOLE" with
-        | null
-        | "" -> @"C:\Program Files\Autodesk\AutoCAD 2020\accoreconsole.exe"
-        | value -> value.Trim([| '"' |])
-
-    /// 目标图纸必须由调用方给出；没有内置客户图纸
-    let targetDwg () =
-        match Environment.GetEnvironmentVariable "XUNITHOST_DWG" with
-        | null
-        | "" -> ""
-        | value -> value.Trim([| '"' |])
-
