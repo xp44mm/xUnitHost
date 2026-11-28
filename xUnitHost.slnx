@@ -5,6 +5,9 @@
   <Project Path="PowerPointHost/PowerPointHost.fsproj" />
   <Project Path="AcadHost/AcadHost.fsproj" />
   <Project Path="AccoreConsole/AccoreConsole.fsproj" />
+  <Project Path="OsTest/OsTest.fsproj" />
   <Project Path="ExcelTest/ExcelTest.fsproj" />
-  <Project Path="xUnitHost/xUnitHost.fsproj" />
+  <Project Path="WordTest/WordTest.fsproj" />
+  <Project Path="ConvertTest/ConvertTest.fsproj" />
+  <Project Path="AcadTest/AcadTest.fsproj" />
 </Solution>

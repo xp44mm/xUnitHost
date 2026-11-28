@@ -1,6 +1,6 @@
 ﻿# AccoreConsole（accoreconsole 无头 Fact 项目）
 
-[← 返回根目录 README](../README.md)　｜　通用执行规范：[xunit-execution-steps.md](../xUnitHost/xunit-execution-steps.md)
+[← 返回根目录 README](../README.md)　｜　通用执行规范：[xunit-execution-steps.md](../docs/xunit-execution-steps.md)
 
 **定位**：`net10.0 Exe`。Fact **自己启动** `accoreconsole.exe`，给它一张图纸副本和一个脚本，让它跑 LISP 写报告，然后把报告读回来断言。
 

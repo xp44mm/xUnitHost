@@ -1,6 +1,6 @@
 ﻿# PowerPointHost
 
-[← 返回根目录 README](../README.md)　｜　通用执行规范：[xunit-execution-steps.md](../xUnitHost/xunit-execution-steps.md)
+[← 返回根目录 README](../README.md)　｜　通用执行规范：[xunit-execution-steps.md](../docs/xunit-execution-steps.md)
 
 **定位**：`netstandard2.0`。PowerPoint 取实例、身份、收尾和专属实现。
 
@@ -17,7 +17,7 @@
 - 映像名 `PowerPointHost.Host.SelfImage = "POWERPNT"`；ROT 前缀 `!PowerPointVSTO.Instance.<pid>` 只作辅助。
 - 只做方式一：`Host.exec` / `execQuery`；没有 Word/Excel 那套会话层 identity。
 - 验证 `-method "*不合格*"`；跑过 PowerPoint 后另查 `POWERPNT.EXE` 现场。
-- 挂回统一规则见[根目录 README](../README.md)；公共坑位见 [xUnitHost README](../xUnitHost/README.md)。
+- 挂回统一规则见[根目录 README](../README.md)；公共坑位见 [xUnitHost README](../docs/writing-facts.md)。
 
 ## 技巧与坑位
 
@@ -45,4 +45,4 @@ PowerPointHost.PptIO.openPpt / closePpt / savePptAs / normalize / slidePrint / h
 PowerPointHost.PptUpgrade.pptUpgrade  // .ppt → .pptx（24）/ .pptm（25）
 ```
 
-- Fact 与代码规范见 [xUnitHost README](../xUnitHost/README.md)。
+- Fact 与代码规范见 [xUnitHost README](../docs/writing-facts.md)。

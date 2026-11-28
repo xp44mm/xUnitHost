@@ -1,0 +1,65 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    ConvertTest：老格式转新格式（.doc/.xls/.ppt → 新格式）的 Fact 执行项目。
+    net10.0 Exe，与其余 Test 项目同一套口径（xunit v3 跑 exe、GuardedFact 闸门、xunit.runner.json 串行）。
+
+    `ConvertCore.fs` 是测试侧的底座（Item / Outcome / 路径规则，不含 COM）；
+    `Convert.fs` 只做分派、批量与事后核对，具体转换在各 host 库末尾（DocUpgrade / XlsUpgrade / PptUpgrade）。
+
+    两条硬规矩：转完立刻核对内容，对不上就当失败、原件保留；只删核对通过的（canDelete）。
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <PlatformTarget>x64</PlatformTarget>
+    <LangVersion>latest</LangVersion>
+    <NuGetAudit>false</NuGetAudit>
+    <AssemblyName>ConvertTest</AssemblyName>
+    <RootNamespace>ConvertTest</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- 闸门 → 公共件 → 转换底座与分派 → Fact -->
+  <ItemGroup>
+    <Compile Include="GuardedFact.fs" />
+    <Compile Include="Common.fs" />
+    <Compile Include="ConvertCore.fs" />
+    <Compile Include="Convert.fs" />
+    <Compile Include="ConvertTest.fs" />
+    <Compile Include="ConvertSafetyTest.fs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Update="FSharp.Core" Version="11.0.101" />
+    <PackageReference Include="FSharp.xUnit" Version="1.4.1" />
+    <PackageReference Include="xunit.v3.mtp-v2" Version="4.0.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\OsHost\OsHost.fsproj" />
+    <ProjectReference Include="..\WordHost\WordHost.fsproj" />
+    <ProjectReference Include="..\ExcelHost\ExcelHost.fsproj" />
+    <ProjectReference Include="..\PowerPointHost\PowerPointHost.fsproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="Interop.Word16">
+      <HintPath>..\refs\interop16\Interop.Word16.dll</HintPath>
+    </Reference>
+    <Reference Include="Interop.Excel16">
+      <HintPath>..\refs\interop16\Interop.Excel16.dll</HintPath>
+    </Reference>
+    <Reference Include="Interop.PowerPoint16">
+      <HintPath>..\refs\interop16\Interop.PowerPoint16.dll</HintPath>
+    </Reference>
+    <Reference Include="Interop.Office16">
+      <HintPath>..\refs\interop16\Interop.Office16.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
+</Project>

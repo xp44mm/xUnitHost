@@ -1,0 +1,68 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    WordTest：Word 一条线的 Fact 执行项目（附带 PowerPoint 挂回闸门的离线两条）。
+    net10.0 Exe，与其余 Test 项目同一套口径（xunit v3 跑 exe、GuardedFact 闸门、xunit.runner.json 串行）。
+
+    覆盖：
+      · `Session.fs` —— Word/Excel 会话层：开一次 host、连着用几步、凭地址回来、按原状态收尾
+      · `CollaborationTest` —— 方式一（一条命令开-做-关）与方式二（合作完成、地址交接）
+      · `SecondProcessTest` —— 被协作 Fact 再起一份的「第二个进程」本人
+      · `AttachGateTest` —— Word / PowerPoint 按 PID 挂回的前置闸门，不合格就地拒绝
+
+    Excel 自己的 Fact 在 ExcelTest，批量转换在 ConvertTest；本项目不重复实现 COM 细节。
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <PlatformTarget>x64</PlatformTarget>
+    <LangVersion>latest</LangVersion>
+    <NuGetAudit>false</NuGetAudit>
+    <AssemblyName>WordTest</AssemblyName>
+    <RootNamespace>WordTest</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- 闸门 → 公共件 → 会话层 → Fact -->
+  <ItemGroup>
+    <Compile Include="GuardedFact.fs" />
+    <Compile Include="Common.fs" />
+    <Compile Include="Session.fs" />
+    <Compile Include="CollaborationTest.fs" />
+    <Compile Include="SecondProcessTest.fs" />
+    <Compile Include="AttachGateTest.fs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Update="FSharp.Core" Version="11.0.101" />
+    <PackageReference Include="FSharp.xUnit" Version="1.4.1" />
+    <PackageReference Include="xunit.v3.mtp-v2" Version="4.0.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\OsHost\OsHost.fsproj" />
+    <ProjectReference Include="..\WordHost\WordHost.fsproj" />
+    <ProjectReference Include="..\ExcelHost\ExcelHost.fsproj" />
+    <ProjectReference Include="..\PowerPointHost\PowerPointHost.fsproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="Interop.Word16">
+      <HintPath>..\refs\interop16\Interop.Word16.dll</HintPath>
+    </Reference>
+    <Reference Include="Interop.Excel16">
+      <HintPath>..\refs\interop16\Interop.Excel16.dll</HintPath>
+    </Reference>
+    <Reference Include="Interop.PowerPoint16">
+      <HintPath>..\refs\interop16\Interop.PowerPoint16.dll</HintPath>
+    </Reference>
+    <Reference Include="Interop.Office16">
+      <HintPath>..\refs\interop16\Interop.Office16.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
+</Project>

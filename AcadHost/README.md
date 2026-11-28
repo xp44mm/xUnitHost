@@ -1,6 +1,6 @@
 ﻿# AcadHost
 
-[← 返回根目录 README](../README.md)　｜　通用执行规范：[xunit-execution-steps.md](../xUnitHost/xunit-execution-steps.md)
+[← 返回根目录 README](../README.md)　｜　通用执行规范：[xunit-execution-steps.md](../docs/xunit-execution-steps.md)
 
 **定位**：AutoCAD 合并项目。`InterOp`（外部 COM 客户端）与 `AccoreConsole`（accoreconsole NETLOAD 插件）源码分放 `InterOp/` 与 `AccoreConsole/`，由 `AcadHost.fsproj` 编成一只 `AcadHost.dll`。
 
@@ -128,4 +128,4 @@ InterOp.AutoCADTask.exec / execQuery                                      // 命
 
 - 中文图层施工单写 GBK(936)；读结果文件用 `TextFile.decodeAllLinesAsync`，不猜编码。
 
-- Fact 与代码规范见 [xUnitHost README](../xUnitHost/README.md)；NETLOAD 装载路径见下文「AccoreConsole 与 NETLOAD」。
+- Fact 与代码规范见 [xUnitHost README](../docs/writing-facts.md)；NETLOAD 装载路径见下文「AccoreConsole 与 NETLOAD」。

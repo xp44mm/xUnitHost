@@ -1,6 +1,6 @@
 ﻿# ExcelHost
 
-[← 返回根目录 README](../README.md)　｜　通用执行规范：[xunit-execution-steps.md](../xUnitHost/xunit-execution-steps.md)
+[← 返回根目录 README](../README.md)　｜　通用执行规范：[xunit-execution-steps.md](../docs/xunit-execution-steps.md)
 
 **定位**：`netstandard2.0`。Excel 取实例、身份、收尾和专属实现。
 
@@ -16,7 +16,7 @@
 - ROT 项可能是 Workbook 而不是 Application（`Host.findOnSta` 已从 `Workbook.Application` 认人）。
 - 映像名 `ExcelHost.Host.SelfImage = "EXCEL"`；真机闸门 `XUNITHOST_EXCEL_PID`，验证 `-method "*Excel 挂回*"`。
 - 起或取用 `GetOrCreateApplicationAsync()`；已在固定 STA 内用 `getOrCreateOnSta()`，不要自己 `Com.create`。
-- 挂回统一规则见[根目录 README](../README.md)；公共坑位见 [xUnitHost README](../xUnitHost/README.md)。
+- 挂回统一规则见[根目录 README](../README.md)；公共坑位见 [xUnitHost README](../docs/writing-facts.md)。
 - 加载项自检 Fact：`-method "*加载项真生效*"`，断言 `ExcelVSTO Connect=true`、`ExcelDNA6 Installed=true`、`area(2,3)=6`；只结束自己新起的 PID。
 
 ## 执行流程
@@ -164,4 +164,4 @@ ExcelTask.BatchWriteAndReadAsync : string -> WriteCommand list -> Task<BatchWrit
 - `BookIO`：`openBook` / `closeBook` / `bookPrint` / `hasVba` / `readPrint` / `detectMacro` / `stageFor` / `cleanupStage`。
 - `XlsUpgrade`：无宏 `.xls → .xlsx`，有宏 → `.xlsm`；`XlsUpgrade.route : bool -> Route`、`convert`。
 - 读来路不明文本用 `TextFile.decodeAllLinesAsync`，源文件统一 UTF-8 BOM + CRLF。
-- Fact 与代码规范见 [xUnitHost README](../xUnitHost/README.md)。
+- Fact 与代码规范见 [xUnitHost README](../docs/writing-facts.md)。

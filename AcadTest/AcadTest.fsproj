@@ -1,0 +1,86 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    AcadTest：AutoCAD 一条线的 Fact 执行项目。
+    net10.0 Exe，与其余 Test 项目同一套口径（xunit v3 跑 exe、GuardedFact 闸门、xunit.runner.json 串行）。
+
+    覆盖：
+      · acad.exe 的 COM 挂回闸门 `AcadAttachTest`（命令通道 + LISP 通道的完成判据）
+      · 插件合规守卫 `AcadMgdGuardTest`（读 PE 元数据 + fsproj + 编译清单）
+      · NETLOAD 冒烟 `AcadHostSmokeTest`（独立 accoreconsole 进程，不碰用户 acad.exe）
+      · 真机小步 Fact `Xh*`（P&ID 表行块、属性、图层、字段；一律备份 → 改 → 保存 → 副本复核）
+
+    `LispCheck.fs` 是送进 AutoCAD 之前的语法闸门，与 AccoreConsole 的同名文件同源两份，改一处要同步。
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <!-- AutoCAD 的互操作程序集只有 64 位版本 -->
+    <PlatformTarget>x64</PlatformTarget>
+    <LangVersion>latest</LangVersion>
+    <NuGetAudit>false</NuGetAudit>
+    <AssemblyName>AcadTest</AssemblyName>
+    <RootNamespace>AcadTest</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- 闸门 → 公共件 → 语法闸门 → 挂回与守卫 → 真机 Fact -->
+  <ItemGroup>
+    <Compile Include="GuardedFact.fs" />
+    <Compile Include="Common.fs" />
+    <Compile Include="LispCheck.fs" />
+    <Compile Include="AcadAttachTest.fs" />
+    <Compile Include="AcadMgdGuardTest.fs" />
+    <Compile Include="AcadHostSmokeTest.fs" />
+  </ItemGroup>
+
+  <!-- 真机小步 Fact：备份 → 改 → 保存 → 副本复核，可按 -method 单跑 -->
+  <ItemGroup>
+    <Compile Include="XhAttrCenterTest.fs" />
+    <Compile Include="XhAttrLayerTest.fs" />
+    <Compile Include="XhPidRowInsertTest.fs" />
+    <Compile Include="XhPressureValveRemarkTest.fs" />
+    <Compile Include="XhPidRowInsert2Test.fs" />
+    <Compile Include="XhPidRowAllTest.fs" />
+    <Compile Include="XhEndConnectionTest.fs" />
+    <Compile Include="XhSpecAttrTest.fs" />
+    <Compile Include="XhAttrOrderTest.fs" />
+    <Compile Include="XhVisualOrderTest.fs" />
+    <Compile Include="XhVisualOrderApply.fs" />
+    <Compile Include="XhVerifyCleanup.fs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Update="FSharp.Core" Version="11.0.101" />
+    <PackageReference Include="FSharp.xUnit" Version="1.4.1" />
+    <PackageReference Include="xunit.v3.mtp-v2" Version="4.0.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\OsHost\OsHost.fsproj" />
+    <ProjectReference Include="..\AcadHost\AcadHost.fsproj" />
+    <!-- XhEndConnectionTest / XhPidRowAllTest 要读 Excel 规格表再改图 -->
+    <ProjectReference Include="..\ExcelHost\ExcelHost.fsproj" />
+    <ProjectReference Include="..\..\FSharp.AutoLisp\FSharp.AutoLisp\FSharp.AutoLisp.fsproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="Interop.Excel16">
+      <HintPath>..\refs\interop16\Interop.Excel16.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="Autodesk.AutoCAD.Interop">
+      <HintPath>C:\Program Files\Autodesk\AutoCAD 2020\Autodesk.AutoCAD.Interop.dll</HintPath>
+      <EmbedInteropTypes>false</EmbedInteropTypes>
+    </Reference>
+    <Reference Include="Autodesk.AutoCAD.Interop.Common">
+      <HintPath>C:\Program Files\Autodesk\AutoCAD 2020\Autodesk.AutoCAD.Interop.Common.dll</HintPath>
+      <EmbedInteropTypes>false</EmbedInteropTypes>
+    </Reference>
+  </ItemGroup>
+
+</Project>

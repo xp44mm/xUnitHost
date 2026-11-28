@@ -1,6 +1,6 @@
 ﻿# WordHost
 
-[← 返回根目录 README](../README.md)　｜　通用执行规范：[xunit-execution-steps.md](../xUnitHost/xunit-execution-steps.md)　｜　HTML 工具链专题：[word转换成无格式html.md](word转换成无格式html.md)
+[← 返回根目录 README](../README.md)　｜　通用执行规范：[xunit-execution-steps.md](../docs/xunit-execution-steps.md)　｜　HTML 工具链专题：[word转换成无格式html.md](word转换成无格式html.md)
 
 **定位**：`netstandard2.0`。Word 取实例、身份、收尾和专属实现。
 
@@ -16,7 +16,7 @@
 - 挂回链路：前置 PID 闸门 → 固定 STA → ROT 现成实例 → 核 PID。正常从 `ActiveWindow` 上溯 `OpusApp`；零文档时退到 ROT 名后缀 `!WordVSTO.Instance.<pid>`，仍对不上就拒绝。
 - 真机闸门 `XUNITHOST_WORD_PID`；闸门验证 `-method "*不合格*"`。
 - 可复用 `Host.exec*` 或 Word/Excel 会话层（`openSession` / `execWord` / `execByAddress` / `close`）；按地址回来绝不 `GetOrCreateApplication`、绝不新建。
-- 挂回统一规则见[根目录 README](../README.md)；公共坑位见 [xUnitHost README](../xUnitHost/README.md)。
+- 挂回统一规则见[根目录 README](../README.md)；公共坑位见 [xUnitHost README](../docs/writing-facts.md)。
 
 ## 执行流程
 
@@ -103,7 +103,7 @@ WordHost.DocUpgrade.convert   // .doc → .docx（默认，宏不保留；XUNITH
 
 - 导出无格式 HTML、加格式、写回 Word 没有万能入口，按任务写成自定义 Fact。
 - `openSession` 与 `resolve` 两条路不能混：前者是首次签约，后者是按地址回来。
-- Fact 与代码规范见 [xUnitHost README](../xUnitHost/README.md)。
+- Fact 与代码规范见 [xUnitHost README](../docs/writing-facts.md)。
 
 ## 进阶
 

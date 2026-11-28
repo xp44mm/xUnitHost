@@ -115,4 +115,4 @@ OsHost.lines / OsHost.dec           : string -> Task<string * string[]>
 - `GetApplicationAsync` 只负责取对象；之后每一步 RCW 读写仍包 `STA.run` / `STA.runAsync`。
 - 只碰自己起的进程：起实例前后扫同名进程，差集才是本次所有；用户原有实例不动。
 
-相关：四家挂回规则见 [根目录 README](../README.md)；会话地址与指纹见 [xUnitHost README](../xUnitHost/README.md)。
+相关：四家挂回规则见 [根目录 README](../README.md)；会话地址与指纹见 [xUnitHost README](../docs/writing-facts.md)。

@@ -6,16 +6,20 @@
 
 公共规则只看本文件；处理某个软件时，再读该项目的 `README.md`（一份吃下流程、技巧、API），不预读其他软件。
 
+测试侧已按软件拆成独立项目，一个项目一个 exe：`OsTest` / `WordTest` / `ExcelTest` / `ConvertTest` / `AcadTest` + `AccoreConsole`（`xUnitHost` 项目已删除）。
+
 | 任务 | 文档 |
 |---|---|
-| Word / DOC / DOCX | [WordHost/README.md](../../WordHost/README.md)　｜　HTML 专题：[word转换成无格式html.md](../../WordHost/word转换成无格式html.md) |
+| Word / DOC / DOCX | [WordHost/README.md](../../WordHost/README.md)　｜　Word 的 Fact：[WordTest/README.md](../../WordTest/README.md)　｜　HTML 专题：[word转换成无格式html.md](../../WordHost/word转换成无格式html.md) |
 | Excel / XLS / XLSX / XLL | [ExcelHost/README.md](../../ExcelHost/README.md)　｜　Excel 的 Fact：[ExcelTest/README.md](../../ExcelTest/README.md) |
-| PowerPoint / PPT / PPTX / PPTM | [PowerPointHost/README.md](../../PowerPointHost/README.md) |
-| AutoCAD / DWG / LISP / accoreconsole | [AcadHost/README.md](../../AcadHost/README.md) |
+| PowerPoint / PPT / PPTX / PPTM | [PowerPointHost/README.md](../../PowerPointHost/README.md)　｜　挂回闸门在 [WordTest](../../WordTest/README.md) |
+| AutoCAD / DWG / LISP | [AcadHost/README.md](../../AcadHost/README.md)　｜　AutoCAD 的 Fact：[AcadTest/README.md](../../AcadTest/README.md) |
 | accoreconsole 无头读图（外部起进程，不加载插件） | [AccoreConsole/README.md](../../AccoreConsole/README.md) |
-| 通用 xUnit 执行规范 | [xUnitHost/xunit-execution-steps.md](../../xUnitHost/xunit-execution-steps.md) |
-| 平台层（STA／进程／文本／HTML id） | [OsHost/README.md](../../OsHost/README.md)　｜　Fact 与代码规范：[xUnitHost/README.md](../../xUnitHost/README.md) |
+| 批量转换（.doc/.xls/.ppt） | [ConvertTest/README.md](../../ConvertTest/README.md) |
+| 平台层（STA／进程／文本／HTML id） | [OsHost/README.md](../../OsHost/README.md)　｜　平台 Fact：[OsTest/README.md](../../OsTest/README.md) |
+| 通用 xUnit 执行规范 | [docs/xunit-execution-steps.md](../../docs/xunit-execution-steps.md) |
+| 写 Fact / 代码规范 | [docs/writing-facts.md](../../docs/writing-facts.md) |
 
 - 跨软件任务只读取实际涉及的软件文档。
 - 真机操作前先读[根 README](../../README.md) 的「先读哪一份」与「最佳实践」，再按上表读目标项目 README。
-- `2026-11-*.md` 是只追加的日期日志；有复用价值的结论归入对应软件 README，不在 `MEMORY.md` 堆积细节。
+- `2026-11-*.md` 是只追加的日期日志；有复用价值的结论归入对应 README，不在 `MEMORY.md` 堆积细节。
