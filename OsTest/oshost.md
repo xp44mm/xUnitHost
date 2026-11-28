@@ -4,6 +4,8 @@
 
 **定位**：`netstandard2.0`。STA、进程账本、窗口→PID、COM/ROT、时间、路径、文本读取、现场快照 `Identity`、无格式 HTML 的 XML id 注入。
 
+> 本文档已从 `OsHost/` 移入 `OsTest/oshost.md`；平台层 Fact 清单见 [OsTest/README.md](README.md)。
+
 ## STA
 
 - `OsHost.STA` 全大写：`STA.run` / `STA.runAsync` / `STA.here`。

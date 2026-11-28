@@ -1,6 +1,6 @@
 ﻿# Word 转无格式 HTML
 
-[← 返回 WordHost](README.md)　｜　这是 [WordHost/README.md](README.md) 执行流程第 3 步的展开。
+[← 返回 WordTest](../README.md)　｜　这是 [wordhost.md](wordhost.md) 执行流程第 3 步的展开。
 
 > 输入：已核过文件名与保存时间的 `.docx`；转换本身只读，进入修改轮回写前必须另做备份。
 > 输出：第 0 版无格式 HTML（`v_pandoc.html`）、可寻址版（`v_plus.html`）、`conv.json`（命令 / mtime / 哈希 / 清单）。
@@ -24,7 +24,7 @@
 
 标签本身不是格式——`<h2>` 只声明层级，长多大由样式决定。这就是「无格式」仍必须保留标签的原因。
 
-> 强制条款见 [WordHost/README.md](README.md) 的「无格式 HTML 契约」；本节只负责说清它是什么、不是什么。
+> 强制条款见 [wordhost.md](wordhost.md) 的「无格式 HTML 契约」；本节只负责说清它是什么、不是什么。
 
 ### 在链路里的位置
 
@@ -87,7 +87,7 @@ doc.docx --pandoc--> v_pandoc.html --洗残渣--> v_plus.html --注id--> v_plus.
 
 1. **pandoc 在不在**：`pandoc --version`。本机 2026-11-27 已装 3.14（可执行 `%LOCALAPPDATA%\Pandoc\pandoc.exe`，用户 PATH 已含该目录），新开终端即可直接用。换机器时装 `winget install --id JohnMacFarlane.Pandoc`，装完重开终端再验。
 2. **版本够不够**：`--embed-resources` 要 ≥ 2.19，老版本只有 `--self-contained`。先看版本再抄命令，别抄完才发现不认参数。
-3. **`.doc` 先升级**：pandoc 不读 `.doc`。走 `WordHost.DocUpgrade.convert` 转 `.docx`（宏默认不保留，见 [WordHost README](README.md)）。
+3. **`.doc` 先升级**：pandoc 不读 `.doc`。走 `WordHost.DocUpgrade.convert` 转 `.docx`（宏默认不保留，见 [wordhost.md](wordhost.md)）。
 4. **Word 里样式先规范**：pandoc 靠**样式名**判语义。要成标题的必须套「标题 1/2/3」，要成列表的必须用列表样式；手工加粗放大只能输出 `<p>`。这步返工代价最高，转换前做完。
 5. **原件已备份到项目外**，正文指纹已留（步骤 2 的产物）。
 

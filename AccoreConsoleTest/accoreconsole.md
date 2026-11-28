@@ -1,10 +1,12 @@
 ﻿# AccoreConsole（accoreconsole 的 NETLOAD 插件）
 
-[← 返回根目录 README](../README.md)　｜　测试：[AccoreConsoleTest](../AccoreConsoleTest/README.md)　｜　通用执行规范：[docs/xunit-execution-steps.md](../docs/xunit-execution-steps.md)
+[← 返回根目录 README](../README.md)　｜　测试：[AccoreConsoleTest](README.md)　｜　通用执行规范：[docs/xunit-execution-steps.md](../docs/xunit-execution-steps.md)
 
 **定位**：`netstandard2.0 Library / x64`，产物 `AccoreConsole.dll`。唯一职责：被 `accoreconsole.exe` 用 `NETLOAD` 加载，在**那个进程里**读写 DWG。
 
-- 没有测试、没有 Exe、没有 Fact —— 测试全在 [AccoreConsoleTest](../AccoreConsoleTest/README.md)。
+> 本文档已从 `AccoreConsole/` 移入 `AccoreConsoleTest/accoreconsole.md`；插件源码仍在解决方案根 `AccoreConsole/`。
+
+- 没有测试、没有 Exe、没有 Fact —— 测试全在 [AccoreConsoleTest](README.md)。
 - 引用面只有两个 mgd：`acdbmgd.dll` + `accoremgd.dll`，都 `Private=false`（运行时由 accoreconsole 提供）。
 - 不引 `acmgd` / AcCui / AdUIMgd 等 UI DLL，不引 Interop，不引 `OsHost`；源码里零 `Editor` / `Window` / 顶层 `ApplicationServices.Application`。
 - 只能用 `Console.WriteLine` 报信：`Editor.WriteMessage` 在 accoreconsole 里不存在。

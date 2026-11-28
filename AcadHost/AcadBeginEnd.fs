@@ -4,7 +4,7 @@
 ///   · 连接点必须与 RCW 同公寓 → 订阅请在 OsHost.Sta.run 那条固定 STA 线程上做；
 ///   · 退订同样要回那条线程 → 传 options.Unsubscribe（例如 `Sta.run(fun () -> s.Dispose())`）。
 ///
-/// 成品入口（Task 版）都在 InterOp/AutoCADTask.fs；这里只管订阅，不造 Task。
+/// 成品入口（Task 版）都在 AutoCADTask.fs；这里只管订阅，不造 Task。
 ///
 /// LISP 不是「没有事件」而是**应用级 / 文档级**的 BeginLisp / EndLisp（含 LispCancelled）：
 /// 整段表达式算一个整体，内部的 (command "_.LINE" ...) 各自另有 BeginCommand/EndCommand。

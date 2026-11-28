@@ -1,6 +1,6 @@
 ﻿# OsTest（平台层 Fact 项目）
 
-[← 返回根目录 README](../README.md)　｜　通用执行规范：[xunit-execution-steps.md](../docs/xunit-execution-steps.md)
+[← 返回根目录 README](../README.md)　｜　平台 API：[oshost.md](oshost.md)　｜　通用执行规范：[xunit-execution-steps.md](../docs/xunit-execution-steps.md)
 
 **定位**：`net10.0 Exe`。只装平台层（`OsHost`）的离线 Fact：STA 单例语义、ROT 前缀的通用切/拼、未知编码文本、无格式 HTML 的 id 注入与良构校验。
 

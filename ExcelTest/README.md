@@ -1,6 +1,6 @@
 ﻿# ExcelTest（Excel Fact 项目）
 
-[← 返回根目录 README](../README.md)　｜　通用执行规范：[xunit-execution-steps.md](../docs/xunit-execution-steps.md)
+[← 返回根目录 README](../README.md)　｜　Excel 业务口径：[excelhost.md](excelhost.md)　｜　计算书规范：[Excel计算书写作规范.md](Excel计算书写作规范.md)　｜　通用执行规范：[xunit-execution-steps.md](../docs/xunit-execution-steps.md)
 
 **定位**：`net10.0 Exe`。只装 Excel 一条线的 Fact：挂回闸门、饿汉式打开／懒汉式关闭的批量交接、字段表任务。
 

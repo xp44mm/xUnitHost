@@ -1,6 +1,8 @@
 ﻿# html/ 文件夹用途
 
-`WordHost/word转换成无格式html.md` 流程的**浏览器端辅助工具目录**。生成 `v_plus.html` 时，`OsHost.PlainHtmlIds` 默认把这两份工具的引用写进 `<head>`：给人看版式，给大模型报块坐标。**不参与 pandoc 转换，不写回 Word 正文**；`v_pandoc.html` 保持无引用。
+> 本 md 原在解决方案根 `html/`，已随 Word 专项文档移入 `WordTest/html/`；CSS / JS 本体仍在根 `html\`，下面的 `file://` 路径不变。
+
+`WordTest/word转换成无格式html.md` 流程的**浏览器端辅助工具目录**。生成 `v_plus.html` 时，`OsHost.PlainHtmlIds` 默认把这两份工具的引用写进 `<head>`：给人看版式，给大模型报块坐标。**不参与 pandoc 转换，不写回 Word 正文**；`v_pandoc.html` 保持无引用。
 
 ## 文件
 
@@ -53,4 +55,4 @@ document.head.appendChild(s);
 - 严禁把 `word.css` 的内容内联进 `v_pandoc.html` / `v_plus.html`。
 - HTML 里的 `id` 由 `OsHost.PlainHtmlIds` 注入，不由本目录脚本生成。
 - 生成时用 `{ PlainHtmlIds.defaults with InjectTools = false }` 可关闭自动引用；文件搬走后需改路径或走上面的兜底。
-- 完整转换、清洗、登记流程见 `WordHost/word转换成无格式html.md` §5。
+- 完整转换、清洗、登记流程见 `../word转换成无格式html.md` §5。

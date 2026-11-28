@@ -2,7 +2,7 @@
 
 [← 返回根目录 README](../README.md)　｜　相关文档：[xunit-execution-steps.md](xunit-execution-steps.md)。
 
-**定位**：所有 Test 项目都是 `net10.0 Exe`，xunit v3 直接跑 exe，`GuardedFact` 总闸门，`xunit.runner.json` 串行。本文件写**与软件无关**的规范；软件自己的流程、技巧、API 在各 host 的 README。
+**定位**：所有 Test 项目都是 `net10.0 Exe`，xunit v3 直接跑 exe，`GuardedFact` 总闸门，`xunit.runner.json` 串行。本文件写**与软件无关**的规范；软件自己的流程、技巧、API 在对应 Test 项目的专项文档。
 
 Test 项目一览（按软件分线，一个项目一个 exe）：
 
@@ -14,7 +14,7 @@ Test 项目一览（按软件分线，一个项目一个 exe）：
 | [`ExcelTest`](../ExcelTest/README.md) | Excel：挂回、批量交接、字段表 |
 | [`ConvertTest`](../ConvertTest/README.md) | 老格式转新格式（.doc/.xls/.ppt）与三家安全开关 |
 | [`AcadTest`](../AcadTest/README.md) | AutoCAD：COM 挂回、插件合规守卫、NETLOAD 冒烟、真机小步 Fact |
-| [`AccoreConsole`](../AccoreConsole/README.md) | accoreconsole 无头读图（外部起进程，不加载插件） |
+| [`AccoreConsole`](../AccoreConsoleTest/accoreconsole.md) | accoreconsole 无头读图（外部起进程，不加载插件） |
 
 `Report` / `Doc` / `CopyHandoff` 等公用件在每个 Test 项目里各有一份**同源副本**（仓库禁 `<Compile Link>`）；改一处要按需同步其余项目。
 
@@ -34,7 +34,7 @@ XUNITHOST_RUN_FACTS=1 WordTest/bin/Debug/net10.0/WordTest.exe -method "*关键�
 - 只单跑相关 Fact，不默认全量（`-a`）。
 - `-m` 已废弃：报 unknown option 却可能退出 0，不能当通过；过滤用 `-method`。
 - `-showLiveOutput` 不能省，否则 xunit 收走 output，只剩 Summary。
-- 便捷跑测试：`OsHost.FactRunner.run`（编译 → 跑 `-method` → 对比现场），替代原 `run-facts.sh`；API 与调用示例见 [OsHost README](../OsHost/README.md)。
+- 便捷跑测试：`OsHost.FactRunner.run`（编译 → 跑 `-method` → 对比现场），替代原 `run-facts.sh`；API 与调用示例见 [OsHost README](../OsTest/oshost.md)。
 
 ## 代码规范
 
@@ -65,7 +65,7 @@ XUNITHOST_RUN_FACTS=1 WordTest/bin/Debug/net10.0/WordTest.exe -method "*关键�
 - 真机闸门：`XUNITHOST_ACAD_PID`、`XUNITHOST_EXCEL_PID`、`XUNITHOST_WORD_PID`、`XUNITHOST_DWG` 等；没设就 Skip，不猜路径、不新建替代现场。
 - 从零起实例用 `requireClean`；环境不干净就 Skip，不报红、不关用户程序。
 
-STA 规则见 [OsHost README](../OsHost/README.md)；文本与编码见 [OsHost README](../OsHost/README.md)。
+STA 规则见 [OsHost README](../OsTest/oshost.md)；文本与编码见 [OsHost README](../OsTest/oshost.md)。
 
 ## Word/Excel 会话层（`WordTest/Session.fs`）
 
@@ -175,7 +175,7 @@ Convert.canDelete     : Outcome -> bool
 
 - `Report.await` 等阻塞方式不能在 STA 内用，会自等死锁；串下一段用 `STA.runAsync(...).Unwrap()`。
 - 库里同步 Host 入口不会自动切线程；排进固定 STA 或优先用成品 `*Async`。
-- Word 的 `Task` 命名冲突见 [WordHost README](../WordHost/README.md)。
+- Word 的 `Task` 命名冲突见 [WordHost README](../WordTest/wordhost.md)。
 
 ### 转换与真文件
 

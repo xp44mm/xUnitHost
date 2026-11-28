@@ -10,22 +10,24 @@
 
 | 任务 | 必读 | 关键章节 |
 |---|---|---|
-| Word / DOC / DOCX / DOCM | [WordHost/README.md](WordHost/README.md) | 七阶段流程、无格式 HTML 契约、COM 与 F# 坑位、API |
-| Excel / XLS / XLSX / XLSM / XLL | [ExcelHost/README.md](ExcelHost/README.md) | 四段流程、批量工作台、公式与 XLL、静默接管、转换 |
+| Word / DOC / DOCX / DOCM | [wordhost.md](WordTest/wordhost.md) | 七阶段流程、无格式 HTML 契约、COM 与 F# 坑位、API |
+| Excel / XLS / XLSX / XLSM / XLL | [excelhost.md](ExcelTest/excelhost.md) | 四段流程、批量工作台、公式与 XLL、静默接管、转换 |
 | Excel 的 Fact（挂回 / 批量交接 / 字段表） | [ExcelTest/README.md](ExcelTest/README.md) | 跑法、Fact 清单、交接文件、坑位 |
 | Word 的 Fact（会话层 / 协作 / 挂回闸门） | [WordTest/README.md](WordTest/README.md) | 地址与指纹、跨进程、PID 闸门、ROT 前缀 |
 | PowerPoint 的 Fact（挂回闸门 / ROT 前缀） | [PowerPointTest/README.md](PowerPointTest/README.md) | 同步 `Result` 闸门、`!PowerPointVSTO.Instance.` 前缀 |
 | 转换的 Fact（.doc/.xls/.ppt 转新格式） | [ConvertTest/README.md](ConvertTest/README.md) | 批量分派、原件保护、三家安全开关 |
 | AutoCAD 的 Fact（挂回 / 真机小步） | [AcadTest/README.md](AcadTest/README.md) | 命令与 LISP 通道、Xh* 清单 |
-| PowerPoint / PPT / PPTX / PPTM | [PowerPointHost/README.md](PowerPointHost/README.md) | 挂回（同步 `Result`）、COM 差异、PPT 升级 |
-| AutoCAD / DWG / LISP | [AcadHost/README.md](AcadHost/README.md) | 五步流程、命令与 LISP 判据、XData、P&ID、ISO、NETLOAD |
-| accoreconsole 插件（NETLOAD 进 accoreconsole） | [AccoreConsole/README.md](AccoreConsole/README.md) | 插件边界、`XH_*` 命令、NETLOAD 口径、坑位 |
+| PowerPoint / PPT / PPTX / PPTM | [powerpointhost.md](PowerPointTest/powerpointhost.md) | 挂回（同步 `Result`）、COM 差异、PPT 升级 |
+| AutoCAD / DWG / LISP | [acadhost.md](AcadTest/acadhost.md) | 五步流程、命令与 LISP 判据、XData、P&ID、ISO、NETLOAD |
+| accoreconsole 插件（NETLOAD 进 accoreconsole） | [accoreconsole.md](AccoreConsoleTest/accoreconsole.md) | 插件边界、`XH_*` 命令、NETLOAD 口径、坑位 |
 | accoreconsole 的 Fact（外部驱动 / 守卫 / 冒烟） | [AccoreConsoleTest/README.md](AccoreConsoleTest/README.md) | Fact 清单、起进程/发脚本/读报告、合规判据 |
 | 通用执行规范 | [docs/xunit-execution-steps.md](docs/xunit-execution-steps.md) | Fact 拆分、交接落盘、改前备份、开关单列、报告格式 |
 | 写 Fact / 编译运行 | [docs/writing-facts.md](docs/writing-facts.md) | 代码规范、报告与断言、闸门、COM 坑位、通用模式 |
-| 平台层 | [OsHost/README.md](OsHost/README.md) | STA、进程账本、窗口→PID、ROT、文本读取、HTML id 注入 |
-| Word HTML 工具链 | [WordHost/word转换成无格式html.md](WordHost/word转换成无格式html.md) | 转换命令、契约细则、XML 校验 |
+| 平台层 | [oshost.md](OsTest/oshost.md) | STA、进程账本、窗口→PID、ROT、文本读取、HTML id 注入 |
+| Word HTML 工具链 | [WordTest/word转换成无格式html.md](WordTest/word转换成无格式html.md) | 转换命令、契约细则、XML 校验 |
 | 任务编排与记忆索引 | [.workbuddy/memory/MEMORY.md](.workbuddy/memory/MEMORY.md) | 长期笔记与文档路由 |
+
+各专项文档（Host / 插件口径与专题规范）已归入对应 Test 项目；Host 项目只留源码。
 
 跨软件任务只读实际涉及的几份，不预读其他软件。
 
@@ -72,10 +74,10 @@ xUnitHost 站在 F# + .NET + xunit 三个成熟生态上，借它们的现有特
 
 | 项目 | 目标框架 | 职责 |
 |---|---|---|
-| [`OsHost`](OsHost/README.md) | netstandard2.0 | STA、进程账本、窗口→PID、COM/ROT、时间、路径、文本读取、现场快照 `Identity`、XML 版无格式 HTML id 注入 |
-| 三家 host（[`WordHost`](WordHost/README.md)/[`ExcelHost`](ExcelHost/README.md)/[`PowerPointHost`](PowerPointHost/README.md)） | netstandard2.0 | 各软件取实例、身份、收尾和专属实现 |
-| [`AcadHost`](AcadHost/README.md) | netstandard2.0 / x64 | AutoCAD 的 COM 挂回（InterOp）。accoreconsole 插件已独立成 `AccoreConsole` |
-| [`AccoreConsole`](AccoreConsole/README.md) | netstandard2.0 / x64 | accoreconsole 的 NETLOAD 插件：只引 acdbmgd/accoremgd，命令 `XH_*`、Xdata、块属性、表行块 |
+| [`OsHost`](OsTest/oshost.md) | netstandard2.0 | STA、进程账本、窗口→PID、COM/ROT、时间、路径、文本读取、现场快照 `Identity`、XML 版无格式 HTML id 注入 |
+| 三家 host（[`WordHost`](WordTest/wordhost.md)/[`ExcelHost`](ExcelTest/excelhost.md)/[`PowerPointHost`](PowerPointTest/powerpointhost.md)） | netstandard2.0 | 各软件取实例、身份、收尾和专属实现 |
+| [`AcadHost`](AcadTest/acadhost.md) | netstandard2.0 / x64 | AutoCAD 的 COM 挂回（InterOp）。accoreconsole 插件已独立成 `AccoreConsole` |
+| [`AccoreConsole`](AccoreConsoleTest/accoreconsole.md) | netstandard2.0 / x64 | accoreconsole 的 NETLOAD 插件：只引 acdbmgd/accoremgd，命令 `XH_*`、Xdata、块属性、表行块 |
 | [`AccoreConsoleTest`](AccoreConsoleTest/README.md) | net10.0 Exe | accoreconsole 一条线的 Fact：外部驱动读图、插件合规守卫、NETLOAD 冒烟、LISP 闸门 |
 | [`OsTest`](OsTest/README.md) | net10.0 Exe | 平台层 Fact：STA 单例、ROT 前缀、文本解码、无格式 HTML 注入 |
 | [`WordTest`](WordTest/README.md) | net10.0 Exe | Word 会话层与协作 Fact、Word 挂回闸门、ROT 前缀 |
@@ -84,7 +86,7 @@ xUnitHost 站在 F# + .NET + xunit 三个成熟生态上，借它们的现有特
 | [`ConvertTest`](ConvertTest/README.md) | net10.0 Exe | 批量转换：`.doc`/`.xls`/`.ppt` 转新格式、原件保护、三家安全开关 |
 | [`AcadTest`](AcadTest/README.md) | net10.0 Exe | acad.exe 一条线的 Fact：COM 挂回、`Xh*` 真机小步 |
 
-旧 `AutoCADHost/` 与 `AcadMgdHost/` 目录已删除；`InterOp` 源码在 `AcadHost/InterOp/`，accoreconsole 插件源码在 `AccoreConsole/`。
+旧 `AutoCADHost/` 与 `AcadMgdHost/` 目录已删除；`InterOp` 源码在 `AcadHost/` 根目录，accoreconsole 插件源码在 `AccoreConsole/`。
 
 原 `xUnitHost` 一个 exe 装全部 Fact，已按软件拆成 `OsTest` / `WordTest` / `PowerPointTest` / `ExcelTest` / `ConvertTest` / `AcadTest` / `AccoreConsoleTest` 七个 Test 项目，`xUnitHost` 项目删除；通用规范与执行步骤留在 [`docs/`](docs/)。每个 Test 项目自带 `GuardedFact.fs`、精简 `Common.fs`、`xunit.runner.json`（同源副本，改一处按需同步）。
 

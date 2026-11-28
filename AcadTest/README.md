@@ -1,6 +1,6 @@
 ﻿# AcadTest（AutoCAD Fact 项目）
 
-[← 返回根目录 README](../README.md)　｜　通用执行规范：[xunit-execution-steps.md](../docs/xunit-execution-steps.md)
+[← 返回根目录 README](../README.md)　｜　AutoCAD 业务口径：[acadhost.md](acadhost.md)　｜　通用执行规范：[xunit-execution-steps.md](../docs/xunit-execution-steps.md)
 
 **定位**：`net10.0 Exe`（x64）。装 `acad.exe` 一条线的 Fact：COM 挂回与真机小步 Fact `Xh*`。
 

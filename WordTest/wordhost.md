@@ -4,6 +4,8 @@
 
 **定位**：`netstandard2.0`。Word 取实例、身份、收尾和专属实现。
 
+> 本文档已从 `WordHost/` 移入 `WordTest/wordhost.md`；Word 的 Fact 清单见 [WordTest/README.md](README.md)。
+
 **目录**：[概览](#概览)｜[执行流程](#执行流程)｜[无格式-html-契约](#无格式-html-契约)｜[word-特有原则](#word-特有原则)｜[技巧与坑位](#技巧与坑位)｜[api](#api)｜[进阶](#进阶)
 
 ## 概览

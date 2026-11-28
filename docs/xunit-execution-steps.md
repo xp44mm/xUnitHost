@@ -2,7 +2,7 @@
 
 > 适用：用各 Test 项目（`OsTest` / `WordTest` / `ExcelTest` / `ConvertTest` / `AcadTest` / `AccoreConsole`）驱动外部宿主、文档或其他有状态资源的通用任务。
 > 核心约束：饿汉式打开、懒汉式关闭——感觉可能用到就立刻打开；读写不负责开关，遇到文件没有打开异常，就把异常抛给调用者；默认不关，只有确实需要时才关（人类明确指示、文件太多、内存紧张等，类 GC 延迟回收）。
-> 本文是**唯一的通用版**：Fact 拆分、交接落盘、改前备份、开关单列、报告格式等规则只在这里维护。各项目 README 只写软件差异——[ExcelHost/README.md](../ExcelHost/README.md)、[AcadHost/README.md](../AcadHost/README.md)、[WordHost/README.md](../WordHost/README.md)（Word 那条是 Word → 无格式 HTML → 写回的业务链路，不是本文的实例化）。
+> 本文是**唯一的通用版**：Fact 拆分、交接落盘、改前备份、开关单列、报告格式等规则只在这里维护。各项目 README 只写软件差异——[excelhost.md](../ExcelTest/excelhost.md)、[acadhost.md](../AcadTest/acadhost.md)、[wordhost.md](../WordTest/wordhost.md)（Word 那条是 Word → 无格式 HTML → 写回的业务链路，不是本文的实例化）。
 
 ## 要点
 

@@ -1,6 +1,6 @@
 ﻿# WordTest（Word 会话层与协作 Fact 项目）
 
-[← 返回根目录 README](../README.md)　｜　通用执行规范：[xunit-execution-steps.md](../docs/xunit-execution-steps.md)
+[← 返回根目录 README](../README.md)　｜　Word 业务链路：[wordhost.md](wordhost.md)　｜　HTML 专题：[word转换成无格式html.md](word转换成无格式html.md)　｜　通用执行规范：[xunit-execution-steps.md](../docs/xunit-execution-steps.md)
 
 **定位**：`net10.0 Exe`。装 Word 一条线的会话与协作 Fact，外加 Word 自己的挂回闸门与 ROT 前缀的离线验证。
 

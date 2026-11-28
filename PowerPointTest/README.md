@@ -1,6 +1,6 @@
 ﻿# PowerPointTest（PowerPoint 一条线的 Fact 项目）
 
-[← 返回根目录 README](../README.md)　｜　会话层：[WordTest](../WordTest/README.md)　｜　通用执行规范：[docs/xunit-execution-steps.md](../docs/xunit-execution-steps.md)
+[← 返回根目录 README](../README.md)　｜　PPT 业务口径：[powerpointhost.md](powerpointhost.md)　｜　会话层：[WordTest](../WordTest/README.md)　｜　通用执行规范：[docs/xunit-execution-steps.md](../docs/xunit-execution-steps.md)
 
 **定位**：`net10.0 Exe`，xunit v3。目前只有离线 Fact：挂回闸门与 ROT 前缀；真机幻灯片读写还没写。
 

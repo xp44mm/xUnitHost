@@ -4,6 +4,8 @@
 
 **定位**：`netstandard2.0`。Excel 取实例、身份、收尾和专属实现。
 
+> 本文档已从 `ExcelHost/` 移入 `ExcelTest/excelhost.md`；Excel 的 Fact 清单见 [ExcelTest/README.md](README.md)。
+
 **目录**：[概览](#概览)｜[执行流程](#执行流程)｜[excel-专属原则](#excel-专属原则)｜[批量工作台](#批量工作台)｜[技巧与坑位](#技巧与坑位)｜[api](#api)
 
 ## 概览
@@ -21,7 +23,7 @@
 
 ## 执行流程
 
-按决策点拆成 Fact，逐个编译、单跑。现有 `ExcelTest/ExcelBatchTest.fs` 是最小范例，四条按序：
+按决策点拆成 Fact，逐个编译、单跑。现有 `ExcelBatchTest.fs`（本项目）是最小范例，四条按序：
 
 1. **1 启动或挂回**：按 `XUNITHOST_EXCEL_FILE` 取源文件复制到 `%TEMP%` 副本；设了 `XUNITHOST_EXCEL_PID` 就借用现成 Excel，不设就自起。把 PID、启动毫秒、归属、`DisplayAlerts` 原值、副本路径写进 `state.txt`。不打开工作簿、不写业务数据。
 2. **1b 打开副本**：按交接 PID 续接，只打开副本；`OpenedByUs` 报告是本次打开还是认领现成的。源文件先复制到 `%TEMP%` 副本再 Open，打开成功即返回，不接着写、不读表，工作簿留着不关。
@@ -63,7 +65,7 @@
 - `ExcelTask` 是唯一 COM 驱动入口（源文件 `ExcelHost/ExcelTask.fs`）；不要自己拼 `Workbook` / `Worksheet` 的开关动作、不自己起第二只实例。
 - 归属只用于认人：`Owned` 才允许动自己起的 PID，`OpenedByUs` 才允许关自己开的本；借用／已打开实例一个字不动。
 - 写前 `ensureXllOnSta` 自检 `area(2,3)=6`，缺则从注册表 `OPEN=/R` 补 `RegisterXLL`；借用实例刚 Open 完偶发 `0x800A03EC`，`WriteCellsAsync` 逐格短重试 3 次并带「表!地址」报错；写期间 mtime 漂移即停手。
-- 验证：`ExcelTest/ExcelBatchTest.fs` 四条 `GuardedFact` 全绿——四段各跑一次独立 exe，靠 handoff 跨进程续接；读写 Fact 不存盘、不关本、不碰进程。
+- 验证：`ExcelBatchTest.fs` 四条 `GuardedFact` 全绿——四段各跑一次独立 exe，靠 handoff 跨进程续接；读写 Fact 不存盘、不关本、不碰进程。
 
 自定义 Fact 的四段命名可直接照写（打开单列）：
 

@@ -1,6 +1,6 @@
 ﻿# AccoreConsoleTest（accoreconsole 一条线的 Fact 项目）
 
-[← 返回根目录 README](../README.md)　｜　被测插件：[AccoreConsole](../AccoreConsole/README.md)　｜　通用执行规范：[docs/xunit-execution-steps.md](../docs/xunit-execution-steps.md)
+[← 返回根目录 README](../README.md)　｜　插件口径：[accoreconsole.md](accoreconsole.md)　｜　通用执行规范：[docs/xunit-execution-steps.md](../docs/xunit-execution-steps.md)
 
 **定位**：`net10.0 Exe`，xunit v3。两件事一起验：
 

@@ -2,7 +2,9 @@
 
 [← 返回根目录 README](../README.md)　｜　通用执行规范：[xunit-execution-steps.md](../docs/xunit-execution-steps.md)
 
-**定位**：AutoCAD 的 COM 客户端（`InterOp/`），编成 `AcadHost.dll`。accoreconsole 的 NETLOAD 插件已独立成 [`AccoreConsole`](../AccoreConsole/README.md) 项目（netstandard2.0，只引 mgd），本项目不再包含它。
+**定位**：AutoCAD 的 COM 客户端（F# 命名空间 `InterOp`，源码在本项目根目录），编成 `AcadHost.dll`。accoreconsole 的 NETLOAD 插件已独立成 [`AccoreConsole`](../AccoreConsoleTest/accoreconsole.md) 项目（netstandard2.0，只引 mgd），本项目不再包含它。
+
+> 本文档已从 `AcadHost/` 移入 `AcadTest/acadhost.md`；AutoCAD 的 Fact 清单见 [AcadTest/README.md](README.md)。
 
 **目录**：[概览](#概览)｜[路线选择](#路线选择)｜[执行流程](#执行流程)｜[autocad-专属原则](#autocad-专属原则)｜[自定义-fact](#自定义-factpid_element_row-示例)｜[命令与-lisp-判据](#命令与-lisp-判据)｜[accoreconsole-与-netload](#accoreconsole-与-netload)｜[xdata-与块定义](#xdata-与块定义)｜[p&id-规整](#pid-规整)｜[iso-线型与块清理](#iso-线型与块清理)｜[实践经验与坑位](#实践经验与坑位)｜[api](#api)
 
@@ -10,8 +12,8 @@
 
 **两条路线**
 
-- `AccoreConsole`（独立项目，命名空间 `AccoreConsole`）：accoreconsole 内 NETLOAD 的 netstandard2.0 插件；不经过 COM／ROT／HWND／会话地址。详见 [AccoreConsole README](../AccoreConsole/README.md)。
-- `AcadHost/InterOp`（命名空间 `InterOp`）：完整版 `acad.exe` 的 COM 驱动，按 PID 挂回。
+- `AccoreConsole`（独立项目，命名空间 `AccoreConsole`）：accoreconsole 内 NETLOAD 的 netstandard2.0 插件；不经过 COM／ROT／HWND／会话地址。详见 [AccoreConsole README](../AccoreConsoleTest/accoreconsole.md)。
+- `AcadHost` 根目录的 4 个 `.fs`（命名空间 `InterOp`）：完整版 `acad.exe` 的 COM 驱动，按 PID 挂回。
 
 **路线选择**
 
@@ -24,7 +26,7 @@
 
 ## AccoreConsole
 
-插件已独立成 [AccoreConsole](../AccoreConsole/README.md) 项目；本节只留与本项目交界处要知道的口径。
+插件已独立成 [AccoreConsole](../AccoreConsoleTest/accoreconsole.md) 项目；本节只留与本项目交界处要知道的口径。
 
 引用：
 
@@ -34,7 +36,7 @@ C:\Program Files\Autodesk\AutoCAD 2020\accoremgd.dll
 Private=false
 ```
 
-- 不引 `acmgd.dll`／AcCui／AdUIMgd 等 UI DLL；本项目只走 COM，Interop DLL `Private=true`、`OsHost` 依赖均合法。插件那条线的 mgd 约束见 [AccoreConsole README](../AccoreConsole/README.md)。
+- 不引 `acmgd.dll`／AcCui／AdUIMgd 等 UI DLL；本项目只走 COM，Interop DLL `Private=true`、`OsHost` 依赖均合法。插件那条线的 mgd 约束见 [AccoreConsole README](../AccoreConsoleTest/accoreconsole.md)。
 - `Application` 在 AcMgd.dll；无头取当前库优先 `HostApplicationServices.WorkingDatabase`。
 - **NETLOAD 必须从插件自己的输出目录加载**：`AccoreConsole/bin/Debug/netstandard2.0/AccoreConsole.dll`。不要从测试项目的 bin 加载——那里缺 `System.Memory` / `System.Buffers` 等 netstandard2.0 依赖，NETLOAD 会静默失败（脚本只回 `nil`，无插件日志，后续命令「未知命令」）。
 

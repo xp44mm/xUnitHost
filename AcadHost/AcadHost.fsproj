@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    AcadHost：AutoCAD 完整版 acad.exe 的 COM 客户端（InterOp/ 下的源码）。
+    AcadHost：AutoCAD 完整版 acad.exe 的 COM 客户端（项目根目录下的 F# 源码）。
     配置口径沿用 xUnitHost：x64、LangVersion latest、FSharp.Core 11.0.101、NuGetAudit false。
 
     accoreconsole 插件已独立成 ../AccoreConsole 项目，本项目不再编插件源码，
@@ -19,11 +19,11 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- InterOp：外部 COM 客户端 -->
-    <Compile Include="InterOp/EventPair.fs" />
-    <Compile Include="InterOp/AcadBeginEnd.fs" />
-    <Compile Include="InterOp/Application.fs" />
-    <Compile Include="InterOp/AutoCADTask.fs" />
+    <!-- 外部 COM 客户端（命名空间 InterOp） -->
+    <Compile Include="EventPair.fs" />
+    <Compile Include="AcadBeginEnd.fs" />
+    <Compile Include="Application.fs" />
+    <Compile Include="AutoCADTask.fs" />
   </ItemGroup>
 
   <ItemGroup>

@@ -4,6 +4,8 @@
 
 **定位**：`netstandard2.0`。PowerPoint 取实例、身份、收尾和专属实现。
 
+> 本文档已从 `PowerPointHost/` 移入 `PowerPointTest/powerpointhost.md`；PowerPoint 的 Fact 清单见 [PowerPointTest/README.md](README.md)。
+
 **目录**：[概览](#概览)｜[技巧与坑位](#技巧与坑位)｜[ppt-升级](#ppt-升级)｜[api](#api)
 
 ## 概览
