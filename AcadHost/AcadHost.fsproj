@@ -20,12 +20,6 @@
 
   <ItemGroup>
     <!-- InterOp：外部 COM 客户端 -->
-    <Compile Include="InterOp/EventPair.fs" />
-    <Compile Include="InterOp/AcadBeginEnd.fs" />
-    <Compile Include="InterOp/Application.fs" />
-    <Compile Include="InterOp/AutoCADTask.fs" />
-
-    <!-- AccoreConsole：accoreconsole 进程内插件 -->
     <Compile Include="AccoreConsole/Probe.fs" />
     <Compile Include="AccoreConsole/XhXdata.fs" />
     <Compile Include="AccoreConsole/XhBlockReplace.fs" />
@@ -33,8 +27,14 @@
     <Compile Include="AccoreConsole/XhTableRow.fs" />
     <Compile Include="AccoreConsole/XhElementRow.fs" />
     <Compile Include="AccoreConsole/Commands.fs" />
-    <!-- 程序集级属性必须在编译顺序最后一个文件 -->
     <Compile Include="AccoreConsole/AssemblyInfo.fs" />
+    <Compile Include="InterOp/EventPair.fs" />
+    <Compile Include="InterOp/AcadBeginEnd.fs" />
+    <Compile Include="InterOp/Application.fs" />
+    <Compile Include="InterOp/AutoCADTask.fs" />
+
+    <!-- AccoreConsole：accoreconsole 进程内插件 -->
+    <!-- 程序集级属性必须在编译顺序最后一个文件 -->
   </ItemGroup>
 
   <ItemGroup>

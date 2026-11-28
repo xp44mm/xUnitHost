@@ -57,6 +57,7 @@
     <Compile Include="XhAttrCenterTest.fs" />
     <Compile Include="XhAttrLayerTest.fs" />
     <Compile Include="XhPidRowInsertTest.fs" />
+    <Compile Include="XhPressureValveRemarkTest.fs" />
     <Compile Include="XhPidRowInsert2Test.fs" />
     <Compile Include="XhPidRowAllTest.fs" />
     <Compile Include="XhEndConnectionTest.fs" />
