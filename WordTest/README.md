@@ -2,9 +2,10 @@
 
 [← 返回根目录 README](../README.md)　｜　通用执行规范：[xunit-execution-steps.md](../docs/xunit-execution-steps.md)
 
-**定位**：`net10.0 Exe`。装 Word 一条线的会话与协作 Fact，外加 Word / PowerPoint 两个挂回闸门的离线验证。
+**定位**：`net10.0 Exe`。装 Word 一条线的会话与协作 Fact，外加 Word / PowerPoint 两个挂回闸门与两家 ROT 前缀的离线验证。
 
 - `Session.fs` 是 Word/Excel 会话层（本机唯一一份）：开一次 host、连着用几步、凭地址回来、按原状态收尾。
+- `RotPrefixTest.fs` 从 `OsTest` 搬来：`WordHost.Rot` / `PowerPointHost.Rot` 的前缀固化与端到端登记 —— 验的是 host 的行为，就住在 host 的测试项目里。
 - 两个入口：`Host.openSession`（首次进入，本机没有才起）与 `Host.resolve`（按地址回来，只接现成实例）—— 不能混用。
 - 转换类 Fact 在 [ConvertTest](../ConvertTest/README.md)；Excel 自己的 Fact 在 [ExcelTest](../ExcelTest/README.md)。
 
@@ -31,6 +32,8 @@ XUNITHOST_RUN_FACTS=1 WordTest/bin/Debug/net10.0/WordTest.exe -method "*方式�
 | Fact | 干什么 | 依赖 |
 |---|---|---|
 | `AttachGateTest.Word 与 PowerPoint 挂回 PID 不合格就地拒绝` | 两家闸门：PID ≤ 0、不是本进程映像 → 同步交回已完成 faulted，连 STA 队列都不排 | 离线 |
+| `RotPrefixTest.各家 ROT 前缀：固化在前缀里，别人的名字不认` | `WordHost.Rot` / `PowerPointHost.Rot` 只认自家前缀，别家的登记名不认 | 离线 |
+| `RotPrefixTest.各家 ROT 前缀：按 Word 前缀登记一次，枚举回来能认出 pid` | 自己登记进 ROT 再枚举，靠前缀认回本进程 pid | 离线（只碰 ROT） |
 | `CollaborationTest.方式一 一条命令` | 开 → 做 → 关，host 不留（`execOnceQuery`） | 无 WINWORD 在跑 |
 | `CollaborationTest.方式二 合作完成` | 开一次、连着用三步、最后按第一步之前的状态收尾 | 无 WINWORD 在跑 |
 | `CollaborationTest.方式二 跨进程` | 再起一份本程序（`SecondProcessTest`），只拿地址回来接同一份文档 | 无 WINWORD 在跑 |

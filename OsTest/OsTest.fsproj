@@ -42,8 +42,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\OsHost\OsHost.fsproj" />
-    <ProjectReference Include="..\WordHost\WordHost.fsproj" />
-    <ProjectReference Include="..\PowerPointHost\PowerPointHost.fsproj" />
   </ItemGroup>
 
 </Project>

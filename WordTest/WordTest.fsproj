@@ -9,6 +9,7 @@
       · `CollaborationTest` —— 方式一（一条命令开-做-关）与方式二（合作完成、地址交接）
       · `SecondProcessTest` —— 被协作 Fact 再起一份的「第二个进程」本人
       · `AttachGateTest` —— Word / PowerPoint 按 PID 挂回的前置闸门，不合格就地拒绝
+      · `RotPrefixTest` —— 两家 ROT 前缀固化与端到端登记（离线；从 OsTest 搬来）
 
     Excel 自己的 Fact 在 ExcelTest，批量转换在 ConvertTest；本项目不重复实现 COM 细节。
   -->
@@ -35,6 +36,7 @@
     <Compile Include="CollaborationTest.fs" />
     <Compile Include="SecondProcessTest.fs" />
     <Compile Include="AttachGateTest.fs" />
+    <Compile Include="RotPrefixTest.fs" />
   </ItemGroup>
 
   <ItemGroup>
