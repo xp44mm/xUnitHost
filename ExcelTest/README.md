@@ -8,7 +8,7 @@
 - 只引 `OsHost`（进程 / 文本 / 时钟 / 报告）与 `ExcelHost`，不引 Word / PowerPoint / AutoCAD。
 - 与 `xUnitHost` 同一套口径：xunit v3 直接跑 exe、`GuardedFact` 总闸门、`xunit.runner.json` 串行。
 
-**目录**：[编译与运行](#编译与运行)｜[Fact 清单](#fact-清单)｜[与 ExcelHost / xUnitHost 的分工](#与-excelhost--xunithost-的分工)｜[坑位](#坑位)
+**目录**：[编译与运行](#编译与运行)｜[Fact 清单](#fact-清单)｜[与其他 Test 项目的分工](#与其他-test-项目的分工)｜[坑位](#坑位)
 
 ## 编译与运行
 
@@ -37,16 +37,17 @@ XUNITHOST_RUN_FACTS=1 XUNITHOST_EXCEL_PID=12345 ExcelTest/bin/Debug/net10.0/Exce
 
 报告一律「标题 → 事实行 → 结论」，最后一行给下一步的 `-method` 关键字。
 
-## 与 ExcelHost / xUnitHost 的分工
+## 与其他 Test 项目的分工
 
 | 项目 | 管什么 |
 |---|---|
 | `ExcelHost`（库） | 取/建实例、认人、收尾、批量工作台（`ExcelTask`）、`BookIO`、`XlsUpgrade`、`SheetCopy` |
 | `ExcelTest`（本项目，Fact） | Excel 的验证与真机任务 Fact；挂回闸门、批量交接范例、字段表 |
-| `xUnitHost`（Fact） | Word / PowerPoint / acad.exe 的 Fact，以及**跨软件**的会话协调（`Session.fs` 仍含 Excel 通道）、批量转换（`Convert*.fs`）、挂回闸门 `AttachGateTest` |
+| `WordTest` / `PowerPointTest`（Fact） | Word 会话层（`Session.fs` 仍含 Excel 通道）与协作；Word / PowerPoint 挂回闸门与 ROT 前缀 |
+| `ConvertTest` / `AcadTest` / `AccoreConsoleTest`（Fact） | 批量转换、`acad.exe` 挂回与 `Xh*`、accoreconsole 插件与无头探针 |
 
 - 为什么分项目：Fact 要 xunit v3 + `net10.0`，`ExcelHost` 必须 `netstandard2.0` 给三家 host 复用，编制上不能合并。
-- 新增 Excel Fact 写在本项目，不要再塞回 `xUnitHost`；转换、会话这类跨软件链条仍归 `xUnitHost`。
+- 新增 Excel Fact 写在本项目；转换归 `ConvertTest`，跨软件会话仍归 `WordTest/Session.fs`。
 
 ## 坑位
 

@@ -1,0 +1,54 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    PowerPointTest：PowerPoint 一条线的 Fact 执行项目（目前只有离线闸门与前缀两条）。
+    net10.0 Exe，与其余 Test 项目同一套口径（xunit v3 跑 exe、GuardedFact 闸门、xunit.runner.json 串行）。
+
+    覆盖：
+      · `AttachGateTest` —— 按 PID 挂回的前置闸门：不合格同步交回 Error，不排 STA 队列
+      · `RotPrefixTest` —— `!PowerPointVSTO.Instance.<pid>` 前缀固化
+
+    真机幻灯片 Fact（打开 / 读 / 写 / 保存）还没写；要加就新写 Fact，别把会话层拉进来。
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <PlatformTarget>x64</PlatformTarget>
+    <LangVersion>latest</LangVersion>
+    <NuGetAudit>false</NuGetAudit>
+    <AssemblyName>PowerPointTest</AssemblyName>
+    <RootNamespace>PowerPointTest</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- 闸门 → 公共件 → Fact -->
+  <ItemGroup>
+    <Compile Include="GuardedFact.fs" />
+    <Compile Include="Common.fs" />
+    <Compile Include="AttachGateTest.fs" />
+    <Compile Include="RotPrefixTest.fs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Update="FSharp.Core" Version="11.0.101" />
+    <PackageReference Include="FSharp.xUnit" Version="1.4.1" />
+    <PackageReference Include="xunit.v3.mtp-v2" Version="4.0.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\OsHost\OsHost.fsproj" />
+    <ProjectReference Include="..\PowerPointHost\PowerPointHost.fsproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 闸门断言要摸 PowerPointHost 的 Result<Application,_>，Application 来自这张互操作程序集 -->
+    <Reference Include="Interop.PowerPoint16">
+      <HintPath>..\refs\interop16\Interop.PowerPoint16.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
+</Project>

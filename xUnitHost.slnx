@@ -9,6 +9,7 @@
   <Project Path="OsTest/OsTest.fsproj" />
   <Project Path="ExcelTest/ExcelTest.fsproj" />
   <Project Path="WordTest/WordTest.fsproj" />
+  <Project Path="PowerPointTest/PowerPointTest.fsproj" />
   <Project Path="ConvertTest/ConvertTest.fsproj" />
   <Project Path="AcadTest/AcadTest.fsproj" />
 </Solution>

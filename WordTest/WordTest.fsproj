@@ -1,15 +1,17 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    WordTest：Word 一条线的 Fact 执行项目（附带 PowerPoint 挂回闸门的离线两条）。
+    WordTest：Word 一条线的 Fact 执行项目。
     net10.0 Exe，与其余 Test 项目同一套口径（xunit v3 跑 exe、GuardedFact 闸门、xunit.runner.json 串行）。
 
     覆盖：
       · `Session.fs` —— Word/Excel 会话层：开一次 host、连着用几步、凭地址回来、按原状态收尾
       · `CollaborationTest` —— 方式一（一条命令开-做-关）与方式二（合作完成、地址交接）
       · `SecondProcessTest` —— 被协作 Fact 再起一份的「第二个进程」本人
-      · `AttachGateTest` —— Word / PowerPoint 按 PID 挂回的前置闸门，不合格就地拒绝
-      · `RotPrefixTest` —— 两家 ROT 前缀固化与端到端登记（离线；从 OsTest 搬来）
+      · `AttachGateTest` —— Word 按 PID 挂回的前置闸门，不合格就地拒绝
+      · `RotPrefixTest` —— `!WordVSTO.Instance.<pid>` 前缀固化与端到端登记（离线）
+
+    PowerPoint 自己的闸门与前缀在 PowerPointTest。
 
     Excel 自己的 Fact 在 ExcelTest，批量转换在 ConvertTest；本项目不重复实现 COM 细节。
   -->
@@ -49,7 +51,6 @@
     <ProjectReference Include="..\OsHost\OsHost.fsproj" />
     <ProjectReference Include="..\WordHost\WordHost.fsproj" />
     <ProjectReference Include="..\ExcelHost\ExcelHost.fsproj" />
-    <ProjectReference Include="..\PowerPointHost\PowerPointHost.fsproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -58,9 +59,6 @@
     </Reference>
     <Reference Include="Interop.Excel16">
       <HintPath>..\refs\interop16\Interop.Excel16.dll</HintPath>
-    </Reference>
-    <Reference Include="Interop.PowerPoint16">
-      <HintPath>..\refs\interop16\Interop.PowerPoint16.dll</HintPath>
     </Reference>
     <Reference Include="Interop.Office16">
       <HintPath>..\refs\interop16\Interop.Office16.dll</HintPath>

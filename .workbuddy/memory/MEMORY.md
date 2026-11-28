@@ -6,13 +6,13 @@
 
 公共规则只看本文件；处理某个软件时，再读该项目的 `README.md`（一份吃下流程、技巧、API），不预读其他软件。
 
-测试侧已按软件拆成独立项目，一个项目一个 exe：`OsTest` / `WordTest` / `ExcelTest` / `ConvertTest` / `AcadTest` / `AccoreConsoleTest`（`xUnitHost` 项目已删除）。插件侧另有 `AccoreConsole`（netstandard2.0 NETLOAD 插件）。
+测试侧已按软件拆成独立项目，一个项目一个 exe：`OsTest` / `WordTest` / `PowerPointTest` / `ExcelTest` / `ConvertTest` / `AcadTest` / `AccoreConsoleTest`（`xUnitHost` 项目已删除）。插件侧另有 `AccoreConsole`（netstandard2.0 NETLOAD 插件）。
 
 | 任务 | 文档 |
 |---|---|
 | Word / DOC / DOCX | [WordHost/README.md](../../WordHost/README.md)　｜　Word 的 Fact：[WordTest/README.md](../../WordTest/README.md)　｜　HTML 专题：[word转换成无格式html.md](../../WordHost/word转换成无格式html.md) |
 | Excel / XLS / XLSX / XLL | [ExcelHost/README.md](../../ExcelHost/README.md)　｜　Excel 的 Fact：[ExcelTest/README.md](../../ExcelTest/README.md) |
-| PowerPoint / PPT / PPTX / PPTM | [PowerPointHost/README.md](../../PowerPointHost/README.md)　｜　挂回闸门在 [WordTest](../../WordTest/README.md) |
+| PowerPoint / PPT / PPTX / PPTM | [PowerPointHost/README.md](../../PowerPointHost/README.md)　｜　PPT 的 Fact：[PowerPointTest/README.md](../../PowerPointTest/README.md) |
 | AutoCAD / DWG / LISP | [AcadHost/README.md](../../AcadHost/README.md)　｜　AutoCAD 的 Fact：[AcadTest/README.md](../../AcadTest/README.md) |
 | accoreconsole 插件（NETLOAD 进 accoreconsole） | [AccoreConsole/README.md](../../AccoreConsole/README.md) |
 | accoreconsole 的 Fact（外部驱动 / 合规守卫 / NETLOAD 冒烟） | [AccoreConsoleTest/README.md](../../AccoreConsoleTest/README.md) |
