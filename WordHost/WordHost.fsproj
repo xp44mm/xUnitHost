@@ -26,6 +26,7 @@
     <!-- 末尾：DocToDocx / DocToDocm / DocUpgrade 三个入口合在一份文件里；DocIO 是共用 COM 细节 -->
     <Compile Include="DocIO.fs" />
     <Compile Include="DocUpgrade.fs" />
+    <Compile Include="Html.fs" />
   </ItemGroup>
 
   <ItemGroup>

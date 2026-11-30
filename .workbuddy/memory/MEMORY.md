@@ -10,7 +10,7 @@
 
 | 任务 | 文档 |
 |---|---|
-| Word / DOC / DOCX | [wordhost.md](../../WordTest/wordhost.md)　｜　Word 的 Fact：[WordTest/README.md](../../WordTest/README.md)　｜　HTML 专题：[word转换成无格式html.md](../../WordTest/word转换成无格式html.md) |
+| Word / DOC / DOCX | [wordhost.md](../../WordTest/wordhost.md)　｜　Word 的 Fact：[WordTest/README.md](../../WordTest/README.md)　｜　HTML 双向：[docx-to-html.md](../../html/docx-to-html.md) / [html-to-docx.md](../../html/html-to-docx.md)（反向直出 `HtmlToDocx.convert`，不经 Word） |
 | Excel / XLS / XLSX / XLL | [excelhost.md](../../ExcelTest/excelhost.md)　｜　Excel 的 Fact：[ExcelTest/README.md](../../ExcelTest/README.md) |
 | PowerPoint / PPT / PPTX / PPTM | [powerpointhost.md](../../PowerPointTest/powerpointhost.md)　｜　PPT 的 Fact：[PowerPointTest/README.md](../../PowerPointTest/README.md) |
 | AutoCAD / DWG / LISP | [acadhost.md](../../AcadTest/acadhost.md)　｜　AutoCAD 的 Fact：[AcadTest/README.md](../../AcadTest/README.md) |

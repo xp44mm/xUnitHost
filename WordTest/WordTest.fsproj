@@ -39,6 +39,8 @@
     <Compile Include="SecondProcessTest.fs" />
     <Compile Include="AttachGateTest.fs" />
     <Compile Include="RotPrefixTest.fs" />
+    <!-- WordHost.Html 的离线验证：TOC 域删除、docx 清洗、快照命名与结构计数（不碰 Word） -->
+    <Compile Include="HtmlToolTest.fs" />
   </ItemGroup>
 
   <ItemGroup>

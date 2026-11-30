@@ -58,8 +58,9 @@
     clear();
     var el = document.getElementById(id);
     if (!el) { return '未找到 #' + id; }
+    // 高亮样式由 word.css 的 [data-xh-highlight="1"] 提供，不写内联 style，
+    // 否则 XH.check() 的 styleAttrs 会把自己刚加的高亮算成残渣。
     el.setAttribute(HL_ATTR, '1');
-    el.style.outline = '3px solid #e0a800';
     el.scrollIntoView({ block: 'center' });
     return el;
   }
@@ -69,7 +70,6 @@
       document.querySelectorAll('[' + HL_ATTR + ']'),
       function (el) {
         el.removeAttribute(HL_ATTR);
-        el.style.outline = '';
       }
     );
   }

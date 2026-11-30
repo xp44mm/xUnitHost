@@ -32,6 +32,7 @@
     <Compile Include="RotTest.fs" />
     <Compile Include="TextFileTest.fs" />
     <Compile Include="PlainHtmlIdsTest.fs" />
+    <Compile Include="PlainHtmlCleanTest.fs" />
   </ItemGroup>
 
   <ItemGroup>

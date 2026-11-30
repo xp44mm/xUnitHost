@@ -1,6 +1,6 @@
 ﻿# WordHost
 
-[← 返回根目录 README](../README.md)　｜　通用执行规范：[xunit-execution-steps.md](../docs/xunit-execution-steps.md)　｜　HTML 工具链专题：[word转换成无格式html.md](word转换成无格式html.md)
+[← 返回根目录 README](../README.md)　｜　通用执行规范：[xunit-execution-steps.md](../docs/xunit-execution-steps.md)　｜　HTML 工具链专题：[docx-to-html.md](../html/docx-to-html.md)
 
 **定位**：`netstandard2.0`。Word 取实例、身份、收尾和专属实现。
 
@@ -26,8 +26,8 @@
 
 1. 启动或挂回 Word，记下 PID、进程启动时间、归属（`Owned`）。挂回只认现成实例；按地址回来绝不新建。
 2. 打开目标 Word 文档。真文件先备份到项目外，核对文件名和最后保存时间；只读读取正文，形成正文指纹。
-3. 把 Word 转成**无格式 HTML**：只留内容结构，去掉字体、颜色、字号、对齐、样式名、页眉页脚样式等非内容信息。落盘为第 0 版 HTML，记路径与 mtime。命令、洗残渣、id 注入与校验见[word转换成无格式html.md](word转换成无格式html.md)。
-4. 多轮人工 + 大模型修改无格式 HTML：每轮人工给要求，大模型改 HTML，**改完先做一次 XML 良构校验，不过就退回重改**，再人工复核；每轮一份快照、一份变更清单、一份待确认问题。Word 文件在这一段不动。校验用[word转换成无格式html.md](word转换成无格式html.md) §3.4 的命令或 `OsHost.PlainHtmlIds.validate`；失败先修源（裸 `<br>`、裸布尔属性、未定义实体、裸 `&`），别在 HTML 里打补丁。
+3. 把 Word 转成**无格式 HTML**：只留内容结构，去掉字体、颜色、字号、对齐、样式名、页眉页脚样式等非内容信息。落盘为第 0 版 HTML，记路径与 mtime。命令、洗残渣、id 注入与校验见[docx-to-html.md](../html/docx-to-html.md)。
+4. 多轮人工 + 大模型修改无格式 HTML：每轮人工给要求，大模型改 HTML，**改完先做一次 XML 良构校验，不过就退回重改**，再人工复核；每轮一份快照、一份变更清单、一份待确认问题。Word 文件在这一段不动。校验用[docx-to-html.md](../html/docx-to-html.md) §3.4 的命令或 `OsHost.PlainHtmlIds.validate`；失败先修源（裸 `<br>`、裸布尔属性、未定义实体、裸 `&`），别在 HTML 里打补丁。
 5. 定稿后做内容与差异核对：确认无格式 HTML 是唯一内容源；检查遗漏、重复、错位和未解决问题；人工明确确认后才进入写回。
 6. 加格式并写回 Word：以原文档样式或用户指定样式为格式来源，把定稿 HTML 的内容按点写回。保存后读回，逐项核对正文、结构和目标位置；必要时查 `word/document.xml`。
 7. **默认不收摊**：收摊动作——关闭自己打开的文件、还原临时全局配置、按归属退出 Word——都只在确实需要时做（人类明确指示、文档太多、内存紧张等）；收摊单独成 Fact，不并进写回，也不作为链路的固定收尾。自己起的才关，用户原有实例和文件一个字不动。

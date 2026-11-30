@@ -1,15 +1,14 @@
 ﻿/// 把 pandoc 输出的 polyglot HTML 当 XML 处理：补稳定块级 id、默认在 head 写入预览/定位工具引用，
-/// 并提供严格良构校验。只用系统内置 System.Xml / System.Xml.Linq，不引第三方包；Python 版已清理。
+/// 并把落盘时会被写成自闭合的非 void 空元素（`<script/>` 最要命）展开成 `<script></script>`。
+/// 另提供严格良构校验。只用系统内置 System.Xml / System.Xml.Linq，不引第三方包；Python 版已清理。
 ///
 /// XHTML 默认命名空间要按 XName 处理，不能按字符串裸拼标签；id 用无命名空间的属性。
-/// 解析用 LoadOptions.PreserveWhitespace，写回用 XmlWriterSettings.NewLineHandling.Replace，
-/// 让 CRLF 与 UTF-8 BOM 与原文件一致（XML 解析器会把 CRLF 规范成 LF，写回时要还原）。
+/// 读写统一走 PlainHtmlDoc：解析用 LoadOptions.PreserveWhitespace，写回 UTF-8 BOM + CRLF。
 namespace OsHost
 
 open System
 open System.Collections.Generic
 open System.IO
-open System.Text
 open System.Text.RegularExpressions
 open System.Xml
 open System.Xml.Linq
@@ -27,7 +26,9 @@ module PlainHtmlIds =
 
     type Stats =
         { AddedIds: int
-          AddedTools: int }
+          AddedTools: int
+          /// 展开成 `<script></script>` / `<td></td>` 这类非 void 空元素的个数（见 expandSelfClosing）
+          ExpandedEmpty: int }
 
     /// 默认行为：补 li、序号宽 3、写 head 工具引用。
     let defaults =
@@ -146,49 +147,45 @@ module PlainHtmlIds =
 
                 [ cssMissing; jsMissing ] |> List.filter id |> List.length
 
+    /// text/html 下这些标签没有自闭合写法：`<script />` 会被当成开始标签，
+    /// 把紧随其后的整段 `</head><body>…` 吞成脚本内容（页面白屏），而 XML 良构校验照样通过。
+    /// 空元素补一个空文本节点，XmlWriter 就会写成 `<script></script>`。
+    let private nonVoid =
+        set [ "script"
+              "td"
+              "th"
+              "p"
+              "li"
+              "blockquote"
+              "pre" ]
+
+    let private expandSelfClosing (doc: XDocument) =
+        let mutable expanded = 0
+
+        for e in doc.Descendants() |> List.ofSeq do
+            if e.IsEmpty && nonVoid.Contains(localName e) then
+                e.Add(XText String.Empty)
+                expanded <- expanded + 1
+
+        expanded
+
     /// 在内存中的 XDocument 上原地注入。newline 传 "\r\n" / "\n"，影响新增引用的缩进换行。
     let inject (options: Options) (newline: string) (doc: XDocument) =
         let addedIds = injectBlockIds options doc
         let addedTools = if options.InjectTools then injectHeadTools newline doc else 0
-        { AddedIds = addedIds; AddedTools = addedTools }
+        let expanded = expandSelfClosing doc
 
-    let private detectNewline (raw: string) =
-        if raw.Contains "\r\n" then "\r\n"
-        elif raw.Contains "\n" then "\n"
-        else "\n"
-
-    let private writeXml (newline: string) (path: string) (doc: XDocument) =
-        let settings = XmlWriterSettings()
-
-        settings.Encoding <- UTF8Encoding(true) :> Encoding
-        settings.Indent <- false
-        settings.NewLineHandling <- NewLineHandling.Replace
-        settings.NewLineChars <- newline
-        settings.OmitXmlDeclaration <- isNull doc.Declaration
-        settings.CloseOutput <- false
-
-        let bytes =
-            use ms = new MemoryStream()
-            use writer = XmlWriter.Create(ms, settings)
-
-            try
-                doc.Save writer
-                writer.Flush()
-                ms.ToArray()
-            finally
-                writer.Dispose()
-
-        File.WriteAllBytes(path, bytes)
+        { AddedIds = addedIds
+          AddedTools = addedTools
+          ExpandedEmpty = expanded }
 
     /// 文件版入口：读入 → 注入 → 写回。outputPath = None 时原地改写。
     /// 返回（实际输出路径，统计）。
     let injectFile (options: Options) (inputPath: string) (outputPath: string option) =
-        let raw = File.ReadAllText inputPath
-        let newline = detectNewline raw
-        let doc = XDocument.Parse(raw, LoadOptions.PreserveWhitespace)
+        let doc, newline = PlainHtmlDoc.load inputPath
         let stats = inject options newline doc
         let destination = defaultArg outputPath inputPath
-        writeXml newline destination doc
+        PlainHtmlDoc.writeFile newline destination doc
         destination, stats
 
     /// 良构校验的首处错误位置与原因；Line / Position 为 0 表示非解析错误（如文件打不开）。

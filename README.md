@@ -24,7 +24,8 @@
 | 通用执行规范 | [docs/xunit-execution-steps.md](docs/xunit-execution-steps.md) | Fact 拆分、交接落盘、改前备份、开关单列、报告格式 |
 | 写 Fact / 编译运行 | [docs/writing-facts.md](docs/writing-facts.md) | 代码规范、报告与断言、闸门、COM 坑位、通用模式 |
 | 平台层 | [oshost.md](OsTest/oshost.md) | STA、进程账本、窗口→PID、ROT、文本读取、HTML id 注入 |
-| Word HTML 工具链 | [WordTest/word转换成无格式html.md](WordTest/word转换成无格式html.md) | 转换命令、契约细则、XML 校验 |
+| Word → 无格式 HTML | [html/docx-to-html.md](html/docx-to-html.md) | 转换命令、契约细则、XML 校验 |
+| 无格式 HTML → Word | [html/html-to-docx.md](html/html-to-docx.md) | 另存黑箱、XML 清洗、内联型段落写作规矩 |
 | 任务编排与记忆索引 | [.workbuddy/memory/MEMORY.md](.workbuddy/memory/MEMORY.md) | 长期笔记与文档路由 |
 
 各专项文档（Host / 插件口径与专题规范）已归入对应 Test 项目；Host 项目只留源码。

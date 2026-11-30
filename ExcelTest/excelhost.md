@@ -21,21 +21,6 @@
 - 挂回统一规则见[根目录 README](../README.md)；公共坑位见 [xUnitHost README](../docs/writing-facts.md)。
 - 加载项自检 Fact：`-method "*加载项真生效*"`，断言 `ExcelVSTO Connect=true`、`ExcelDNA6 Installed=true`、`area(2,3)=6`；只结束自己新起的 PID。
 
-## 执行流程
-
-按决策点拆成 Fact，逐个编译、单跑。现有 `ExcelBatchTest.fs`（本项目）是最小范例，四条按序：
-
-1. **1 启动或挂回**：按 `XUNITHOST_EXCEL_FILE` 取源文件复制到 `%TEMP%` 副本；设了 `XUNITHOST_EXCEL_PID` 就借用现成 Excel，不设就自起。把 PID、启动毫秒、归属、`DisplayAlerts` 原值、副本路径写进 `state.txt`。不打开工作簿、不写业务数据。
-2. **1b 打开副本**：按交接 PID 续接，只打开副本；`OpenedByUs` 报告是本次打开还是认领现成的。源文件先复制到 `%TEMP%` 副本再 Open，打开成功即返回，不接着写、不读表，工作簿留着不关。
-3. **2 批量写读**：按交接状态 `Resume` 续接，核 PID 与启动毫秒；`FindOpenBatchBookAsync` 找回工作簿（找不到就抛，不兜底打开），写一小段格、读回断言。写操作拿 `WriteReceipt`（改前／改后），读操作拿 `CellEntry`（值／公式）。改动只在内存，磁盘未动，工作簿仍开着。
-4. **3 保存**：续接同一现场，保存副本，报告落盘路径、字节数、保存时间；不通过就输出差异，回到受影响的第 3 步。
-
-链路：启动／挂回 → 打开副本 → 读写（可多轮，每轮一个 Fact）→ 保存落盘 →（需要时另起 Fact 复制并打开副本 → 读副本核对）→ 保留现场交差。
-
-**默认没有关文件、退进程这两步**，只有确实需要时才关。旧版第 4／5 步（关文件守归属、退进程守归属）已删除。
-
-同一 Excel 实例和工作簿按顺序、单线程使用；副本、状态、日志按任务及目标名隔离，不读上一轮残留。
-
 ## Excel 专属原则
 
 - **`DisplayAlerts` 原值只留档、不还原**：全局静默由 `BeginBatchAsync` 接管、`FinishBatchAsync` 还原；本流程不调 `FinishBatchAsync`，因此现场会保持静默状态。`AlertsBefore` 写进 `state.txt` 并在 `Resume` 时核对，供人或模型在任务彻底结束后单独处理，不塞进某个 Fact 自动还原。这是「保留活现场」的已知代价，借用他人实例时尤其要意识到。

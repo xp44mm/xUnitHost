@@ -1,13 +1,21 @@
 ﻿/* word.css
  * 预览专用：给无格式 HTML 套一层接近 Word 的最小可读样式。
- * OsHost.PlainHtmlIds 默认把本文件引用写进 v_plus.html 的 head；样式只影响浏览器渲染，不进正文、不写回 Word。
+ * OsHost.PlainHtmlIds 默认把本文件引用写进 v_plus.html 的 head；样式只影响浏览器渲染，不进正文。
+ *
+ * 【别改成暗色】Word「打开 HTML → 另存为 .docx」会读取本文件，把 background / color /
+ * border 固化成直接格式。实测一份 143 段的技术方案另存后：2779 处 w:color=FFFFFF、
+ * 页面底色 w:background=000000、2220 条边框 #555555 —— 白底上白字，整份看不见。
+ * 本文件写什么颜色，另存的 Word 就是什么颜色，所以这里只能是交付物该有的样子：
+ * 白底黑字、浅灰表头、细黑边框。详见 html-to-docx.md §2。
  */
 
 body {
   font-family: "宋体", SimSun, "Microsoft YaHei", serif;
   font-size: 12pt;
   line-height: 1.5;
+  background: #fff;
   color: #000;
+  color-scheme: light;
   max-width: 21cm;
   margin: 2cm auto;
   padding: 0 1cm;
@@ -42,12 +50,14 @@ table {
   margin: 0.5em 0;
 }
 
+/* 边框写 #000：另存 Word 时落到标准细黑线；写灰色会在交付物里留灰框 */
 th, td {
-  border: 1px solid #666;
+  border: 1px solid #000;
   padding: 4px 8px;
   vertical-align: top;
 }
 
+/* 表头浅灰：另存后是单元格底纹 F2F2F2，与 Word 里手点的一致 */
 th {
   background: #f2f2f2;
   font-weight: bold;
@@ -60,7 +70,7 @@ img {
 }
 
 a {
-  color: #0645ad;
+  color: #0563c1;
   text-decoration: none;
 }
 
@@ -68,7 +78,7 @@ a:hover {
   text-decoration: underline;
 }
 
-/* XH.show(id) 临时高亮用的标记 */
+/* XH.show(id) 临时高亮用的标记，只在内存 DOM，不写盘 */
 [data-xh-highlight="1"] {
   outline: 3px solid #e0a800 !important;
   background: #fff8e1;
