@@ -1,6 +1,6 @@
 ﻿# xUnitHost
 
-本项目用于帮助避免`powershell`、`bash`等shell工具去动态生成操作代码，绝大多数的动态生成的代码都可以被本项目的一个函数或一个fact取代。
+本项目用于让`powershell`、`bash`等shell工具去动态生成操作代码，绝大多数的动态生成的代码都可以被本项目的一个函数或一个fact取代。
 
 基于 F# + .NET + xunit 的工具集合。本项目保存无交互的简单动作集合，这些动作是发出一个动作，等待结果返回的任务。
 
@@ -23,9 +23,11 @@
 | accoreconsole 的 Fact（外部驱动 / 守卫 / 冒烟） | [AccoreConsoleTest/README.md](AccoreConsoleTest/README.md) | Fact 清单、起进程/发脚本/读报告、合规判据 |
 | 通用执行规范 | [docs/xunit-execution-steps.md](docs/xunit-execution-steps.md) | Fact 拆分、交接落盘、改前备份、开关单列、报告格式 |
 | 写 Fact / 编译运行 | [docs/writing-facts.md](docs/writing-facts.md) | 代码规范、报告与断言、闸门、COM 坑位、通用模式 |
-| 平台层 | [oshost.md](OsTest/oshost.md) | STA、进程账本、窗口→PID、ROT、文本读取、HTML id 注入 |
-| Word → 无格式 HTML | [html/docx-to-html.md](html/docx-to-html.md) | 转换命令、契约细则、XML 校验 |
-| 无格式 HTML → Word | [html/html-to-docx.md](html/html-to-docx.md) | 另存黑箱、XML 清洗、内联型段落写作规矩 |
+| 平台层 | [oshost.md](OsTest/oshost.md) | STA、进程账本、窗口→PID、ROT、文本读取 |
+| 无格式 HTML 底座 | `HtmlHost/` 源码｜[HtmlTest/README.md](HtmlTest/README.md) | 解析与写回、清洗、id 注入、结构计数、转换副本 |
+| HTML 三个用途 | [HtmlTest/htmlhost.md](HtmlTest/htmlhost.md) | 改一份成另一份、转 docx 前预处理、外部 HTML 清格式（各一条步骤） |
+| Word → 无格式 HTML | [HtmlTest/docx-to-html.md](HtmlTest/docx-to-html.md) | 转换命令、契约细则、XML 校验 |
+| 无格式 HTML → Word | [HtmlTest/html-to-docx.md](HtmlTest/html-to-docx.md) | 直出收尾、内联型段落写作规矩 |
 | 任务编排与记忆索引 | [.workbuddy/memory/MEMORY.md](.workbuddy/memory/MEMORY.md) | 长期笔记与文档路由 |
 
 各专项文档（Host / 插件口径与专题规范）已归入对应 Test 项目；Host 项目只留源码。
@@ -71,16 +73,18 @@ xUnitHost 站在 F# + .NET + xunit 三个成熟生态上，借它们的现有特
 
 ## 项目结构与代码地图
 
-十三个项目：
+十五个项目：
 
 | 项目 | 目标框架 | 职责 |
 |---|---|---|
-| [`OsHost`](OsTest/oshost.md) | netstandard2.0 | STA、进程账本、窗口→PID、COM/ROT、时间、路径、文本读取、现场快照 `Identity`、XML 版无格式 HTML id 注入 |
+| [`OsHost`](OsTest/oshost.md) | netstandard2.0 | STA、进程账本、窗口→PID、COM/ROT、时间、路径、文本读取、现场快照 `Identity` |
+| `HtmlHost` | netstandard2.0 | 只碰 HTML：XML 解析与写回（BOM+CRLF）、残渣清洗、块级 id 注入、结构计数、转换副本；附带浏览器预览样式 `word.css` |
 | 三家 host（[`WordHost`](WordTest/wordhost.md)/[`ExcelHost`](ExcelTest/excelhost.md)/[`PowerPointHost`](PowerPointTest/powerpointhost.md)） | netstandard2.0 | 各软件取实例、身份、收尾和专属实现 |
 | [`AcadHost`](AcadTest/acadhost.md) | netstandard2.0 / x64 | AutoCAD 的 COM 挂回（InterOp）。accoreconsole 插件已独立成 `AccoreConsole` |
 | [`AccoreConsole`](AccoreConsoleTest/accoreconsole.md) | netstandard2.0 / x64 | accoreconsole 的 NETLOAD 插件：只引 acdbmgd/accoremgd，命令 `XH_*`、Xdata、块属性、表行块 |
 | [`AccoreConsoleTest`](AccoreConsoleTest/README.md) | net10.0 Exe | accoreconsole 一条线的 Fact：外部驱动读图、插件合规守卫、NETLOAD 冒烟、LISP 闸门 |
-| [`OsTest`](OsTest/README.md) | net10.0 Exe | 平台层 Fact：STA 单例、ROT 前缀、文本解码、无格式 HTML 注入 |
+| [`OsTest`](OsTest/README.md) | net10.0 Exe | 平台层 Fact：STA 单例、ROT 前缀、文本解码 |
+| [`HtmlTest`](HtmlTest/README.md) | net10.0 Exe | HTML 一条线的 Fact：id 注入、残渣清洗、空元素展开 |
 | [`WordTest`](WordTest/README.md) | net10.0 Exe | Word 会话层与协作 Fact、Word 挂回闸门、ROT 前缀 |
 | [`PowerPointTest`](PowerPointTest/README.md) | net10.0 Exe | PowerPoint 挂回闸门、`!PowerPointVSTO.Instance.` 前缀 |
 | [`ExcelTest`](ExcelTest/README.md) | net10.0 Exe | Excel 一条线的 Fact：挂回闸门、批量交接范例、字段表任务 |
@@ -89,7 +93,7 @@ xUnitHost 站在 F# + .NET + xunit 三个成熟生态上，借它们的现有特
 
 旧 `AutoCADHost/` 与 `AcadMgdHost/` 目录已删除；`InterOp` 源码在 `AcadHost/` 根目录，accoreconsole 插件源码在 `AccoreConsole/`。
 
-原 `xUnitHost` 一个 exe 装全部 Fact，已按软件拆成 `OsTest` / `WordTest` / `PowerPointTest` / `ExcelTest` / `ConvertTest` / `AcadTest` / `AccoreConsoleTest` 七个 Test 项目，`xUnitHost` 项目删除；通用规范与执行步骤留在 [`docs/`](docs/)。每个 Test 项目自带 `GuardedFact.fs`、精简 `Common.fs`、`xunit.runner.json`（同源副本，改一处按需同步）。
+原 `xUnitHost` 一个 exe 装全部 Fact，已按软件拆成 `OsTest` / `HtmlTest` / `WordTest` / `PowerPointTest` / `ExcelTest` / `ConvertTest` / `AcadTest` / `AccoreConsoleTest` 八个 Test 项目，`xUnitHost` 项目删除；通用规范与执行步骤留在 [`docs/`](docs/)。每个 Test 项目自带 `GuardedFact.fs`、精简 `Common.fs`、`xunit.runner.json`（同源副本，改一处按需同步）。
 
 - 不许私自新建项目；往现有项目加文件可以，要开新项目先问用户。
 - 零 `<Compile Link>`／`..\`：`<Compile>` 只指本项目文件。
@@ -105,7 +109,7 @@ xUnitHost 站在 F# + .NET + xunit 三个成熟生态上，借它们的现有特
 | 批量转换分派 | `ConvertTest/ConvertCore.fs` + `Convert.fs`；具体实现归各 host |
 | STA、进程、窗口、COM、ROT、身份 | `OsHost` 对应源文件 |
 | 未知编码文本 | `OsHost/TextFile.fs`，一律 `TextFile.decodeAllLinesAsync` |
-| 无格式 HTML 补 id / head 工具引用、良构校验 | `OsHost/PlainHtmlIds.fs`：`System.Xml.Linq` / `XmlReader` 按 XML 解析（Python 版已清理） |
+| 无格式 HTML 补 id / head 工具引用 | `HtmlHost/PlainHtmlIds.fs`：`System.Xml.Linq` 按 XML 解析（Python 版已清理） |
 | 脚本闸门 | `AcadTest/LispCheck.fs`（COM 侧）/ `AccoreConsoleTest/LispCheck.fs`（无头侧，同源两份，改一处要同步） |
 | 挂回闸门 | `WordTest/AttachGateTest`（Word）/ `PowerPointTest/AttachGateTest`（PPT）/ `AcadTest/AcadAttachTest` / `ExcelTest/ExcelAttachTest` |
 | 跨进程协作 | `WordTest/CollaborationTest` / `SecondProcessTest` |

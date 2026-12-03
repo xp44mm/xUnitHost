@@ -37,6 +37,7 @@ XUNITHOST_RUN_FACTS=1 AccoreConsoleTest/bin/Debug/net10.0/AccoreConsoleTest.exe 
 | `DwgProbeTest.*离线自检*` | 拿内嵌小报告验分段 / 组码 / 统计解析，不碰真机 | 无 |
 | `DwgProbeTest.*给一张图纸导出线型 图层 实体清单*` | 真跑 accoreconsole 读一张图，导出线型表、图层表、实体清单、文字 | `XUNITHOST_DWG` |
 | `LispCheckTest.*` | LISP 语法闸门自检：放行 / 带行号拒绝 / 探针正文过闸门 | 无 |
+| `XhRowArrangeTest.*表行重排*` | NETLOAD 后按句柄清单把表行集中成一列，另存 DWG，再用 DwgProbe 独立复核顺序与落点 | 插件 + `XUNITHOST_DWG` + `XUNITHOST_ARRANGE_ORDER` + `XUNITHOST_ARRANGE_OUT` |
 
 报告一律「标题 → 事实行 → 结论」，`-showLiveOutput` 不能省。
 
@@ -55,7 +56,7 @@ XUNITHOST_RUN_FACTS=1 AccoreConsoleTest/bin/Debug/net10.0/AccoreConsoleTest.exe 
 
 - `.scr` 与 `.lsp` 都写**纯 ASCII + CRLF、无 BOM**：AutoCAD 2020 按本地 ANSI 读，非 ASCII 会变 `?`。
 - LISP 里 `(load ...)` / `(open ...)` 的路径用**正斜杠**，反斜杠会被吃掉。
-- accoreconsole 的 `Console.Out` 被重定向到 `%TEMP%\accc*.tmp`，外层 stdout 是 UTF-16LE 且看不到插件输出；要数据就让 LISP 写报告文件、或让插件写 `ACADMGDHOST_LOG`，交给 `TextFile.decodeAllLinesAsync` 认编码（实测 `gbk`）。
+- accoreconsole 的 `Console.Out` 被重定向到 `%TEMP%\accc*.tmp`，外层 stdout 是 UTF-16LE 且看不到插件输出；要数据就让 LISP 写报告文件、或让插件写 `ACADMGDHOST_LOG`。插件日志固定 **UTF-8 + BOM**，读侧 `PluginLog.readLines`（`File.ReadAllLines(..., Encoding.UTF8)`）直读、不探测；守卫 Fact 断言首三字节 `EF BB BF`。
 - 脚本末尾必须 `_.quit _y`：accoreconsole 里 `_y` 是**放弃**修改（与完整版 acad.exe 相反），副本才不会被改脏。
 - 插件 NETLOAD 只能从 `../AccoreConsole/bin/Debug/netstandard2.0/` 加载；从测试项目 bin 加载会静默失败。
 - 一个 Fact 一个决策单元：起进程读图、纯解析自检、静态守卫分开，失败只重跑受影响的那一条。

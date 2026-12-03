@@ -1,0 +1,165 @@
+﻿/* word.css
+ * 预览专用：给无格式 HTML 套一层接近 Word 版式的最小可读样式。默认深色，配合暗色编辑器。
+ * HtmlHost.PlainHtmlIds 默认把本文件引用写进 v_plus.html 的 head；样式只影响浏览器渲染，不进正文。
+ *
+ * 【直出路线不受影响】HtmlToDocx.convert 转 docx 时用 pandoc，CSS 根本不参与；
+ * 且转换副本会剥掉这条 <link>（Html.fs conversionCopy）。深色只写给浏览器看。
+ *
+ * 【仅剩的风险点】Word「打开 HTML → 另存为 .docx」这条旧路线会读本文件的 background /
+ * color / border，固化成直接格式（深底 + 浅字进了白纸 docx 就是白字看不见）。
+ * 走旧路线前先把本文件换回浅色，或用 html-to-docx.md §2 的 A 方案换无引用副本；
+ * 本方案已不提供 docx 事后清洗，旧路线交付前需人工复核；打印（Ctrl+P → 另存 PDF）另有 @media print 还原白底黑字。
+ */
+
+body {
+  font-family: "宋体", SimSun, "Microsoft YaHei", serif;
+  font-size: 12pt;
+  line-height: 1.5;
+  background: #1c1c1e;
+  color: #dcdcdc;
+  color-scheme: dark;
+  max-width: 21cm;
+  margin: 2cm auto;
+  padding: 0 1cm;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: "黑体", SimHei, sans-serif;
+  font-weight: bold;
+  line-height: 1.3;
+  margin: 1em 0 0.5em;
+  color: #f2f2f2;
+}
+
+h1 { font-size: 18pt; text-align: center; }
+h2 { font-size: 16pt; }
+h3 { font-size: 14pt; }
+h4, h5, h6 { font-size: 12pt; }
+
+p {
+  margin: 0 0 0.5em;
+  text-indent: 2em;
+}
+
+/* 目录项在 blockquote 内，不缩进；左侧竖线给一点层次 */
+blockquote {
+  margin: 0.5em 0;
+  padding-left: 0.8em;
+  border-left: 3px solid #4a4a4d;
+  color: #c4c4c4;
+}
+
+blockquote p {
+  text-indent: 0;
+  margin-left: 1em;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 0.5em 0;
+}
+
+/* 边框在深底上用中性灰，别用纯黑（看不见）也别用纯白（刺眼） */
+th, td {
+  border: 1px solid #4a4a4d;
+  padding: 4px 8px;
+  vertical-align: top;
+}
+
+/* 表头底纹略亮一档，与正文区分；版式上仍对应 Word 的「表头加粗居中」 */
+th {
+  background: #2f3033;
+  font-weight: bold;
+  text-align: center;
+  color: #f2f2f2;
+}
+
+tbody tr:nth-child(even) {
+  background: #232326;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* 代码块：pandoc 输出的 pre / code */
+pre {
+  background: #262629;
+  border: 1px solid #3a3a3d;
+  border-radius: 4px;
+  padding: 8px 10px;
+  overflow-x: auto;
+  line-height: 1.4;
+}
+
+pre code {
+  background: none;
+  border: 0;
+  padding: 0;
+  font-size: 10.5pt;
+}
+
+code {
+  font-family: Consolas, "Courier New", monospace;
+}
+
+a {
+  color: #6cb6ff;
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+/* 临时高亮某个块（控制台给元素设 data-xh-highlight="1"），只在内存 DOM，不写盘 */
+[data-xh-highlight="1"] {
+  outline: 3px solid #e0a800 !important;
+  background: #4a3a00;
+}
+
+/* 打印 / 另存 PDF 走白纸黑字：深色版式不适合落到纸上 */
+@media print {
+  body {
+    background: #fff;
+    color: #000;
+  }
+
+  h1, h2, h3, h4, h5, h6,
+  th {
+    color: #000;
+  }
+
+  th, td {
+    border-color: #000;
+  }
+
+  th {
+    background: #f2f2f2;
+  }
+
+  tbody tr:nth-child(even) {
+    background: none;
+  }
+
+  blockquote {
+    border-left-color: #999;
+    color: #000;
+  }
+
+  pre {
+    background: #f5f5f5;
+    border-color: #ccc;
+  }
+
+  a {
+    color: #0563c1;
+  }
+
+  [data-xh-highlight="1"] {
+    outline: 2px solid #b58b00 !important;
+    background: #fff8e1;
+  }
+}

@@ -8,7 +8,8 @@ Test 项目一览（按软件分线，一个项目一个 exe）：
 
 | 项目 | 覆盖 |
 |---|---|
-| [`OsTest`](../OsTest/README.md) | 平台层：STA 单例、ROT 前缀、未知编码文本、无格式 HTML 的 id 注入 |
+| [`OsTest`](../OsTest/README.md) | 平台层：STA 单例、ROT 前缀、未知编码文本 |
+| [`HtmlTest`](../HtmlTest/README.md) | 无格式 HTML：id 注入、残渣清洗、空元素展开 |
 | [`WordTest`](../WordTest/README.md) | Word 会话层与协作 Fact、Word 挂回闸门、ROT 前缀 |
 | [`PowerPointTest`](../PowerPointTest/README.md) | PowerPoint 挂回闸门、ROT 前缀 |
 | [`ExcelTest`](../ExcelTest/README.md) | Excel：挂回、批量交接、字段表 |
@@ -28,7 +29,7 @@ dotnet build xUnitHost.slnx -v q        # 必须 0 警告 0 错误
 XUNITHOST_RUN_FACTS=1 WordTest/bin/Debug/net10.0/WordTest.exe -method "*关键字*" -noColor -showLiveOutput
 ```
 
-- 换成要跑的那个 Test 项目的 exe（`OsTest` / `WordTest` / `PowerPointTest` / `ExcelTest` / `ConvertTest` / `AcadTest` / `AccoreConsoleTest`）。
+- 换成要跑的那个 Test 项目的 exe（`OsTest` / `HtmlTest` / `WordTest` / `PowerPointTest` / `ExcelTest` / `ConvertTest` / `AcadTest` / `AccoreConsoleTest`）。
 
 - xunit v3 直接跑 exe，不能 `dotnet test`；测试串行，不并行抢实例。
 - 只单跑相关 Fact，不默认全量（`-a`）。

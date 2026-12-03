@@ -1,7 +1,4 @@
-﻿/// PlainHtmlIds 的 .NET/XML 验证：临时造一份 XHTML polyglot 文档，
-/// 验 id 续号、跳过已有 id、head 工具引用、幂等、InjectTools=false 与 BOM+CRLF。
-/// 离线跑，不碰 Office / Word / 客户文件。
-namespace OsTest
+﻿namespace HtmlTest
 
 open System
 open System.IO
@@ -10,8 +7,11 @@ open System.Threading.Tasks
 open System.Xml.Linq
 open Xunit
 open FSharp.xUnit
-open OsHost
+open HtmlHost
 
+/// PlainHtmlIds 的 .NET/XML 验证：临时造一份 XHTML polyglot 文档，
+/// 验 id 续号、跳过已有 id、head 工具引用、幂等、InjectTools=false 与 BOM+CRLF。
+/// 离线跑，不碰 Office / Word / 客户文件。
 type PlainHtmlIdsTest(output: ITestOutputHelper) =
 
     let sampleXml =
@@ -62,7 +62,7 @@ type PlainHtmlIdsTest(output: ITestOutputHelper) =
                 Report.line2 output "统计" "默认注入" (sprintf "ids=%d tools=%d" stats.AddedIds stats.AddedTools)
                 Should.equal path outputPath
                 Should.equal 5 stats.AddedIds
-                Should.equal 2 stats.AddedTools
+                Should.equal 1 stats.AddedTools
 
                 let doc = XDocument.Load outputPath
                 let ids = allIds doc
@@ -76,12 +76,9 @@ type PlainHtmlIdsTest(output: ITestOutputHelper) =
 
                 let head = byLocal doc "head"
                 let link = head.Elements() |> Seq.find(fun e -> e.Name.LocalName = "link")
-                let script = head.Elements() |> Seq.find(fun e -> e.Name.LocalName = "script")
 
                 Should.equal (Some "stylesheet") (attribute link "rel")
-                Should.equal true ((attribute link "href").Value.Contains "xUnitHost/html/word.css")
-                Should.equal true ((attribute script "src").Value.Contains "xUnitHost/html/word.js")
-                Should.equal (Some "defer") (attribute script "defer")
+                Should.equal true ((attribute link "href").Value.Contains "xUnitHost/HtmlHost/word.css")
 
                 let bytes = File.ReadAllBytes outputPath
                 let raw = File.ReadAllText outputPath
@@ -109,67 +106,6 @@ type PlainHtmlIdsTest(output: ITestOutputHelper) =
                 Should.equal 0 toolNodes
 
                 Report.conclusion output "通过：XML 解析下续号、已有 id 不动、head 引用幂等；no-tools 只补 id；BOM+CRLF 保留"
-            finally
-                if Directory.Exists dir then
-                    Directory.Delete(dir, true)
-        }
-
-    [<GuardedFact>]
-    member this.``无格式HTML当XML：良构校验拒绝非polyglot写法``() : Task =
-        task {
-            Report.title output "PlainHtmlIds.validate：XmlReader 严格良构校验"
-
-            let dir =
-                Path.Combine(Path.GetTempPath(), sprintf "xUnitHost-Validate-%d" Environment.ProcessId)
-
-            Directory.CreateDirectory dir |> ignore
-
-            let writeRaw (name: string) (content: string) =
-                let path = Path.Combine(dir, name)
-                File.WriteAllText(path, content, UTF8Encoding(false))
-                path
-
-            try
-                let good = writeSample dir "good.html"
-                let goodResult = PlainHtmlIds.validate good
-
-                Should.equal true (Result.isOk goodResult)
-                Report.line2 output "校验" "polyglot 样例" "通过"
-
-                let bareBr =
-                    writeRaw "bare-br.html" "<html xmlns=\"http://www.w3.org/1999/xhtml\"><body><p>a<br>b</p></body></html>"
-
-                let brResult = PlainHtmlIds.validate bareBr
-
-                Should.equal true (Result.isError brResult)
-
-                match brResult with
-                | Error issue ->
-                    Should.equal true (issue.Line > 0)
-                    Report.line2 output "拒绝" "裸 <br>" (sprintf "line=%d %s" issue.Line issue.Message)
-                | Ok _ -> failwith "裸 <br> 应被判非良构"
-
-                let bareDefer =
-                    writeRaw "bare-defer.html" "<html xmlns=\"http://www.w3.org/1999/xhtml\"><head><script defer></script></head><body/></html>"
-
-                let deferResult = PlainHtmlIds.validate bareDefer
-
-                Should.equal true (Result.isError deferResult)
-
-                match deferResult with
-                | Error issue ->
-                    Report.line2 output "拒绝" "裸 defer" (sprintf "line=%d %s" issue.Line issue.Message)
-                | Ok _ -> failwith "裸 defer 应被判非良构"
-
-                let quotedDefer =
-                    writeRaw "quoted-defer.html" "<html xmlns=\"http://www.w3.org/1999/xhtml\"><head><script defer=\"defer\"></script></head><body/></html>"
-
-                let quotedResult = PlainHtmlIds.validate quotedDefer
-
-                Should.equal true (Result.isOk quotedResult)
-                Report.line2 output "校验" "defer=\"defer\"" "通过"
-
-                Report.conclusion output "通过：良构校验接受 polyglot 与 defer=\"defer\"，拒绝裸 <br> 与裸 defer"
             finally
                 if Directory.Exists dir then
                     Directory.Delete(dir, true)

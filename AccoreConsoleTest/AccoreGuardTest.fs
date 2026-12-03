@@ -231,7 +231,7 @@ type AccoreGuardTest(output: ITestOutputHelper) =
         for file in cfg.Compiles do
             Report.line2 output "编译清单" "" file
 
-        Should.equal true (cfg.Compiles |> List.forall (fun f -> f.EndsWith ".fs" && not (f.Contains "/") && not (f.Contains "\\")))
+        Should.equal true (cfg.Compiles |> List.forall (fun f -> (f.EndsWith ".fs" || f.EndsWith ".fsi") && not (f.Contains "/") && not (f.Contains "\\")))
         Should.equal "AssemblyInfo.fs" (List.last cfg.Compiles)
         Should.equal false (cfg.Compiles |> List.exists (fun f -> f.Contains "DwgProbeHost"))
         Should.equal false (cfg.Compiles |> List.exists (fun f -> f.Contains "Test.fs"))
@@ -360,15 +360,16 @@ type AccoreGuardTest(output: ITestOutputHelper) =
         Report.line output "stdout" (sprintf "%d 字符" stdoutText.Length)
         Report.line output "stderr" (if String.IsNullOrWhiteSpace stderrText then "(空)" else stderrText.Trim())
 
-        // 插件日志由 .NET Framework 的 Console/Encoding.Default 写成系统 ANSI，交给 TextFile 认编码
-        let! enc, lines =
-            if File.Exists logPath then
-                TextFile.decodeAllLinesAsync logPath
-            else
-                Task.FromResult<string * string[]>(("(无日志)", [||]))
+        // 插件日志是约定的 UTF-8 + BOM：按已知编码直读，不探测；BOM 本身也断言
+        let hasLog = File.Exists logPath
+        let lines = if hasLog then PluginLog.readLines logPath else [||]
 
-        Report.line2 output "日志" "编码" enc
+        Report.line2 output "日志" "编码" "utf-8-bom（约定，直读不探测）"
+        Report.line2 output "日志" "BOM" (if hasLog && PluginLog.hasBom logPath then "有（EF BB BF）" else "无")
         Report.line2 output "日志" "行数" (string lines.Length)
+
+        Should.equal true hasLog
+        Should.equal true (hasLog && PluginLog.hasBom logPath)
 
         for i, row in lines |> Array.mapi (fun i row -> i, row) do
             Report.line2 output "日志" (string (i + 1)) row

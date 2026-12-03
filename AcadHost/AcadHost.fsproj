@@ -20,10 +20,18 @@
 
   <ItemGroup>
     <!-- 外部 COM 客户端（命名空间 InterOp） -->
+    <Compile Include="EventPair.fsi" />
     <Compile Include="EventPair.fs" />
+    <Compile Include="AcadBeginEnd.fsi" />
     <Compile Include="AcadBeginEnd.fs" />
+    <Compile Include="Application.fsi" />
     <Compile Include="Application.fs" />
+    <Compile Include="AutoCADTask.fsi" />
     <Compile Include="AutoCADTask.fs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FSharp.Idioms" Version="1.6.0" />
   </ItemGroup>
 
   <ItemGroup>

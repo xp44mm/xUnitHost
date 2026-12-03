@@ -25,6 +25,20 @@ type Entry() =
                 XhTableRow.define ()
                 XhTableRow.verify ()
 
+            // 行块替换：只读清点 / 替换并核验
+            if Environment.GetEnvironmentVariable "XH_SWAP_DUMP" = "1" then
+                Probe.line "autorun" "行块替换：只读清点"
+                XhRowSwap.dump ()
+
+            if Environment.GetEnvironmentVariable "XH_SWAP_RUN" = "1" then
+                Probe.line "autorun" "行块替换：替换 + 核验"
+                XhRowSwap.swap ()
+                XhRowSwap.verifyOutput ()
+
+            if Environment.GetEnvironmentVariable "XH_SWAP_VERIFY" = "1" then
+                Probe.line "autorun" "行块替换：只重开核验"
+                XhRowSwap.verifyOutput ()
+
         member _.Terminate() = ()
 
 /// 两个自定义命令：脚本按名字调用，能不能调起来就是「命令注册」这件事的判据。
@@ -124,6 +138,24 @@ type ElementRowCommands() =
     member _.Dump() =
         XhElementRow.dump ()
 
+/// P&ID 数据行块：按用户给定 9 列定义 PNID_DATA_ROW，另存后独立重开核验。
+type PnidDataRowCommands() =
+
+    [<CommandMethod("XH_PNIDROW_DEFINE")>]
+    member _.Define() =
+        XhPnidDataRow.define ()
+
+    [<CommandMethod("XH_PNIDROW_VERIFY")>]
+    member _.Verify() =
+        XhPnidDataRow.verify ()
+
+/// P&ID 表行集中重排：按句柄清单（系统流程顺序）平移块参照与属性，另存并核验。
+type RowArrangeCommands() =
+
+    [<CommandMethod("XH_ROW_ARRANGE")>]
+    member _.Arrange() =
+        XhRowArrange.arrange ()
+
 /// 块定义内属性定义（AttributeDefinition）的清点与删除。
 type BlockAttrCommands() =
 
@@ -142,3 +174,19 @@ type BlockAttrCommands() =
     [<CommandMethod("XH_ATTRREF_DEL")>]
     member _.RefDelete() =
         XhBlockAttr.deleteRefAttrs ()
+
+/// 按图层把块参照换成库图行块，并迁移属性。
+type RowSwapCommands() =
+
+    [<CommandMethod("XH_ROW_SWAP_DUMP")>]
+    member _.Dump() =
+        XhRowSwap.dump ()
+
+    [<CommandMethod("XH_ROW_SWAP")>]
+    member _.Swap() =
+        XhRowSwap.swap ()
+        XhRowSwap.verifyOutput ()
+
+    [<CommandMethod("XH_ROW_SWAP_VERIFY")>]
+    member _.Verify() =
+        XhRowSwap.verifyOutput ()

@@ -41,10 +41,13 @@
     <Compile Include="RotPrefixTest.fs" />
     <!-- WordHost.Html 的离线验证：TOC 域删除、docx 清洗、快照命名与结构计数（不碰 Word） -->
     <Compile Include="HtmlToolTest.fs" />
+    <!-- 业务 Fact：指定 HTML 预处理后直出 docx（XUNITHOST_HTML / XUNITHOST_DOCX） -->
+    <Compile Include="SystemDocxTest.fs" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Update="FSharp.Core" Version="11.0.101" />
+    <PackageReference Include="FSharp.Idioms" Version="1.6.0" />
     <PackageReference Include="FSharp.xUnit" Version="1.4.1" />
     <PackageReference Include="xunit.v3.mtp-v2" Version="4.0.3" />
   </ItemGroup>
@@ -52,6 +55,7 @@
   <ItemGroup>
     <ProjectReference Include="..\OsHost\OsHost.fsproj" />
     <ProjectReference Include="..\WordHost\WordHost.fsproj" />
+    <ProjectReference Include="..\HtmlHost\HtmlHost.fsproj" />
     <ProjectReference Include="..\ExcelHost\ExcelHost.fsproj" />
   </ItemGroup>
 

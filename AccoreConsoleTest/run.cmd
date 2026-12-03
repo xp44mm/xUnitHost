@@ -43,5 +43,6 @@ echo.
 set "RC=%ERRORLEVEL%"
 echo [AccoreConsole] accoreconsole exit = %RC%
 echo [AccoreConsole] log = %LOG%
-if exist "%LOG%" type "%LOG%"
+rem plugin log is UTF-8 with BOM -> switch console codepage so Chinese shows correctly
+if exist "%LOG%" (chcp 65001 >nul & type "%LOG%")
 exit /b %RC%

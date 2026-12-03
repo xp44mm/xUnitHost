@@ -18,6 +18,35 @@ let private logPath =
     | null | "" -> None
     | path -> Some path
 
+/// 日志用 UTF-8 + BOM：BOM 让读侧不必探测就知道编码，ACP 为 1252 的机器也不会把中文写成 '?'。
+/// 分工：`.scr` / LISP 报告 / 清单这类「给 AutoCAD 读的入参」照旧走 ANSI 传统，本文件只管「给自己看的输出」。
+let private logEncoding = System.Text.UTF8Encoding(true)
+
+/// File.AppendAllText 只在新建文件时写 BOM，这里显式补：空文件 / 不存在才前置 BOM，
+/// 多次运行追加到同一日志时不会被塞进第二个 BOM。
+let private appendLog (path: string) (text: string) =
+    let fresh =
+        not (System.IO.File.Exists path)
+        || (System.IO.FileInfo path).Length = 0L
+
+    let bytes = logEncoding.GetBytes text
+
+    let bytes =
+        if fresh then
+            Array.append (logEncoding.GetPreamble()) bytes
+        else
+            bytes
+
+    use stream =
+        new System.IO.FileStream(
+            path,
+            System.IO.FileMode.Append,
+            System.IO.FileAccess.Write,
+            System.IO.FileShare.ReadWrite
+        )
+
+    stream.Write(bytes, 0, bytes.Length)
+
 let line (label: string) (value: string) =
     let text = sprintf "%s %-10s %s" tag label value
     Console.WriteLine text
@@ -25,7 +54,7 @@ let line (label: string) (value: string) =
     match logPath with
     | Some path ->
         try
-            System.IO.File.AppendAllText(path, text + Environment.NewLine, System.Text.Encoding.Default)
+            appendLog path (text + Environment.NewLine)
         with _ ->
             ()
     | None -> ()

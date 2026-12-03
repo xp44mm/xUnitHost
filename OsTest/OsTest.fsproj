@@ -4,10 +4,9 @@
     OsTest：平台层（OsHost）一条线的 Fact 执行项目。
     net10.0 Exe，与其余 Test 项目同一套口径（xunit v3 跑 exe、GuardedFact 闸门、xunit.runner.json 串行）。
 
-    覆盖：STA 单例语义、ROT 前缀拼接、未知编码文本读取、无格式 HTML 的 id 注入与良构校验。
+    覆盖：STA 单例语义、ROT 前缀拼接、未知编码文本读取。
     这些都是离线验证，不起 Office、不碰用户文件。
-
-    引 WordHost / PowerPointHost 只为 RotTest 取两家的 ROT 前缀，不调用任何 COM。
+    无格式 HTML 的 Fact 已移到 HtmlTest（被测代码在 HtmlHost）。
   -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -31,12 +30,11 @@
     <Compile Include="StaThreadTest.fs" />
     <Compile Include="RotTest.fs" />
     <Compile Include="TextFileTest.fs" />
-    <Compile Include="PlainHtmlIdsTest.fs" />
-    <Compile Include="PlainHtmlCleanTest.fs" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Update="FSharp.Core" Version="11.0.101" />
+    <PackageReference Include="FSharp.Idioms" Version="1.6.0" />
     <PackageReference Include="FSharp.xUnit" Version="1.4.1" />
     <PackageReference Include="xunit.v3.mtp-v2" Version="4.0.3" />
   </ItemGroup>

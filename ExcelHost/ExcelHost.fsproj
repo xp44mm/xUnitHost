@@ -18,12 +18,17 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="Host.fsi" />
     <Compile Include="Host.fs" />
     <!-- 末尾：XlsToXlsx / XlsToXlsm / XlsUpgrade 三个入口合在一份文件里；BookIO 是共用 COM 细节 -->
+    <Compile Include="BookIO.fsi" />
     <Compile Include="BookIO.fs" />
+    <Compile Include="XlsUpgrade.fsi" />
     <Compile Include="XlsUpgrade.fs" />
+    <Compile Include="SheetCopy.fsi" />
     <Compile Include="SheetCopy.fs" />
     <!-- 成品 Task 入口单独一份（照 AutoCADTask.fs）：ExcelTask 复用 BookIO.openBook，故排在它之后 -->
+    <Compile Include="ExcelTask.fsi" />
     <Compile Include="ExcelTask.fs" />
   </ItemGroup>
 
@@ -46,6 +51,7 @@
 
   <ItemGroup>
     <PackageReference Update="FSharp.Core" Version="11.0.101" />
+    <PackageReference Include="FSharp.Idioms" Version="1.6.0" />
     <!-- 找 EXCEL.EXE：只读 HKLM App Paths，netstandard2.0 需要这个包 -->
     <PackageReference Include="Microsoft.Win32.Registry" Version="5.0.0" />
   </ItemGroup>

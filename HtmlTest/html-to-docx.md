@@ -1,81 +1,39 @@
 ﻿# 无格式 HTML 写回 Word（html-to-docx）
 
-[← html/ 目录说明](readme.md)　｜　Word 会话层：[../WordTest/wordhost.md](../WordTest/wordhost.md)　｜　反向流程：[docx-to-html.md](docx-to-html.md)
+[← HtmlTest 说明](README.md)　｜　Word 会话层：[../WordTest/wordhost.md](../WordTest/wordhost.md)　｜　反向流程：[docx-to-html.md](docx-to-html.md)
 
-**定位**：无格式 HTML 重新变成 Word 交付物。
+**定位**：无格式 HTML 转化为 Word 文档。
 
-## 0. 一句话
+调用形式与返回值见 `WordHost/Html.fsi` 的 `HtmlToDocx.convert` 注释。
 
-Word「打开 HTML → 另存为 .docx」**不是给内容套样式，而是把 CSS 全部固化成直接格式**（direct formatting）。所以：
-
-- `word.css` 里写什么颜色，交付物就是什么颜色；写暗色 → 白字白底，整份看不见。
-- 另存出来的文档里**没有一个可替换的样式**能改回自动色，必须逐处清 XML。
-- 「CSS 只影响浏览器渲染、不写回 Word」是错的。这句话原写在 `word.css` 注释里，正是这次事故的根源，已改掉。
-
-**但现在不必走这条路**：`HtmlToDocx.convert` 用 pandoc 直接从 HTML 出 docx（§0.2），CSS 根本不参与，也就没有「被固化成直接格式」这回事。本节与 §2–§9 只对**历史文件**和**旧路线产物**成立。
-
-## 0.1 已固化的工具
-
-`html-to-docx.md` 里的 Python 片段是参考实现，实际入口固化在 `WordHost/Html.fs`（命名空间 `WordHost`）：
-
-| 环节 | 入口 | 说明 |
-|---|---|---|
-| §0.2 样式源 | `DocxReference.build` | 取 pandoc 默认 reference 作基底，覆盖成中文版式：宋体 12pt、首行 2 字符、段后 6pt、黑体标题 18/16/14/12、A4 + 2 cm、表格细黑框与浅灰表头；`Title`/`Subtitle`/脚注/题注/Heading7–9 走继承 |
-| §0.2 直出转换 | `HtmlToDocx.convert` | 造 reference → pandoc `-f html -t docx --reference-doc` → 表宽拉满 / 表头底纹 / 超宽图收尾 → `html-to-docx.json` |
-| §3 五项普查 | `DocxClean.survey` | 字色（rPr / pPr·rPr 分开）、底纹、页面底色、边框样式、单元格段距、pStyle 分布、块数/表数/字号 |
-| §4 zip 内存改写 + 原子替换 | `DocxPackage.edit` | 保留条目顺序与时间戳；先写 `.tmp`，`testzip` 级自检通过才替换；`DocxPackage.backup` 落到 `%TEMP%` |
-| §5 逐项清洗（历史文件） | `DocxClean.clean` / `cleanFile` | 五项 + `Normal (Web)` 降级一次做完；选项 `WhiteOnly` / `HeaderShading` / `DemoteWebStyle` |
-| §5.5 styleId 现查 | `DocxClean.webStyle` | 按 `w:name` 反查，每次现查，不跨轮复用 |
-| §8 校验清单 | `DocxClean.verify` / `HtmlToDocx` 的 `Checks` | 返回「项 / 是否通过 / 实测值」三元组 |
-| §10 登记 | `DocxClean.cleanFile` 的 `docx-clean.json`；`HtmlToDocx.convert` 的 `html-to-docx.json` | 与 `conv.json` 同目录（`reportDir` 可指定） |
-
-```fsharp
-let result = HtmlToDocx.convert @"…\技术方案\v_plus.html" None      // 直出（默认）
-match result with
-| Ok c ->
-    c.Paths.DocxPath                               // …\技术方案-pandoc.docx
-    c.Checks                                       // 全 true 才算过
-| Error message -> ()                              // 原文不动，错误原样返回
-```
 
 ## 0.2 直出路线（默认）：HTML → docx，不经过 Word
 
-```fsharp
-HtmlToDocx.convert htmlPath None        // docx 默认落 <HTML 文件夹名>-pandoc.docx
-HtmlToDocx.convert htmlPath (Some @"…\交付.docx")   // 指定产物路径
-```
+调用形式见 `WordHost/Html.fsi`。
 
-一次调用做四件事：
 
-| 步骤 | 做什么 | 为什么 |
-|---|---|---|
-| 1 | `DocxReference.build` 写 `reference.docx`（HTML 文件夹内，每次重写） | pandoc 只从 reference 取样式与 sectPr，CSS 一个字节都不带过来；基底用 pandoc 自带那份，样式表不会缺项 |
-| 2 | pandoc `-f html -t docx --reference-doc=…` | 标题、段落、列表、表格、图片都由 pandoc 结构化成 OOXML，没有「另存」黑箱 |
-| 3 | 收尾：表宽 `pct 5000` + 网格等比拉到正文宽；表头行（`w:tblHeader`）逐格补 `F2F2F2`；超正文宽的图按比例压回 | pandoc 算出的网格很窄（三列各 2640 twip，正文宽 9638），不拉满表格缩在左侧；条件格式依赖 `tblLook`，显式写更稳 |
-| 4 | `DocxClean.survey` 前后对照 + 校验清单落 `html-to-docx.json` | 结构对不对用数字说话 |
+调用职责见 `WordHost/Html.fsi` 中 `HtmlToDocx.convert` 的 `///` 注释；`HtmlToDocx.TemplatePath` 无条件指向冻结模板。
 
-**reference.docx 的构成**：基底直接取本机 pandoc 的默认 reference（`pandoc --print-default-data-file reference.docx`，版本跟着 pandoc 走，刻意不冻结），`DocxReference.build` 只覆盖中文排版那几项。其余 styleId（Title / Subtitle / Author / Abstract / 脚注 / 题注 / Heading7–9）连同 theme、numbering、docProps、footnotes 一律继承——比手写一份残样式表稳，pandoc 升级新增的样式也不会静默退化。
 
-| 项 | 值 | 覆盖位置 |
-|---|---|---|
-| 基底 | pandoc 自带 reference.docx（49 个 styleId + theme + numbering + footnotes） | `Pandoc.defaultReference` 现取，不缓存 |
-| 正文字体 | 宋体 / Times New Roman 12 pt | `docDefaults` 与 `Normal` 的 `rFonts`；`theme1.xml` 的 `minorFont`（含 `script="Hans"`） |
-| 正文段落 | 行距 1.5、段后 6 pt、首行 2 字符、两端对齐 | `Normal` 的 `w:spacing` / `w:ind` / `w:jc`；`BodyText` 自带的 180 段距压回 0 |
-| 标题 | 黑体加粗，h1–h9 = 18/16/14/12/12/12/10.5/10.5/10.5 pt，h1 居中 | `Heading1`–`Heading9`，带 `outlineLvl`；去掉 `themeColor accent1` 与斜体 |
-| 题目区 | Title 22 pt 黑体加粗、Subtitle 14 pt、Author/Date 12 pt 宋体，全居中 | `Title` / `Subtitle` / `Author` / `Date` |
-| 表格 | 单线 0.5 pt 黑色、单元格左右留白 5.4 pt、首行浅灰 `F2F2F2` | `Table` 的 `tblBorders` 与 `tblStylePr firstRow` |
-| 页面 | A4、四边 2 cm | `sectPr` → `pgSz 11906×16838`、`pgMar 1134` |
-| 代码 | Consolas 10 pt、无首行缩进 | `SourceCode`（**pandoc 基底里没有这个 styleId，我们自己补**）、`VerbatimChar` |
+**reference.docx 的构成**：由独立方案 `PandocZhDocxTemplate` 生成并冻结，WordHost 无条件使用 `PandocZhDocxTemplate/output/reference-zh.docx`，不在工作目录留副本、不做校验。其余 styleId 连同 theme、docProps、footnotes 都在；numbering 继承不到，改模板 numbering 对产物无效。
 
-**一个必须处理的连带效应**：`Normal` 一旦有 `firstLineChars=200`，所有没显式设 `ind` 的段落样式都会跟着缩，而且按各自字号放大——28 pt 的 Title 会缩 56 pt、14 pt 的 Subtitle 缩 28 pt、列表项首行也缩。`overrideIndent` 因此对正文三件套（`Normal` / `BodyText` / `FirstParagraph`）之外的所有段落样式统一清零，新增样式自动覆盖。
+
+## 0.1 已固化的工具
+
+入口、用途与调用见 `WordHost/Html.fsi` 的 `///` 注释。
+
+冻结模板的版式清单见 `WordHost/Html.fsi` 的 `HtmlToDocx` 注释；生成代码与基线在 `C:\Application Data\GitHub\xp44mm\PandocZhDocxTemplate`。
+
+
+**一个必须处理的连带效应**：`Normal` 一旦有 `firstLineChars=200`，所有没显式设 `ind` 的段落样式都会跟着缩，而且按各自字号放大——28 pt 的 Title 会缩 56 pt、14 pt 的 Subtitle 缩 28 pt、列表项首行也缩。正文三件套之外的段落样式缩进统一清零，新增样式自动覆盖。
 
 **已知差异**（不是 bug，改之前先想清楚代价）：
 
 1. **图片按 72 dpi 折算**：pandoc 对没有物理尺寸信息的 PNG 按 72 dpi 算宽，同样一张图比浏览器里大约 1.33 倍，宽过正文会被压回正文宽。`--dpi` 实测不改变这一行为。
-2. **嵌套表格**：pandoc 的 HTML reader 会摊平嵌套表；`PlainHtmlClean` 也不保证保留 `colspan/rowspan` 之外的表内结构。原文档有嵌套表时，直出后要在 Word 里复核。
+2. **嵌套表格**：pandoc 的 HTML reader 会摊平嵌套表；清洗侧也不保证保留 `colspan/rowspan` 之外的表内结构。原文档有嵌套表时，直出后要在 Word 里复核。
 3. **目录**：HTML 里的 `〔目录〕` 占位段会变成普通段落，直出后要在 Word 里「引用 → 目录」重建（标题带 `outlineLvl`，重建后页码自动算）。
-4. **`<title>` 会被当成文档标题**：`HtmlToDocx` 转前先复制一份去掉 `<title>` 的临时 HTML，`v_plus.html` 本体不动，因此不会多出一个与 h1 重复的 Title 段。
-5. **换 pandoc 版本会换基线**：基底是现取的，pandoc 升级后标题字号、题注间距这类「继承项」可能跟着变。改了 pandoc 就重跑 `reference.docx` 那条 Fact 与直出 Fact。
+4. **`<title>` 会被当成文档标题**：转换前先复制一份去掉 `<title>` 的临时 HTML，`v_plus.html` 本体不动，因此不会多出一个与 h1 重复的 Title 段。
+5. **换 pandoc 版本不换样式基线**：模板已冻结，pandoc 升级只改转换行为，不改 `reference.docx`。要更新中文版式，去 `PandocZhDocxTemplate` 改生成代码、跑 `fetch-base` + `build`，更新 `PandocZhDocxTemplate/output/reference-zh.docx` 即可；`PandocZhDocxTemplate info` 可查看路径、SHA 与版式常量，xUnitHost 不需要新增模板文件、也不做校验。
 6. 两条路线可以并存对照：`-pandoc` 后缀不与原始 `.docx` 抢名字，旧文件仍在。
 
 ## 1. 本次实跑
@@ -94,17 +52,17 @@ HtmlToDocx.convert htmlPath (Some @"…\交付.docx")   // 指定产物路径
 
 | # | 做法 | 效果 | 代价 |
 |---|---|---|---|
-| A | 另存前用 `{ PlainHtmlIds.defaults with InjectTools = false }` 生成一份**不带 head 引用**的副本，拿它去另存 | CSS 完全影响不到交付物，最彻底 | 那份副本无预览样式，人看不清版式；另存动作得在副本上做 |
-| B | `word.css` 写成交付态：白底黑字、浅灰表头、黑色细框 | 已做。CSS 固化进来也无害 | 预览是白底，深色主题下略刺眼 |
+| A | 另存前生成一份**不带 head 引用**的副本，拿它去另存 | CSS 完全影响不到交付物，最彻底 | 那份副本无预览样式，人看不清版式；另存动作得在副本上做 |
+| B | `word.css` 现为深色（配暗色编辑器）：直出路线下 CSS 不参与转换，深色只是预览 | 直出安全；仅旧路线「打开 HTML → 另存」会把深底浅字固化进 docx | 旧路线需临时换浅色或走 A |
 | C | 事后清洗 `word/document.xml` | 兜底，能救回任何来源的脏 docx | 需要一套 XML 手段（§4、§5） |
 
-**推荐 A+B 并做**：B 让 CSS 无害，A 让 CSS 不进来。C 只在拿到别人给的历史文件时用——救得回来，但没必要每次都救。
+**旧路线推荐 A+C**：A 让 CSS 不进来（`word.css` 已是深色，B 不再兜得住），C 事后能救。**直出路线**下 A/B 都不必做，见下段。
 
 **走 §0.2 直出路线时**：A 与 B 都不再需要（CSS 根本不参与转换，`word.css` 只写给浏览器看）；C 退化成「接手别人文件时的急救」。别把 A/B 当成直出路线的必做项，那是在为不存在的问题付代价。
 
-## 3. 另存后必查五项
+## 3. 旧「另存」路线人工复核项（代码已不提供自动清洗）
 
-全部在 `word/document.xml`（样式定义在 `word/styles.xml`，页面底色开关在 `word/settings.xml`）。本次实测：
+本节保留为历史复核清单；自动清洗代码已删除，直出路线不需要这些手工步骤。全部在 `word/document.xml`（样式定义在 `word/styles.xml`，页面底色开关在 `word/settings.xml`）。
 
 | # | 查什么 | XML 位置 | 本次实测 | 漏掉的后果 |
 |---|---|---|---|---|
@@ -308,10 +266,6 @@ for m in re.finditer(r'<w:tbl>.*?</w:tbl>', s, re.S):
 
 | 现象 | 原因 | 处理 |
 |---|---|---|
-| 整篇白字看不见 | `word.css` 写了暗色，被固化成 `w:color=FFFFFF` | §5.1 清字色；并把 `word.css` 改成交付态 |
-| 清完字色还是黑页 | `w:background` 或 `displayBackgroundShape` 没删 | §5.2 |
-| 正文正常，段末续打字是白字 | 段落标记色（`pPr/rPr`）没清 | §5.1 两级都清 |
-| 满篇灰框、打印发虚 | 边框 `#555555` / `sz=6` | §5.3 改 `000000` / `sz=4` |
 | 表格每格上下空隙大 | 单元格段落带 `spacing` 6pt/6pt | §5.6 |
 | 脚本跑完没变化也不报错 | 硬编码了 `Normal (Web)` 的 styleId | §5.5 按 `w:name` 反查 |
 | 上一轮该中的替换这轮 0 命中 | `save()` 重排了 styleId | §5.5 每次现查，不跨轮复用 |
@@ -319,25 +273,3 @@ for m in re.finditer(r'<w:tbl>.*?</w:tbl>', s, re.S):
 | `PermissionError` / 写不进去 | Word 开着或编辑器池仍持有该文件 | 关文档、查 `get_pool_status`、重试 |
 | 改完 Word 打开报"内容有问题" | XML 不良构，或 `writestr` 丢了 `ZipInfo` | 回退备份，按 §4 重做 |
 | 样式窗格还显示"正文(网站)" | 只换了 `pStyle` 没删样式定义 | §5.5 第 2 步 |
-
-## 10. 交接
-
-本轮落盘一份 `docx-clean.json`（与 `conv.json` 同目录，字段名前缀 `clean`）：
-
-| 字段 | 值 |
-|---|---|
-| `docxPath` | 清洗后的 `.docx` 绝对路径 |
-| `docxMtimeUtc` / `docxSha256` | 指纹，回退与对照基线 |
-| `backupPath` | 改前备份（`%TEMP%`） |
-| `sourceHtml` / `sourceHtmlMtimeUtc` | 内容源，证明写回的是定稿版 |
-| `route` | `word-saveas` / `injecttools-off-saveas` / `pandoc` |
-| `countsBefore` / `countsAfter` | §3 五项计数前后对照 |
-| `blocks` / `tables` | 结构与表数，前后一致 |
-| `round` | 清洗轮次 |
-| `status` / `nextMethod` | `docx-ready` / 人工复核 |
-
-**本轮遗留项的状态**：
-
-1. ~~把 §3 的普查 + §5 的清洗固化成一个脚本~~ → 已固化：`WordHost.DocxClean`（`survey` / `clean` / `cleanFile` / `verify`），§8 的表格从 `verify` 的三元组直接出。
-2. ~~试 `pandoc HTML → docx` 路线，配一份 `reference.docx` 作样式源~~ → 已固化并成为默认：`WordHost.DocxReference`（生成 reference）+ `WordHost.HtmlToDocx`（直出、收尾、校验、登记），见 §0.2。
-3. 手工「另存为 .docx」不再是必经步骤；只有接手别人给的历史 `.docx` 才需要 §3–§9 这套清洗。

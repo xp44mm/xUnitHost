@@ -1,6 +1,6 @@
 ﻿# Word 转无格式 HTML
 
-[← html/ 目录说明](readme.md)　｜　反向流程：[html-to-docx.md](html-to-docx.md)（HTML 回写 Word 的经验总结、XML 清洗、写作侧三条规矩）
+[← HtmlTest 说明](README.md)　｜　反向流程：[html-to-docx.md](html-to-docx.md)（HTML 回写 Word 的经验总结、XML 清洗、写作侧三条规矩）
 
 ## 什么是无格式 HTML
 
@@ -29,7 +29,7 @@
 
 具体清洗动作见 3.2。目录不进中间层：TOC 域在预处理时就整段删掉，只留一段 `〔目录〕` 占位——理由与删法见「源文件预处理」。
 
-唯一例外：`v_plus.html` 的 `<head>` 由 [OsHost/PlainHtmlIds.fs](../OsHost/PlainHtmlIds.fs) 默认写入 `html/word.css`、`html/word.js` 两条工具引用，供预览/定位；它们不进正文、不写回 Word。写回件不带这些标签；用 `{ defaults with InjectTools = false }` 可关闭。
+唯一例外：`v_plus.html` 的 `<head>` 可带 `HtmlHost/word.css` 预览样式引用；它不进正文、不写回 Word。写回件不带这些标签。
 
 ### 它不是什么
 
@@ -58,28 +58,7 @@
 
 ### 已固化的工具
 
-三步里除「Word 里规范样式」必须人工做，其余都固化在 `WordHost/Html.fs`（命名空间 `WordHost`）。文档里的 PowerShell / Python 片段是参考实现，**以这些入口为唯一实现**：
-
-| 步骤 | 入口 | 说明 |
-|---|---|---|
-| 建 HTML 文件夹 + `pandoc-input.docx` 快照 | `WordToHtml.prepare` / `snapshotOf` | 文件夹与源文件同目录同名；源文件不动 |
-| 删 TOC 域、原位留 `〔目录〕` 占位 | `Toc.strip` | 按段落与域深度扫，不按字符串删；返回删除段数 |
-| pandoc 固定参数与执行 | `Pandoc.args` / `Pandoc.run` | `--extract-media=.` 已固定，工作目录 = HTML 文件夹 |
-| 结构计数（替代肉眼） | `WordToHtml.counts` | 标题序列、段落/列表/表/图/链接数、重复 id、pandoc 派生 id |
-| 洗残渣 → 注 id → 良构 → 登记 | `PlainHtmlClean.clean` → `PlainHtmlIds.inject` → `PlainHtmlIds.validate` → `WordToHtml.fingerprint` | 同一份 DOM 上串起来，只落一次盘 |
-| **整条链路** | `WordToHtml.build docxPath` | 一次跑完并落 `v_plus.html` / `conv.json` / `nonbody.md`；`.doc` 直接报错，先走 `DocUpgrade.convert` |
-| **反向：写回 docx** | `HtmlToDocx.convert htmlPath None` | pandoc + pandoc 基底覆盖出的 `reference.docx` 直出 `.docx`（不经过 Word），产物 `<HTML 文件夹名>-pandoc.docx`。细节见 [html-to-docx.md](html-to-docx.md) §0.2 |
-
-```fsharp
-match WordToHtml.build @"C:\…\技术方案.docx" with
-| Ok built ->
-    built.Counts            // 结构计数
-    built.Clean.Total       // 残渣合计，应为 0
-    built.Validation        // Ok () 才算良构
-    built.Snapshot.HtmlPath // v_plus.html
-| Error message -> ()       // 原件不动，按 message 修
-```
-
+入口、用途与调用示例见对应 `.fsi` 的 `///` 注释（`WordHost/Html.fsi`、`../HtmlHost/PlainHtmlIds.fsi`、`../HtmlHost/PlainHtmlClean.fsi`、`WordHost/DocUpgrade.fsi`）。
 
 ## 全流程详解
 
@@ -96,7 +75,7 @@ New-Item -ItemType Directory -Path $dir -Force | Out-Null
 Copy-Item $src (Join-Path $dir 'pandoc-input.docx') -Force
 ```
 
-- **`.doc` 先升级**：pandoc 不支持 `.doc`文件格式的读取。走 `WordHost.DocUpgrade.convert` 转 `.docx`。
+- **`.doc` 先升级**：pandoc 不支持 `.doc` 文件格式的读取，先转为 `.docx`。
 - **Word 里样式先规范**：pandoc 靠**样式名**判语义。要成标题的必须套「标题 1/2/3」，要成列表的必须用列表样式；手工加粗放大只能输出 `<p>`。这步返工代价最高，转换前做完。按全部接受修订，删除修订。
 - **样式改不动时，在快照上补**：源文件不方便动（只读、别人给的稿子）就在 `pandoc-input.docx` 上直接改 `w:pStyle`；目标样式不存在时，得先在 `styles.xml` 里造一个 `w:name="heading N"` 的段落样式（`basedOn` 正文，带 `outlineLvl`），pandoc 只认样式名。补了样式必须在 `conv.json.notes` 登记为偏差。
 - **分页与浮动对象按「等价 Web 版式」处理**：docx 不存视图模式，页面视图 / Web 版式只是 Word 的显示方式；要得到 Web 版式的效果，就是删 `w:br w:type="page"`（分页符）、删 `w:sectPr`（分节，含页眉页脚引用与页边距）、处理 `wp:anchor`（浮动图片：表格内的删，正文的转 `wp:inline`）。跨页表格因此不会再被页边界切开。
@@ -109,63 +88,7 @@ Copy-Item $src (Join-Path $dir 'pandoc-input.docx') -Force
   3. 整段删，别只删 run——域字符留下会变成孤段。
   4. 原位插 `<w:p><w:r><w:t>〔目录〕</w:t></w:r></w:p>`，pandoc 输出就是 `<p>〔目录〕</p>`；占位文字固定，写回时按它定位。
 
-  参考实现（lxml；已在本文件快照上验证：删 6 段、留 1 段，重转后 `<a>` 与 `<span>` 均为 0，标题 4 / 表格 10 不变）：
-
-  ```python
-  # 在 pandoc-input.docx 上删 TOC 域，原位留一个〔目录〕占位段
-  import os, re, zipfile
-  from lxml import etree
-  W = '{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
-  def q(t): return W + t
-
-  def strip_toc(path, placeholder='〔目录〕'):
-      zin = zipfile.ZipFile(path)
-      items = [(i, zin.read(i.filename)) for i in zin.infolist()]
-      zin.close()
-      k = [n for n, (i, _) in enumerate(items) if i.filename == 'word/document.xml'][0]
-      root = etree.fromstring(items[k][1]); body = root.find(q('body')); kids = list(body)
-
-      def fld(el):
-          c = [f.get(q('fldCharType')) for f in el.iter(q('fldChar'))]
-          return c.count('begin') - c.count('end')
-      def toc(el):
-          return any(re.match(r'^\s*TOC\b', (x.text or '').strip()) for x in el.iter(q('instrText')))
-
-      start = end = None; depth = 0
-      for n, el in enumerate(kids):
-          if el.tag != q('p'): continue
-          if start is None:
-              if toc(el):
-                  start, depth = n, fld(el)
-                  if depth == 0: end = n; break
-              continue
-          depth += fld(el)
-          if depth <= 0: end = n; break
-      if start is None: return 0                      # 无 TOC 域，不动
-
-      first = start                                    # 吃掉目录标题段
-      while first > 0 and kids[first - 1].tag == q('p'):
-          p = kids[first - 1]
-          st = p.find(q('pPr') + '/' + q('pStyle'))
-          style = ((st.get(q('val')) if st is not None else '') or '').upper()
-          text = ''.join(t.text or '' for t in p.iter(q('t')))
-          if re.fullmatch(r'\s*目\s*录\s*', text) or style.startswith('TOCH'): first -= 1
-          else: break
-
-      ph = etree.Element(q('p')); r = etree.SubElement(ph, q('r'))
-      etree.SubElement(r, q('t')).text = placeholder
-      body.insert(list(body).index(kids[first]), ph)
-      for el in kids[first:end + 1]: body.remove(el)
-
-      items[k] = (items[k][0], etree.tostring(root, xml_declaration=True,
-                                              encoding='UTF-8', standalone=True))
-      with zipfile.ZipFile(path + '.tmp', 'w', zipfile.ZIP_DEFLATED) as z:
-          for info, data in items: z.writestr(info, data)
-      os.replace(path + '.tmp', path)
-      return end - first + 1
-  ```
-
-  以上是参考实现；等价 F# 版已固化（`Toc.strip`，同样按段落 + 域深度扫，返回删除段数，无目录域时返回 0）。
+  删法已固化为 F# 入口：`WordHost/Html.fsi` 的 `Toc.strip snapshotPath`（按域深度整段删、原位插 `〔目录〕` 占位段，返回删除段数，无 TOC 域返回 0）。
 
 - **写回时反着来**：删掉 `〔目录〕` 占位段，在 Word 里重新生成目录，页码按新内容自动算；原目录项数、页码与占位段位置记进 `nonbody.md`。
 
@@ -204,7 +127,7 @@ pandoc "<源文件目录>\<源文件名>\pandoc-input.docx" -f docx -t html -s -
 
 **产物形态**：不用 `--embed-resources` / `--self-contained`。图片由 pandoc 解到 HTML 文件夹下的 `media/`，`v_plus.html` 用相对路径引用；`pandoc-input.docx` / `v_plus.html` / `media/` 必须作为整体保留和搬移，不能只搬 HTML。**`--extract-media=.` 必写**：pandoc 3.14 读 docx 时图片只进内存，不给这个参数根本不落盘，HTML 里 `src="media/…"` 全是死链；写 `=.` 才会落到工作目录的 `media/` 且与 `src` 对得上，写 `=media` 会变成 `media/media/`。
 
-不要的：`--embed-resources` / `--self-contained`（与 `media/` + 相对路径目标相反）、`--number-sections`（编号属于格式）、任何 `--css` / `-V` / `-H` 注入（违反无格式契约）。工具引用不用 pandoc 参数，统一由 3.3 的 `OsHost.PlainHtmlIds` 写进 head。
+不要的：`--embed-resources` / `--self-contained`（与 `media/` + 相对路径目标相反）、`--number-sections`（编号属于格式）、任何 `--css` / `-V` / `-H` 注入（违反无格式契约）。工具引用不用 pandoc 参数，统一在注 id 环节写进 head。
 
 只看结构时可省略部分参数，但产物形态仍是 `media/` + 相对路径，HTML 文件夹要整体保留：
 
@@ -224,62 +147,36 @@ pandoc pandoc-input.docx -t html -s -o v_plus.html
 
 正文的无格式契约只允许 `h1`–`h6`、`p`、`ul`/`ol`/`li`、`table`/`tr`/`th`/`td`、`br`、`a` 的 `href`、图片占位；`<strong>` / `<em>` 等语义内联保留，`blockquote` / `pre` 按原样保留（属于结构）；head 的工具引用例外见本节开头。
 
-洗残渣和后续所有内容修改都走同一范式：**`System.Xml.Linq` 解析 → 代码改节点 → 严格校验 → 写回**，不做 grep / sed / 正则字符串替换。现有 [OsHost/PlainHtmlIds.fs](../OsHost/PlainHtmlIds.fs) 已是这个范式：`XDocument.Parse(raw, LoadOptions.PreserveWhitespace)` → `XElement` 操作 → `XmlWriterSettings`（UTF-8 BOM + CRLF、`NewLineHandling.Replace`）。清洗动作应在 `OsHost` 封成 `PlainHtmlClean.clean : XDocument -> Stats` / `cleanFile : path -> Stats`，与 `PlainHtmlIds.inject` 串在同一份 DOM 上，避免多次落盘。
+洗残渣和后续所有内容修改都走同一范式：**`System.Xml.Linq` 解析 → 代码改节点 → 严格校验 → 写回**，不做 grep / sed / 正则字符串替换。解析、写回与注 id 共用同一份 DOM，避免多次落盘；具体入口见对应 `.fsi`。
 
-已落地：`OsHost/PlainHtmlClean.fs`（`clean : XDocument -> Stats` / `cleanFile : path -> Stats`），读写与 `PlainHtmlIds` 共用 `OsHost/PlainHtmlDoc.fs`；本清单就是它的实现合同，`Stats.Total = 0` 即「残渣清零」。测试在 `OsTest/PlainHtmlCleanTest.fs`，含「空 `<tr>` 必须保留」「幂等」「mark/div 拆而留字」三条硬约束。
+`Stats.Total = 0` 即「残渣清零」。测试在 `HtmlTest/PlainHtmlCleanTest.fs`，含「空 `<tr>` 必须保留」「幂等」「mark/div 拆而留字」三条硬约束。
 
-```fsharp
-open System.Xml.Linq
+调用示例见 `../HtmlHost/PlainHtmlClean.fsi` / `../HtmlHost/PlainHtmlIds.fsi`。
 
-let raw = System.IO.File.ReadAllText html
-let doc = XDocument.Parse(raw, LoadOptions.PreserveWhitespace)
 
-let stats = PlainHtmlClean.clean doc          // 节点/属性级清理
-let idStats = PlainHtmlIds.inject PlainHtmlIds.defaults "\r\n" doc
-// 写回复用 PlainHtmlIds 同款 XmlWriterSettings：UTF-8 BOM + CRLF，末尾 CRLF
-```
+清洗覆盖范围与判定口径见 `../HtmlHost/PlainHtmlClean.fsi` 的 `///` 注释。
 
-`clean` 的节点清单：
-
-- 删节点：`<style>`、`<colgroup>` / `<col>`、`<header id="title-block-header">` 外壳（保留子节点中的 `h1`）。
-- 删属性：所有 `style`；`table` / `th` / `td` 的 `width` / `border` / `align` / `valign` / `bgcolor`；`<a>` 只留 `href`。
-- 空 `<span>` 删；纯包裹 `<div>` 用子节点替换；**非空 `<span>` 保留**——它可能承载真内容（序号、页码一类），按格式删会丢字。目录已在预处理整段删掉，正文里不该再有目录页码 `span`；若还洗出带数字的非空 `span`，先看它装的是什么，是残留页码就回预处理查 TOC 有没有删净。
-- `<mark>`（Word 文本突出显示）按格式拆标签保留文字；`<img>` 的 `alt` 若是 Word 临时图片路径（`D:\…\temp\….jpg`），一并删。
-- **空 `<tr></tr>` 不许删**：带 `rowspan` 的表里，vMerge 续行在 pandoc 输出中就是一个没有单元格的空行；删掉它，`rowspan=2` 会吃掉下一行，整表右移一格（实测：技术表从「设计参数」那行起全部错列）。
-- 幂等：重复跑不再产生变化；写回前后统计残留节点/属性数并断言为 0。
 
 直接在 `v_plus.html` 上整理成最终版；不再保留 pandoc 原样副本，需要基线就从 `pandoc-input.docx` 重跑。
 
 ### 3.3 注 id
 
-用 [OsHost/PlainHtmlIds.fs](../OsHost/PlainHtmlIds.fs)（Python 版 `inject_ids.py` 已清理，这里是唯一实现）。它给缺 `id` 的块补号（已有 id 原样不动，可反复跑、可续号），并默认在 head 写入 `word.css` / `word.js` 两条工具引用；两条都已存在时不重复写。`System.Xml.Linq` 按 XML 解析，**要求良构输入**（先过 3.4）。
+用 XML DOM 给缺 `id` 的块补号（已有 id 原样不动，可反复跑、可续号），并在 head 写入 `word.css` 预览样式引用；已存在时不重复写。**pandoc 产出即良构，解析兜底**。
 
-**白屏坑（已由代码兜住，勿手改）**：head 那两条引用按 XHTML 写，`script` 会被落盘成自闭合 `<script … />`。**在 `text/html` 下 `<script/>` 不是自闭合标签**，它把后面整段 `</head><body>…` 当脚本内容吞掉，页面全白，而 XML 良构校验照样通过。`PlainHtmlIds.inject` 现在给 `script`/`td`/`th`/`p`/`li`/`blockquote`/`pre` 这类非 void 空元素补一个空文本节点，`XmlWriter` 就写成 `<script></script>`；`Stats.ExpandedEmpty` 记录展开个数（重跑应为 0）。改动前落盘的老 HTML 要重跑一次。
+**白屏坑**：polyglot HTML 里的空元素按 XHTML 写会落盘成自闭合 `<script … />`；**在 `text/html` 下 `<script/>` 不是自闭合标签**，它把后面整段 `</head><body>…` 当脚本内容吞掉，页面全白，虽仍是 XML 良构。展开空元素的口径见 `.fsi`；改动前落盘的老 HTML 要重跑一次。
 
-在 xUnit Fact 里调用 `injectFile`；不给输出路径就原地改，给路径则留中间态：
+在 xUnit Fact 里走文件版入口；不给输出路径就原地改，给路径则留中间态：
 
-```fsharp
-open OsHost
+调用示例见 `../HtmlHost/PlainHtmlIds.fsi`。
 
-let html = @"<源文件目录>\<源文件名>\v_plus.html"
-let _, stats = PlainHtmlIds.injectFile PlainHtmlIds.defaults html None
-// stats.AddedIds / stats.AddedTools
-```
 
-`defaults` 补 `li`、序号宽 3、写工具引用。要调整用记录副本：`{ PlainHtmlIds.defaults with IncludeLi = false }` 跳过 `li`，`Width = 4` 调位数，`InjectTools = false` 只补 id、不写 head 引用（用不着或要搬走文件时用）。
+补 id 范围与工具引用可在选项记录里调整，开关与调用见 `.fsi`。
 
-**坑**：pandoc 3.14 会给标题自动写文本派生 id（如 `id="总则"`），`PlainHtmlIds` 按「已有 id 不动」跳过，所以标题常常拿不到 `h-001`；实测 87 个标题里 86 个是 pandoc 自带 id，只有题头 `h1` 得到 `h-001`。这些 id 与正文文字绑定，改标题就失效。**默认保留**，别为了统一编号硬删；TOC 已随预处理删掉，`href` 不再是约束——真要全用 `h-00N`，先确认正文没有交叉引用 `a href` 指向这些标题，再剥 id 重注。
+**坑**：pandoc 3.14 自带按标题文字派生的 id（如 `id="总则"`），改标题就失效；默认保留，别为了统一编号硬删。真要全用 `h-00N`，先确认正文没有交叉引用，再剥 id 重注。
 
-### 3.4 良构校验
+### 3.4 良构前提
 
-pandoc 的 HTML 目标是 HTML5/XHTML polyglot，但 raw HTML 原样透传可能破坏 XML。注完 id 后用 XML 解析器严格验一遍，最终 `v_plus.html` 必须过：
-
-```powershell
-$f = "<源文件目录>\<源文件名>\v_plus.html"
-python -c "import xml.etree.ElementTree as ET; ET.parse(r'$f'); print('OK')"
-```
-
-.NET 侧用 `OsHost.PlainHtmlIds.validate`，返回 `Ok ()` 或 `Error { Line; Position; Message }`。报错先修 `pandoc-input.docx` 或清洗/注入代码，别在 HTML 里字符串打补丁；良构是 3.3 注入和后续修改轮的前提。
+pandoc 产出即 HTML5/XHTML polyglot，按 XML 解析天然良构，不再单独跑校验脚本。注 id 阶段的 `XDocument.Parse` 是兜底：不良构输入会直接报错，先修 `pandoc-input.docx` 或清洗/注入代码，别在 HTML 里字符串打补丁。
 
 ### 3.5 登记
 
@@ -319,43 +216,24 @@ Get-FileHash $i -Algorithm SHA256
 
 ## 5. 人机定位怎么用
 
-这一节是给第 4 步（多轮修改）备的工具，转完就能直接用。项目里放了两个辅助文件，**只作用于浏览器内存，不写回 HTML**；目录用途另见 `readme.md`：
+这一节是给第 4 步（多轮修改）备的工具，转完就能直接用。预览样式放在 `HtmlHost/word.css`（跟着注入代码走），**只作用于浏览器内存，不写回 HTML**；定位与边界见 [README](README.md#专题文档与预览样式)：
 
 | 文件 | 用途 |
 |---|---|
-| `html/word.css` | 给无格式 HTML 临时套一层接近 Word 的预览样式（解决方案根目录 `html\`） |
-| `html/word.js` | 公共定位脚本，暴露 `window.XH`，用于和大模型交换块坐标（解决方案根目录 `html\`） |
+| `HtmlHost/word.css` | 给无格式 HTML 临时套一层接近 Word 的预览样式（注 id 时写进 head 的就是这条路径） |
 
 ### 5.0 加载方式
 
-浏览器直接打开 `v_plus.html` 即可：`PlainHtmlIds` 已把 CSS / JS 引用写进 head。下面两段只在生成时关闭了 `InjectTools`、或文件搬走导致 `file://` 路径失效时手动补，且同样不写盘：
+浏览器直接打开 `v_plus.html` 即可：head 已含 CSS 引用。下面这段只在生成时关闭了 `InjectTools`、或文件搬走导致 `file://` 路径失效时手动补，且同样不写盘：
 
 ```javascript
 var l = document.createElement('link');
 l.rel = 'stylesheet';
-l.href = 'file:///C:/Application%20Data/GitHub/xp44mm/xUnitHost/html/word.css';
+l.href = 'file:///C:/Application%20Data/GitHub/xp44mm/xUnitHost/HtmlHost/word.css';
 document.head.appendChild(l);
 ```
 
-JS 兜底（同样临时注入 head）：
-
-```javascript
-var s = document.createElement('script');
-s.src = 'file:///C:/Application%20Data/GitHub/xp44mm/xUnitHost/html/word.js';
-document.head.appendChild(s);
-```
-
-若不便使用 `file://` 路径，就把 `html/word.js` 全文粘进 Console 回车。常用：
-
-| 调用 | 作用 |
-|---|---|
-| `XH.list()` / `XH.copyList()` | 列出 / 复制 `#id + 前 24 字摘录` |
-| `XH.show('p-012')` / `XH.clear()` | 滚动并临时高亮 / 清除高亮 |
-| `XH.get('p-012')` | 取该块 `id` / `tag` / `html` / `text` |
-| `XH.info()` | 块数、注入 id、pandoc 自带 id、表格 / 图片计数 |
-| `XH.check()` | 重复 id、空块、外部图片、style 残留 |
-
-下面的单行命令是没加载脚本时的兜底。
+下面是浏览器侧兜底命令，用注入的 `id` 指认块。
 
 - **直接跳**：地址栏 `file:///C:/.../v_plus.html#p-012`。
 - **列清单**：DevTools 控制台跑一行，id + 摘录进剪贴板，粘到对话里双方指认：
@@ -380,12 +258,12 @@ let target =
     |> Seq.tryFind (fun e ->
         let id = e.Attribute(XName.Get "id")
         not (isNull id) && id.Value = "p-012")
-// 命中后改节点；再 PlainHtmlIds.validate；写回 UTF-8 BOM + CRLF
+// 命中后改节点；再做严格 XML 校验；写回 UTF-8 BOM + CRLF
 ```
 
-- `XH.list()` / `XH.get()` 只负责让人和模型说清 `#id`；写盘动作在 F# Fact 里完成。
+- 上面的清单 / 高亮命令只负责让人和模型说清 `#id`；写盘动作在 F# Fact 里完成。
 - 每轮一份快照 + 变更清单；复用前核 mtime，变了重读，不拿旧缓存接着改。
-- 写回前跑 `PlainHtmlIds.validate`，写后核 id 唯一、结构计数和残留统计；不通过就退回重改。
+- 写回前跑严格 XML 校验，写后核 id 唯一与残留统计（结构计数需要时自己调 `HtmlHost.HtmlCounts.counts`，不写进 conv.json）；不通过就退回重改。
 
 ## 6. 校验清单
 
@@ -397,14 +275,13 @@ let target =
 | 表格 | 行列数与原文一致，合并单元格按清单标注 |
 | 图片 | `media/` 内图片齐全，相对路径解析正确，浏览器可见无 404；HTML 文件夹整体搬移 |
 | 字符 | `&`、`<`、`>`、引号已转义，中文无 `□` |
-| XML 良构 | `v_plus` 严格 XML 解析通过：无裸 `<br>`、裸布尔属性、未定义实体、裸 `&`；.NET 用 `OsHost.PlainHtmlIds.validate` |
+| XML 良构 | pandoc 产出即良构；注 id 的 `XDocument.Parse` 兜底，不良构输入直接报错 |
 | 非正文 | 批注、修订、域、页眉页脚、脚注尾注已单独列清单，未混进正文 |
 | 目录 | TOC 域已在 `pandoc-input.docx` 上删净：正文只有一个 `〔目录〕` 占位段，无 `TOC` / `PAGEREF` 残留、无目录页码 `span`、无目录 `a href` |
 | 残渣 | DOM 节点/属性统计为 0：`v_plus` 无 `style=`、无 `<style>`、无 `<col>`、无 `title-block-header` 外壳；`<a>` 仅 `href` |
-| 工具引用 | `v_plus` head 含 `word.css` / `word.js` 两条引用（`InjectTools = false` 时除外）；正文无 `<link>` / `<script>` |
+| 工具引用 | `v_plus` head 含 `word.css` 引用（关闭自动引用时除外）；正文无 `<link>` / `<script>` |
 | 定位 | 注入 id 唯一；统计 pandoc 自带标题 id 数量并登记 |
 | 渲染 | 真打开一次（浏览器或 `--headless --screenshot`）：正文可见、无白屏、窄窗下表格不横向溢出 |
-| script 写法 | head 的 `word.js` 是 `<script …></script>`，不是 `<script … />` |
 | 表格错列 | 有 `rowspan` 的表保留了承接空行；各行的 `td` 数与表头列数自洽，无整体右移 |
 | 编码 | `v_plus` 为 UTF-8 BOM + CRLF，末尾 CRLF |
 | 元数据 | `conv.json` 里命令、pandoc 版本、mtime、SHA256 齐全 |
@@ -421,12 +298,12 @@ let target =
 | 表格错列、合并丢失 | pandoc 只做结构转换，覆盖不到复杂合并 | 建占位 + 清单，人工补；别硬猜原表 |
 | 修订文字混进正文 | 没指定 `--track-changes` | 显式 `=accept`，修订清单另从 Word 读 |
 | 多出 `title-block-header` | Word 用了「标题」样式，`-s` 生成题头块 | 内容并入正文，或留 `h1` 删外壳 |
-| `.doc` 直接报错 | pandoc 不读 `.doc` | `DocUpgrade.convert` 升 `.docx` |
-| 标题 id 是中文/业务词 | pandoc 自动按标题文字生成 id，`PlainHtmlIds` 不覆盖已有 id | 默认保留；目录已删，要统一 `h-00N` 只需先确认正文无交叉引用 |
+| `.doc` 直接报错 | pandoc 不读 `.doc` | 先升 `.docx`，入口见 `.fsi` |
+| 标题 id 是中文/业务词 | pandoc 自动按标题文字生成 id，固定入口不覆盖已有 id | 默认保留；目录已删，要统一 `h-00N` 只需先确认正文无交叉引用 |
 | 目录项连页码混进正文 | 预处理没删 TOC 域，pandoc 按域缓存结果原样输出 `<p><a>…<span>3</span></a></p>` | 在快照上删 TOC 域、原位插 `〔目录〕` 占位段后重转；别在 HTML 里手删条目——页码删不干净，下一轮还会回来 |
 | `zh-CN` 翻译警告 | pandoc 缺 `translations/zh.yaml` | 无害，忽略；不影响正文 |
 | 浏览器打开 `v_plus` 卡死 | 图片多/大或 `media/` 路径失效 | 先用 DOM 计数校验，确认 `media/` 完整，渲染只抽查 |
-| 打开整页全白、DOM 里 body 有内容 | head 的 `word.js` 写成自闭合 `<script/>`，text/html 把 body 吞进脚本 | 展开成 `<script></script>`；XML 校验查不出这个 |
+| 打开整页全白、DOM 里 body 有内容 | HTML 里的 `<script>` 写成自闭合 `<script/>`，text/html 把 body 吞进脚本 | 展开成 `<script></script>`；XML 校验查不出这个 |
 | 图片全 404 | 没给 `--extract-media=.`，或写成 `=media` 多了一层 | 加 `=.` 重转，确认 HTML 文件夹下有 `media/` |
 | 整表右移一格、碎片漂到别的列 | 删了 vMerge 续行的空 `<tr></tr>`，`rowspan` 吃掉下一行 | 保留空行；确要删就得同步把 `rowspan` 减 1 |
 | 表格里冒出大 logo、行被撑高挤乱 | docx 的 `wp:anchor` 浮动图锚在单元格内 | 表内 anchor 删、正文 anchor 转 `wp:inline`，重转 |
@@ -435,7 +312,7 @@ let target =
 
 - **视觉细节**：首行缩进、段前段后、行距、页边距全部不进 HTML。段落只剩 `<p>`，排版细节按设计丢失。
 - **复杂元素**：文本框、艺术字、页眉页脚、脚注尾注、复杂合并表格，转出来常缺或变形，先记清单再人工补。
-- **定位符**：不注入稳定 id，也不带预览 CSS / 定位 JS；第 3.3 步一起注入。它自带的标题 id 由文字派生，改文案就失效，不能当稳定坐标。
+- **定位符**：不注入稳定 id，也不带预览 CSS；第 3.3 步注入 id 与预览样式。它自带的标题 id 由文字派生，改文案就失效，不能当稳定坐标。
 - **批注 / 修订**：批注不导出；修订只有 `--track-changes=all` 时才以 `span` 出现，而那会把修订混进正文——违反契约，所以仍走 `accept` + 单独清单。
 
 一句话：pandoc 是**结构转换**，不是**视觉复刻**。别拿它比 Word 排版，也别指望它替你做语义清洗。
@@ -455,11 +332,11 @@ HTML 文件夹里的 `conv.json` 至少写这些字段：
 | `htmlPath` | `v_plus.html` 绝对路径 |
 | `htmlMtimeUtc` | 3.5 取到的值 |
 | `htmlSha256` | 3.5 取到的值 |
-| `headTools` | head 工具引用路径、生成方式、`optOut`（`InjectTools = false`）与适用范围 |
+| `headTools` | head 工具引用路径、生成方式、`optOut`（关闭自动引用）与适用范围 |
 | `pandocPath` / `pandocSha256` | 转换基线，重跑对照用 |
 | `pandocVersion` / `cmd` | 实际执行的那条命令 |
 | `nonBodyList` | 批注/修订/域/页眉页脚/脚注尾注清单路径 |
-| `counts` / `residueCleaned` / `warnings` / `notes` | 实测计数、清洗量、警告与例外说明（可选，建议写） |
+| `residueCleaned` / `warnings` / `notes` | 清洗量、警告与例外说明（可选，建议写） |
 | `round` | `0` |
 | `status` / `nextMethod` | `html-ready` / 进入修改轮 |
 

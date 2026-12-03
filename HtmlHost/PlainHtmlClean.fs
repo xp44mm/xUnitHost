@@ -1,17 +1,17 @@
-﻿/// 无格式 HTML 的残渣清洗（DOM 级，不做正则替换）：删 style/colgroup/title-block 外壳，
-/// 剥属性（style/class/表格布局属性），拆 mark/div 保留文字，删空 span 与空段落。
-///
-/// 契约（与 html/docx-to-html.md 3.2 一致）：
-/// - 只动「格式」，不动「结构」；`<strong>` / `<em>` / 非空 `<span>` / `blockquote` / `pre` 一律保留。
-/// - **空 `<tr></tr>` 不许删**：带 rowspan 的表里，vMerge 续行就是一个没有单元格的空行；
-///   删掉它 rowspan 会吃掉下一行，整表右移一格。
-/// - 幂等：重复跑，第二次的计数全为 0。
-namespace OsHost
+﻿namespace HtmlHost
 
 open System
 open System.Collections.Generic
 open System.Xml.Linq
 
+/// 无格式 HTML 的残渣清洗（DOM 级，不做正则替换）：删 style/colgroup/title-block 外壳，
+/// 剥属性（style/class/表格布局属性），拆 mark/div 保留文字，删空 span 与空段落。
+///
+/// 契约（与 HtmlTest/docx-to-html.md 3.2 一致）：
+/// - 只动「格式」，不动「结构」；`<strong>` / `<em>` / 非空 `<span>` / `blockquote` / `pre` 一律保留。
+/// - **空 `<tr></tr>` 不许删**：带 rowspan 的表里，vMerge 续行就是一个没有单元格的空行；
+///   删掉它 rowspan 会吃掉下一行，整表右移一格。
+/// - 幂等：重复跑，第二次的计数全为 0。
 [<RequireQualifiedAccess>]
 module PlainHtmlClean =
 

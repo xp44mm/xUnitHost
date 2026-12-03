@@ -1,5 +1,6 @@
 ﻿<Solution>
   <Project Path="OsHost/OsHost.fsproj" />
+  <Project Path="HtmlHost/HtmlHost.fsproj" />
   <Project Path="WordHost/WordHost.fsproj" />
   <Project Path="ExcelHost/ExcelHost.fsproj" />
   <Project Path="PowerPointHost/PowerPointHost.fsproj" />
@@ -7,6 +8,7 @@
   <Project Path="AccoreConsole/AccoreConsole.fsproj" />
   <Project Path="AccoreConsoleTest/AccoreConsoleTest.fsproj" />
   <Project Path="OsTest/OsTest.fsproj" />
+  <Project Path="HtmlTest/HtmlTest.fsproj" />
   <Project Path="ExcelTest/ExcelTest.fsproj" />
   <Project Path="WordTest/WordTest.fsproj" />
   <Project Path="PowerPointTest/PowerPointTest.fsproj" />

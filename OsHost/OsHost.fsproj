@@ -1,53 +1,60 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
-  <!--
+    <!--
     操作系统层（netstandard2.0）：STA 线程、进程账本、窗口 → 进程号、时间、文件时间、COM 底层，
     以及「现场快照」Identity（会话层地址里的指纹就是从它来的）。
     三家 host 库都引它 —— 这些活儿三家一模一样，只该有一份。
     不认 Office 类型，所以也不需要任何互操作程序集：只认句柄、进程号和 IUnknown。
   -->
-  <PropertyGroup>
-    <OutputType>Library</OutputType>
-    <TargetFramework>netstandard2.0</TargetFramework>
-    <AssemblyName>OsHost</AssemblyName>
-    <RootNamespace>OsHost</RootNamespace>
-    <LangVersion>latest</LangVersion>
-    <PlatformTarget>x64</PlatformTarget>
-    <NuGetAudit>false</NuGetAudit>
-  </PropertyGroup>
+    <PropertyGroup>
+        <OutputType>Library</OutputType>
+        <TargetFramework>netstandard2.0</TargetFramework>
+        <AssemblyName>OsHost</AssemblyName>
+        <RootNamespace>OsHost</RootNamespace>
+        <LangVersion>latest</LangVersion>
+        <PlatformTarget>x64</PlatformTarget>
+        <NuGetAudit>false</NuGetAudit>
+    </PropertyGroup>
 
-  <ItemGroup>
-    <Compile Include="Clock.fs" />
-    <Compile Include="Paths.fs" />
-    <Compile Include="Errors.fs" />
-    <Compile Include="Process.fs" />
-    <!-- 跑 Fact 的编排：找根 → 编译 → 起 xUnitHost.exe → 对比现场（原 scripts/run-facts.sh） -->
-    <Compile Include="FactRunner.fs" />
-    <Compile Include="Win32.fs" />
-    <Compile Include="COM.fs" />
-    <!-- COM 消息过滤器：把「对方忙」的拒绝变成 COM 自己重试（线程级，STA 启动时挂上） -->
-    <Compile Include="ComFilter.fs" />
-    <!-- 签名在前、实现在后：对外只有 run / runAsync / here / shutdown 四个，其余全是 private -->
-    <Compile Include="STA.fsi" />
-    <Compile Include="STA.fs" />
-    <!-- 读文本：BOM 优先 + 无 BOM 的 UTF-8/GBK/ASCII 歧义判定；短名称注册也在这一份 -->
-    <Compile Include="TextFile.fs" />
-    <!-- 无格式 HTML 的读写底座：解析 / 写回（UTF-8 BOM + CRLF）/ 换行探测，Clean 与 Ids 共用 -->
-    <Compile Include="PlainHtmlDoc.fs" />
-    <!-- 无格式 HTML 当 XML：补块级 id + head 工具引用 + 展开非 void 空元素 + 良构校验（唯一实现） -->
-    <Compile Include="PlainHtmlIds.fs" />
-    <!-- 残渣清洗：剥 style/class/表格布局属性，拆 mark/div，删 style/colgroup/title-block 外壳与空段 -->
-    <Compile Include="PlainHtmlClean.fs" />
-    <!-- ROT 的两个方向：注册名 ↔ 进程号（名字最后一段就是 pid；反查要枚举 ROT） -->
-    <Compile Include="Rot.fs" />
-    <!-- 现场快照 Identity：地址里的指纹来源（会话层 `type Stamp = Identity`） -->
-    <Compile Include="Identity.fs" />
-  </ItemGroup>
+    <ItemGroup>
+        <Compile Include="Clock.fsi" />
+        <Compile Include="Clock.fs" />
+        <Compile Include="Paths.fsi" />
+        <Compile Include="Paths.fs" />
+        <Compile Include="Errors.fsi" />
+        <Compile Include="Errors.fs" />
+        <Compile Include="Process.fsi" />
+        <Compile Include="Process.fs" />
+        <!-- 跑 Fact 的编排：找根 → 编译 → 起 xUnitHost.exe → 对比现场（原 scripts/run-facts.sh） -->
+        <Compile Include="FactRunner.fsi" />
+        <Compile Include="FactRunner.fs" />
+        <Compile Include="Win32.fsi" />
+        <Compile Include="Win32.fs" />
+        <Compile Include="COM.fsi" />
+        <Compile Include="COM.fs" />
+        <!-- COM 消息过滤器：把「对方忙」的拒绝变成 COM 自己重试（线程级，STA 启动时挂上） -->
+        <Compile Include="ComFilter.fsi" />
+        <Compile Include="ComFilter.fs" />
+        <!-- 签名在前、实现在后：对外只有 run / runAsync / here / shutdown 四个，其余全是 private -->
+        <Compile Include="STA.fsi" />
+        <Compile Include="STA.fs" />
+        <!-- ROT 的两个方向：注册名 ↔ 进程号（名字最后一段就是 pid；反查要枚举 ROT） -->
+        <Compile Include="Rot.fsi" />
+        <Compile Include="Rot.fs" />
+        <!-- 现场快照 Identity：地址里的指纹来源（会话层 `type Stamp = Identity`） -->
+        <Compile Include="Identity.fsi" />
+        <Compile Include="Identity.fs" />
 
-  <ItemGroup>
-    <PackageReference Update="FSharp.Core" Version="11.0.101" />
-    <!-- GBK(936) 在 .NET Core / .NET 5+ 上要靠代码页 provider 才取得到 -->
-    <PackageReference Include="System.Text.Encoding.CodePages" Version="11.0.0" />
-  </ItemGroup>
+        <!-- 读文本：BOM 优先 + 无 BOM 的 UTF-8/GBK/ASCII 歧义判定；短名称注册也在这一份 -->
+        <Compile Include="TextFile.fsi" />
+        <Compile Include="TextFile.fs" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Update="FSharp.Core" Version="11.0.101" />
+        <PackageReference Include="FSharp.Idioms" Version="1.6.0" />
+        <!-- GBK(936) 在 .NET Core / .NET 5+ 上要靠代码页 provider 才取得到 -->
+        <PackageReference Include="System.Text.Encoding.CodePages" Version="11.0.0" />
+    </ItemGroup>
 
 </Project>

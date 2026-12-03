@@ -18,11 +18,19 @@
 
   <ItemGroup>
     <!-- PowerPointVSTO 的 ROT 名：前缀固化在这一家，通用的切 / 拼在 OsHost.Rot -->
+    <Compile Include="Rot.fsi" />
     <Compile Include="Rot.fs" />
+    <Compile Include="Host.fsi" />
     <Compile Include="Host.fs" />
     <!-- 末尾：PptToPptx / PptToPptm / PptUpgrade 三个入口合在一份文件里；PptIO 是共用 COM 细节 -->
+    <Compile Include="PptIO.fsi" />
     <Compile Include="PptIO.fs" />
+    <Compile Include="PptUpgrade.fsi" />
     <Compile Include="PptUpgrade.fs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FSharp.Idioms" Version="1.6.0" />
   </ItemGroup>
 
   <ItemGroup>

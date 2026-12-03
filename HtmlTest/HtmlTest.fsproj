@@ -1,0 +1,45 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    HtmlTest：HtmlHost 一条线的 Fact 执行项目（纯离线，不引 Office host）。
+    覆盖：无格式 HTML 当 XML 的 id 注入（PlainHtmlIds）、残渣清洗（PlainHtmlClean）、
+    非 void 空元素展开；临时产物只写 %TEMP%。
+    net10.0 Exe，与其余 Test 项目同一套口径（xunit v3 跑 exe、GuardedFact 闸门、runner 串行）。
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <PlatformTarget>x64</PlatformTarget>
+    <LangVersion>latest</LangVersion>
+    <NuGetAudit>false</NuGetAudit>
+    <AssemblyName>HtmlTest</AssemblyName>
+    <RootNamespace>HtmlTest</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- 闸门 → 公共件 → Fact -->
+  <ItemGroup>
+    <Compile Include="GuardedFact.fs" />
+    <Compile Include="Common.fs" />
+    <Compile Include="PlainHtmlIdsTest.fs" />
+    <Compile Include="PlainHtmlCleanTest.fs" />
+    <Compile Include="SystemDocTest.fs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Update="FSharp.Core" Version="11.0.101" />
+    <PackageReference Include="FSharp.Idioms" Version="1.6.0" />
+    <PackageReference Include="FSharp.xUnit" Version="1.4.1" />
+    <PackageReference Include="xunit.v3.mtp-v2" Version="4.0.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 被测代码：HTML 的唯一实现 -->
+    <ProjectReference Include="..\HtmlHost\HtmlHost.fsproj" />
+  </ItemGroup>
+
+</Project>

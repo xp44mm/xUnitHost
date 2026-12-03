@@ -1,9 +1,4 @@
-﻿/// PlainHtmlClean 的 .NET/XML 验证：临时造一份带残渣的 polyglot 文档，
-/// 验 style/colgroup/title-block 外壳清除、属性剥除、mark/div 拆分留文字、空 span 与空段剔除、
-/// **空 <tr></tr> 必须保留**（rowspan 的 vMerge 续行）、幂等、BOM+CRLF。
-/// 另验 PlainHtmlIds 把非 void 空元素展开成 `<script></script>`，避免 text/html 下吞掉 body。
-/// 离线跑，不碰 Office / Word / 客户文件。
-namespace OsTest
+﻿namespace HtmlTest
 
 open System
 open System.IO
@@ -12,8 +7,13 @@ open System.Threading.Tasks
 open System.Xml.Linq
 open Xunit
 open FSharp.xUnit
-open OsHost
+open HtmlHost
 
+/// PlainHtmlClean 的 .NET/XML 验证：临时造一份带残渣的 polyglot 文档，
+/// 验 style/colgroup/title-block 外壳清除、属性剥除、mark/div 拆分留文字、空 span 与空段剔除、
+/// **空 <tr></tr> 必须保留**（rowspan 的 vMerge 续行）、幂等、BOM+CRLF。
+/// 另验 PlainHtmlIds 把非 void 空元素展开成 `<script></script>`，避免 text/html 下吞掉 body。
+/// 离线跑，不碰 Office / Word / 客户文件。
 type PlainHtmlCleanTest(output: ITestOutputHelper) =
 
     let dirtyXml =
@@ -113,7 +113,7 @@ type PlainHtmlCleanTest(output: ITestOutputHelper) =
     [<GuardedFact>]
     member this.``无格式HTML：非void空元素展开成开闭两段``() : Task =
         task {
-            Report.title output "PlainHtmlIds：script/td 不自闭合（text/html 下会吞正文）"
+            Report.title output "PlainHtmlIds：td 不自闭合（text/html 下会吞正文）"
 
             let dir =
                 Path.Combine(Path.GetTempPath(), sprintf "xUnitHost-ExpandVoid-%d" Environment.ProcessId)
@@ -137,17 +137,14 @@ type PlainHtmlCleanTest(output: ITestOutputHelper) =
                 let raw = File.ReadAllText path
 
                 Report.line output "统计" (sprintf "展开 %d 个空元素" stats.ExpandedEmpty)
-                Should.equal true (stats.ExpandedEmpty >= 2)
+                Should.equal true (stats.ExpandedEmpty >= 1)
                 Should.equal false (raw.Contains "defer=\"defer\" />")
                 Should.equal false (raw.Contains "<td />")
 
                 let _, again = PlainHtmlIds.injectFile { PlainHtmlIds.defaults with InjectTools = false } path None
                 Should.equal 0 again.ExpandedEmpty
 
-                let rawScript = File.ReadAllText path
-                Should.equal true (rawScript.Contains "</script>")
-
-                Report.conclusion output "通过：空 script/td 展开成开闭两段，重跑不再展开，head 引用可 </script> 收尾"
+                Report.conclusion output "通过：空 td 展开成开闭两段，重跑不再展开"
             finally
                 if Directory.Exists dir then
                     Directory.Delete(dir, true)

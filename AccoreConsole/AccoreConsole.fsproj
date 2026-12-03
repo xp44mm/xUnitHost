@@ -21,14 +21,31 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="Probe.fsi" />
     <Compile Include="Probe.fs" />
+    <Compile Include="XhXdata.fsi" />
     <Compile Include="XhXdata.fs" />
+    <Compile Include="XhBlockReplace.fsi" />
     <Compile Include="XhBlockReplace.fs" />
+    <Compile Include="XhBlockAttr.fsi" />
     <Compile Include="XhBlockAttr.fs" />
+    <Compile Include="XhTableRow.fsi" />
     <Compile Include="XhTableRow.fs" />
+    <Compile Include="XhElementRow.fsi" />
     <Compile Include="XhElementRow.fs" />
+    <Compile Include="XhRowArrange.fsi" />
+    <Compile Include="XhRowArrange.fs" />
+    <Compile Include="XhRowSwap.fsi" />
+    <Compile Include="XhRowSwap.fs" />
+    <Compile Include="XhPnidDataRow.fs" />
+    <Compile Include="Commands.fsi" />
     <Compile Include="Commands.fs" />
+    <Compile Include="AssemblyInfo.fsi" />
     <Compile Include="AssemblyInfo.fs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FSharp.Idioms" Version="1.6.0" />
   </ItemGroup>
 
   <ItemGroup>

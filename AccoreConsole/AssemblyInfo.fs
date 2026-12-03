@@ -12,4 +12,7 @@ open Autodesk.AutoCAD.Runtime
 [<assembly: CommandClass(typeof<AccoreConsole.BlockReplaceCommands>)>]
 [<assembly: CommandClass(typeof<AccoreConsole.BlockAttrCommands>)>]
 [<assembly: CommandClass(typeof<AccoreConsole.ElementRowCommands>)>]
+[<assembly: CommandClass(typeof<AccoreConsole.PnidDataRowCommands>)>]
+[<assembly: CommandClass(typeof<AccoreConsole.RowArrangeCommands>)>]
+[<assembly: CommandClass(typeof<AccoreConsole.RowSwapCommands>)>]
 do ()

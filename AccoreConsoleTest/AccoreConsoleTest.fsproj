@@ -37,12 +37,15 @@
     <Compile Include="DwgProbeHost.fs" />
     <Compile Include="DwgProbeTest.fs" />
     <Compile Include="AccoreSmokeTest.fs" />
+    <Compile Include="XhRowArrangeTest.fs" />
+    <Compile Include="XhPnidDataRowTest.fs" />
     <Compile Include="AccoreGuardTest.fs" />
     <Compile Include="LispCheckTest.fs" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Update="FSharp.Core" Version="11.0.101" />
+    <PackageReference Include="FSharp.Idioms" Version="1.6.0" />
     <PackageReference Include="FSharp.xUnit" Version="1.4.1" />
     <PackageReference Include="xunit.v3.mtp-v2" Version="4.0.3" />
   </ItemGroup>
