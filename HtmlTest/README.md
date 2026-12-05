@@ -27,7 +27,7 @@ XUNITHOST_RUN_FACTS=1 HtmlTest/bin/Debug/net10.0/HtmlTest.exe -noColor -showLive
 | Fact | 干什么 |
 |---|---|
 | `PlainHtmlIdsTest.无格式HTML当XML：补id与head引用且幂等` | 续号补 `h-001` 这类块级 id、已有 id 不动、head 写 `word.css` 引用、重跑不再动（幂等）、`InjectTools=false` 只补 id |
-| `PlainHtmlCleanTest.无格式HTML：洗残渣保留结构且幂等` | 剥 style/class/表格布局属性，拆 mark/div 留文字，删空 span 与空段，**空 `<tr>` 必须保留**（rowspan 续行），第二次跑计数全 0 |
+| `PlainHtmlCleanTest.无格式HTML：洗残渣保留结构且幂等` | 剥 style/表格布局属性、`class` 保留，拆 mark/div 留文字，删空 span 与空段，**空 `<tr>` 必须保留**（rowspan 续行），第二次跑计数全 0 |
 | `PlainHtmlCleanTest.无格式HTML：非void空元素展开成开闭两段` | 落盘时 `<td />` 之类写成 `<td></td>`（text/html 下自闭合会吞正文） |
 
 报告一律「标题 → 事实行 → 结论」。

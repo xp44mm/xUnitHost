@@ -84,7 +84,7 @@ type PlainHtmlCleanTest(output: ITestOutputHelper) =
                 Should.equal 0 (doc.Descendants() |> Seq.filter(fun e -> localName e = "div") |> Seq.length)
 
                 Should.equal true (raw.Contains "正文强调拆开尾")
-                Should.equal true (raw.Contains "<h1>题头</h1>")
+                Should.equal true (raw.Contains "<h1 class=\"title\">题头</h1>")
                 Should.equal true (raw.Contains "<h2>标题</h2>")
                 Should.equal false (raw.Contains "color:red")
                 Should.equal false (raw.Contains "width:10%")

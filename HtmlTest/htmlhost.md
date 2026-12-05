@@ -9,17 +9,17 @@
 | 模块 | 干什么 | 落盘 |
 |---|---|---|
 | `PlainHtmlDoc` | 读：`XDocument.Parse` + 探换行；写：UTF-8 BOM + 指定换行、不重排缩进 | **唯一写入口**，其他模块都不自己落盘 |
-| `PlainHtmlClean` | 剥格式残渣：`style`/`class`/布局属性、`<style>`/`<colgroup>`/题头外壳、空 `span`、空段；拆 `mark`/`div` 留字 | 交给 `PlainHtmlDoc` |
+| `PlainHtmlClean` | 剥格式残渣：`style`/布局属性、`<style>`/`<colgroup>`/题头外壳、空 `span`、空段；`class` 保留；拆 `mark`/`div` 留字 | 交给 `PlainHtmlDoc` |
 | `PlainHtmlIds` | 补块级 `id`（续号、已有不动）、head 写 `word.css` 预览引用、展开非 void 空元素 | 交给 `PlainHtmlDoc` |
 | `HtmlCounts` | 只读结构计数：标题序列、段/列表/表/图/链接数、`id` 唯一性 | 不写 |
-| `HtmlConversion` | 生成 pandoc 转换副本：剥 `<title>` 与 `word.css` 的 `<link>` | 写 `%TEMP%\xUnitHost-html2docx` |
+| `HtmlConversion` | 生成 pandoc 转换副本：剥 `<title>` 与 `word.css` 的 `<link>` | 写源 HTML 同目录（`<名字>.pandoc.html`） |
 
 ## 选路
 
 | 用途 | 起点 | 出口 | 主入口 | 原文件 |
 |---|---|---|---|---|
 | [1. HTML 改成另一份 HTML](#1-html-改成另一份-html) | 已有 HTML | 新路径的 `.html` | `PlainHtmlDoc.load` → 改 DOM → `writeFile` | 不动 |
-| [2. 转 docx 前的预处理](#2-转-docx-前的预处理) | 最终态 `v_plus.html` | `%TEMP%` 临时副本 | `HtmlConversion.prepare` | 不动 |
+| [2. 转 docx 前的预处理](#2-转-docx-前的预处理) | 最终态 `v_plus.html` | 同目录临时副本 | `HtmlConversion.prepare` | 不动 |
 | [3. 外部 HTML 清格式](#3-外部-html-清格式) | pandoc 从 docx 产的脏 HTML | 同一路径原地变干净 | `PlainHtmlClean.clean` → `PlainHtmlIds.inject` → `writeFile` | 就地覆盖 |
 
 ---
@@ -93,8 +93,8 @@ if not c.DuplicateIds.IsEmpty then failwithf "id 冲突：%A" c.DuplicateIds
 | 1 | 确认本体已清洗 + 已注 `id`（本用途不再洗） | 见[用途 3](#3-外部-html-清格式) |
 | 2 | 生成转换副本：剥 `<title>`、剥 `word.css` 的 `<link>` | `HtmlConversion.prepare htmlPath` → 副本路径 |
 | 3 | 验副本：标题序列与本体一致、无预览链接、`id` 不重复 | `HtmlCounts.counts copy` |
-| 4 | pandoc 以副本为输入出 docx；`workDir` 取**原 HTML 的目录**（`media/` 相对路径靠 cwd 解析） | `Pandoc.convertToDocx`，参数见 `WordHost/Html.fsi` |
-| 5 | 删副本（`prepare` 按 `%TEMP%\xUnitHost-html2docx` + 进程号命名，同进程复用会覆盖，跨进程不互踩） | `File.Delete copy` |
+| 4 | pandoc 以副本为输入出 docx；工作目录 = 副本所在目录（与源 HTML 同一个目录，`media/` 相对路径靠 cwd 解析） | `Pandoc.fromHtmlToDocx`，参数见 `WordHost/Pandoc.fsi` |
+| 5 | 删副本（`prepare` 按 `<源名字>.pandoc.html` 落在源 HTML 同目录；名字固定，因为同一份源剥出来字节一样，换进程也不变） | `File.Delete copy` |
 
 ```fsharp
 open System.IO
@@ -130,7 +130,7 @@ finally
 
 ## 3. 外部 HTML 清格式
 
-场景：HTML 来自外部（pandoc 从 docx 转出来的最典型），带一堆 `style=`、`class`、`<style>` 块、`<colgroup>`、`<font>`、题头外壳。要把它压成「只有结构、没有格式」的无格式 HTML，并补上稳定 `id` 供后续按块指认。
+场景：HTML 来自外部（pandoc 从 docx 转出来的最典型），带一堆 `style=`、`<style>` 块、`<colgroup>`、`<font>`、题头外壳；`class` 标记保留。要把它压成「只有结构、没有 CSS」的无格式 HTML，并补上稳定 `id` 供后续按块指认。
 
 **顺序固定：先洗、再注 id、最后只落一次盘。** 先注 id 再洗，会被删掉的节点白白占号、留空号。
 
@@ -175,7 +175,7 @@ printfn "残渣 %d，补 id %d，head 引用 %d，展开空元素 %d"
 ## 三个用途共用的硬规矩
 
 - **读写只走 `PlainHtmlDoc`**：UTF-8 BOM + 原换行，别在别的层手写文件。
-- **只认结构不认版式**：`<h2>` / `<table>` / `<a href>` 留，`style=` / `border` / `align` / 类名删；判定线见 [docx-to-html.md](docx-to-html.md)。
+- **只认结构不认版式**：`<h2>` / `<table>` / `<a href>` 和 `class` 留，`style=` / `border` / `align` 删；判定线见 [docx-to-html.md](docx-to-html.md)。
 - **`id` 是坐标**：块级 `id` + 前 24 字摘录 = 对话里指认仓库外临时文件的方式；`word.css` 只影响浏览器渲染，永远不写回 Word。
 - **`v_plus.html` 是唯一最终产物**：pandoc 原始输出不落盘，快照重跑当基线。
 

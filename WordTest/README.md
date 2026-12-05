@@ -35,9 +35,8 @@ XUNITHOST_RUN_FACTS=1 WordTest/bin/Debug/net10.0/WordTest.exe -method "*方式�
 | `AttachGateTest.Word 挂回 PID 闸门 不合格就地拒绝` | PID ≤ 0、不是本进程映像 → 同步交回已完成 faulted，连 STA 队列都不排 | 离线 |
 | `RotPrefixTest.ROT 前缀：只认 Word 自己的前缀` | `WordHost.Rot` 只认 `!WordVSTO.Instance.<pid>`，别家的登记名不认 | 离线 |
 | `RotPrefixTest.ROT 前缀：按 Word 前缀登记一次，枚举回来能认出 pid` | 自己登记进 ROT 再枚举，靠前缀认回本进程 pid | 离线（只碰 ROT） |
-| `HtmlToolTest.无格式HTML工具：目录域整段删掉只留占位段` | `WordHost.Toc.strip` 按段落 + 域深度删 TOC，原位只剩 `〔目录〕`，域字符无残留 | 离线 |
 | `HtmlToolTest.HTML转docx：reference.docx 原位引用冻结中文模板` | 无条件使用 `PandocZhDocxTemplate/output/reference-zh.docx`；16 个 part 与 50 个 styleId 全在，宋体 12pt / 首行 2 字符 / 段后 6pt、黑体标题 18·16·14、A4 + 2 cm、表头 `F2F2F2`、theme 正文字体宋体 | 离线 |
-| `HtmlToolTest.HTML转docx：不经过 Word 直出` | `HtmlToDocx.convert`：pandoc 直出 docx、`<title>` 不变成 Title 段、表宽 `pct 5000` 且网格拉满正文宽、表头逐格 `F2F2F2`、图嵌入、校验清单全过 | 需本机 pandoc |
+| `HtmlToolTest.HTML转docx：不经过 Word 直出` | `HtmlConversion.prepare` 出副本后交 `HtmlToDocx.convert`：pandoc 直出 docx、`<title>` 不变成 Title 段、表宽 `pct 5000` 且网格拉满正文宽、表头逐格 `F2F2F2`、图嵌入、校验清单全过 | 需本机 pandoc |
 | `CollaborationTest.方式一 一条命令` | 开 → 做 → 关，host 不留（`execOnceQuery`） | 无 WINWORD 在跑 |
 | `CollaborationTest.方式二 合作完成` | 开一次、连着用三步、最后按第一步之前的状态收尾 | 无 WINWORD 在跑 |
 | `CollaborationTest.方式二 跨进程` | 再起一份本程序（`SecondProcessTest`），只拿地址回来接同一份文档 | 无 WINWORD 在跑 |

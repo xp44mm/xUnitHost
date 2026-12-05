@@ -19,7 +19,7 @@
 | 批量转换（.doc/.xls/.ppt） | [ConvertTest/README.md](../../ConvertTest/README.md) |
 | 平台层（STA／进程／文本） | [oshost.md](../../OsTest/oshost.md)　｜　平台 Fact：[OsTest/README.md](../../OsTest/README.md) |
 | 无格式 HTML（解析／清洗／注 id／计数／转换副本） | 代码 `HtmlHost/`　｜　HTML 的 Fact：[HtmlTest/README.md](../../HtmlTest/README.md) |
-| pandoc 中文 Word 模板 | 生成代码在独立仓库 `C:\Application Data\GitHub\xp44mm\PandocZhDocxTemplate`（`info` 命令输出路径/SHA/版式常量）；xUnitHost 不存副本，`HtmlToDocx.TemplatePath` 无条件使用 `output/reference-zh.docx`，不做校验 |
+| pandoc 中文 Word 模板 | 生成代码在独立仓库 `C:\Application Data\GitHub\xp44mm\PandocZhDocxTemplate`（`info` 命令输出路径/SHA/版式常量）；xUnitHost 不存副本，`Pandoc.TemplatePath` 无条件使用 `output/reference-zh.docx`，作为 `fromHtmlToDocx` 固定的 `--reference-doc`，不做校验 |
 | 通用 xUnit 执行规范 | [docs/xunit-execution-steps.md](../../docs/xunit-execution-steps.md) |
 | 写 Fact / 代码规范 | [docs/writing-facts.md](../../docs/writing-facts.md) |
 

@@ -2,6 +2,35 @@
 /// 调用：WordToHtml 侧走 Word；HtmlToDocx 侧可直出；Pandoc 为外部转换入口。
 
 namespace WordHost
+/// 内部辅助：OOXML 名字与子元素顺序契约，同程序集内开放给各转换模块。
+[<AutoOpen>]
+module internal DocxXml =
+
+    val wNs: System.Xml.Linq.XNamespace
+    val w: name: string -> System.Xml.Linq.XName
+    val wpNs: System.Xml.Linq.XNamespace
+    val aNs: System.Xml.Linq.XNamespace
+    val wp: name: string -> System.Xml.Linq.XName
+    val a: name: string -> System.Xml.Linq.XName
+    val pPrOrder: string list
+    val tcPrOrder: string list
+    val tblPrOrder: string list
+    val rPrOrder: string list
+    val styleOrder: string list
+    val tblStylePrOrder: string list
+    val sectPrOrder: string list
+    val insertOrdered: order: string list -> parent: System.Xml.Linq.XElement -> child: System.Xml.Linq.XElement -> unit
+    val ensureChild: order: string list -> parent: System.Xml.Linq.XElement -> name: string -> System.Xml.Linq.XElement
+    val attrVal: e: System.Xml.Linq.XElement -> name: string -> string option
+    val childValue: e: System.Xml.Linq.XElement -> child: string -> name: string -> string option
+
+/// 内部辅助：落盘与 JSON 文本，统一 UTF-8 with BOM 加 CRLF。
+[<AutoOpen>]
+module internal DocxText =
+
+    val jsonString: s: string -> string
+    val jsonObject: fields: (string * string) list -> string
+    val writeText: path: string -> text: string -> unit
 
 /// 用途：docx 按 zip 包做内存改写与原子替换：保留条目顺序与时间戳，先写 .tmp 自检通过才替换；备份落 %TEMP%。
 /// 范围：不操作 HTML，只处理 docx zip 包。
@@ -9,175 +38,51 @@ namespace WordHost
 [<RequireQualifiedAccess>]
 module DocxPackage =
 
+    /// 正文（document.xml）的部件名。
     val documentPart: string
 
+    /// 样式（styles.xml）的部件名。
     val stylesPart: string
 
+    /// 文档设置（settings.xml）的部件名。
     val settingsPart: string
 
+    /// 包内全部条目及其原始字节。
     val entries: path: string -> (string * byte array) list
 
+    /// 某个部件的字节；部件不存在时为空。
     val readPart: path: string -> part: string -> byte array option
 
+    /// 部件字节对应的 XML 文档。
     val parseXml: bytes: byte array -> System.Xml.Linq.XDocument
 
+    /// 某个部件的 XML 文档；部件不存在时为空。
     val readXml: path: string -> part: string -> System.Xml.Linq.XDocument option
 
+    /// 改动后的 XML 对应的部件字节。
     val serialize: original: byte array -> doc: System.Xml.Linq.XDocument -> byte array
 
+    /// docx 包的完整性检查结论；包不可用时为问题描述。
     val test: path: string -> string option
 
+    /// 对若干部件做 XML 改写并回写整个包，返回被改动的部件名或错误信息。
     val edit:
         path: string -> edits: (string * (System.Xml.Linq.XDocument -> bool)) list -> Result<string list, string>
 
+    /// docx 的备份副本路径。
     val backup: path: string -> stage: string -> string
 
+    /// 按给定部件新建的 docx，返回写入的部件名或错误信息。
     val create: path: string -> parts: (string * byte array) list -> Result<string list, string>
 
-/// 范围：不直接读写 HTML；操作 pandoc-input.docx 的 TOC 域。
+/// 范围：不直接读写 HTML；操作 pandoc 输入副本的 TOC 域。
 /// 用途：删 TOC 域并在原位留〔目录〕占位段；返回删除段数，无目录域返回 0。
-/// 调用：strip snapshotPath；写回时按占位段删掉并在 Word 里重建目录。
+/// 调用：strip inputPath；写回时按占位段删掉并在 Word 里重建目录。
 [<RequireQualifiedAccess>]
 module Toc =
 
+    /// 目录处的占位文字 `〔目录〕`。
     val placeholder: string
 
-    /// HTML 链路预处理：输入 docx 快照，输出删除段数（无目录域返回 0）。
-    val strip: snapshotPath: string -> int
-
-/// 用途：固定 pandoc 参数与执行：docx → html 用 -s --wrap=none --track-changes=accept --extract-media=.；工作目录 = HTML 文件夹。
-/// 调用：run workDir input output；
-/// 直出用 convertToDocx workDir input output reference；reference 由 HtmlToDocx 原位引用冻结模板。
-[<RequireQualifiedAccess>]
-module Pandoc =
-
-    val exe: unit -> string option
-
-    /// 【HTML 操作】docx → html 固定参数。
-    val args: input: string -> output: string -> string list
-
-    /// 【HTML 操作】执行 docx → html。
-    val run: workDir: string -> input: string -> output: string -> Result<string, string>
-
-    /// 【HTML 操作】html → docx 固定参数。
-    val docxArgs: input: string -> output: string -> reference: string -> string list
-
-    /// 【HTML 操作】执行 html → docx。
-    val convertToDocx:
-        workDir: string -> input: string -> output: string -> reference: string -> Result<string, string>
-
-    /// 不操作 HTML：取 pandoc 版本。
-    val version: unit -> string option
-
-/// 用途：Word → 无格式 HTML 整条链路：建快照 → 删 TOC → pandoc → 洗残渣 → 注 id → 校验 → conv.json / nonbody.md。
-/// 调用：build docPath；.doc 直接报错，先走 DocUpgrade.convert。
-[<RequireQualifiedAccess>]
-module WordToHtml =
-
-    type Snapshot =
-        {
-            DocPath: string
-            HtmlDir: string
-            InputPath: string
-            HtmlPath: string
-            MediaDir: string
-            ConvJsonPath: string
-            NonBodyPath: string
-        }
-
-    type Fingerprint =
-        {
-            Path: string
-            MtimeUtc: string
-            Sha256: string
-            Bytes: int64
-        }
-
-    type Build =
-        {
-            Snapshot: Snapshot
-            TocParagraphs: int
-            Clean: HtmlHost.PlainHtmlClean.Stats
-            Ids: HtmlHost.PlainHtmlIds.Stats
-            Doc: Fingerprint
-            Input: Fingerprint
-            Html: Fingerprint
-            PandocVersion: string
-            Stderr: string
-        }
-
-    /// 【通用】由 doc 路径推 HTML 文件夹路径。调用：folderOf docPath。
-    val folderOf: docPath: string -> string
-
-    /// 用途：HTML 文件夹路径与产物路径清单。调用：snapshotOf docPath。
-    /// 【HTML 操作】给出 HTML 文件夹与产物路径。
-    val snapshotOf: docPath: string -> Snapshot
-
-    /// 用途：建 HTML 文件夹 + pandoc-input.docx 快照，源文件不动。调用：prepare docPath。
-    /// 【HTML 操作】建 HTML 文件夹与 pandoc 输入快照。
-    val prepare: docPath: string -> Snapshot
-
-    /// 用途：路径的 mtime / SHA256 / 字节数指纹，供复用前核对。调用：fingerprint path。
-    /// 【通用】HTML / docx 路径指纹，不专属于 HTML。
-    val fingerprint: path: string -> Fingerprint
-
-    /// 用途：整条链路一次跑完并落 v_plus.html / conv.json / nonbody.md（不记结构计数，需要时调 HtmlHost.HtmlCounts）。
-    /// 调用示例：
-    ///   match WordToHtml.build @"C:\…\技术方案.docx" with
-    ///   | Ok built -> built.Clean.Total; built.Snapshot.HtmlPath
-    ///   | Error message -> ()
-    /// 【HTML 操作】生成 v_plus.html 的整条链路。
-    val build: docPath: string -> Result<Build, string>
-
-/// 用途：HTML 直出 docx，不经过 Word。
-/// 调用：convert htmlPath None（默认 <HTML 文件夹名>-pandoc.docx）或 Some target；转前剥 <title> 用临时副本，原文件不动。
-[<RequireQualifiedAccess>]
-module HtmlToDocx =
-
-    /// 版式常量：供页面尺寸、表格宽度与图片尺寸收尾使用。
-    val PageWidthTwips: int
-    val PageHeightTwips: int
-    val MarginTwips: int
-    val ContentWidthTwips: int
-    val EmuPerTwip: int64
-
-    /// 冻结模板的绝对路径：无条件使用 PandocZhDocxTemplate 的生成结果。
-    val TemplatePath: string
-
-    type Paths =
-        {
-            HtmlPath: string
-            DocxPath: string
-            ReferencePath: string
-            ReportPath: string
-        }
-
-    /// 用途：产物路径（默认 <HTML 文件夹名>-pandoc.docx）。调用：pathsOf htmlPath None。
-    /// 【HTML 操作】由 HTML 路径推产物路径。
-    val pathsOf: htmlPath: string -> docxPath: string option -> Paths
-
-    type Changes =
-        {
-            TablesNormalized: int
-            HeaderCellsShaded: int
-            ImagesFitted: int
-        }
-
-    /// 用途：转换登记。
-    type Conversion =
-        {
-            Paths: Paths
-            Html: WordToHtml.Fingerprint
-            Docx: WordToHtml.Fingerprint
-            PandocVersion: string
-            Stderr: string
-            Changes: Changes
-            Report: string
-        }
-
-    /// 用途：原位引用冻结 reference → pandoc 直出 → 表宽拉满 / 表头 F2F2F2 / 超宽图压回 → html-to-docx.json。
-    /// 调用示例：
-    ///   let result = HtmlToDocx.convert @"…\技术方案\v_plus.html" None
-    ///   match result with Ok c -> c.Paths.DocxPath | Error message -> ()
-    /// 【HTML 操作】读 HTML，pandoc 直出 docx。
-    val convert: htmlPath: string -> docxPath: string option -> Result<Conversion, string>
+    /// 删除 TOC 域并在原位留下占位段，返回删掉的段数（本来没有目录域则为 0）。
+    val strip: inputPath: string -> int

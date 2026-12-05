@@ -1,7 +1,6 @@
 ﻿namespace HtmlHost
 
 open System
-open System.Diagnostics
 open System.IO
 open System.Text
 open System.Xml.Linq
@@ -22,7 +21,8 @@ module HtmlConversion =
             | None -> false)
 
     /// 复制一份剥掉 title / preview 样式链接的临时 HTML，原文件不动。
-    /// 落在 `%TEMP%\xUnitHost-html2docx`，名字带进程号，并行转换互不踩。
+    /// 副本落在源 HTML 同一目录（`<名字>.pandoc.html`）：同一份源不管谁处理，剥法都一样、产出相同，
+    /// 所以名字不带进程号；同目录是为了 pandoc 按工作目录解析 `media/` 相对路径。用完由调用方删。
     let prepare (htmlPath: string) : string =
         let doc, _ = PlainHtmlDoc.load htmlPath
 
@@ -32,14 +32,9 @@ module HtmlConversion =
         for link in doc.Descendants() |> Seq.filter isPreviewLink |> List.ofSeq do
             link.Remove()
 
-        let dir = Path.Combine(Path.GetTempPath(), "xUnitHost-html2docx")
-        Directory.CreateDirectory dir |> ignore
-
-        let path =
-            Path.Combine(
-                dir,
-                sprintf "%s.%d.html" (Path.GetFileNameWithoutExtension htmlPath) (Process.GetCurrentProcess().Id)
-            )
+        let source = Path.GetFullPath htmlPath
+        let dir = Path.GetDirectoryName source
+        let path = Path.Combine(dir, sprintf "%s.pandoc.html" (Path.GetFileNameWithoutExtension source))
 
         File.WriteAllBytes(path, UTF8Encoding(false).GetBytes(doc.ToString(SaveOptions.DisableFormatting)))
         path

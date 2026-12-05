@@ -21,7 +21,7 @@
 
 | 允许（结构标签） | 禁止（格式与残渣） |
 |---|---|
-| `h1`–`h6`、`p`、`ul`/`ol`/`li` | `style=` 属性、`<style>` 块；正文内 `<link>` / `<script>` |
+| `h1`–`h6`、`p`、`ul`/`ol`/`li`、`class` 属性 | `style=` 属性、`<style>` 块；正文内 `<link>` / `<script>` |
 | `table`/`thead`/`tbody`/`tr`/`th`/`td` | `width` / `border` / `align` / `valign` / `bgcolor` |
 | `br`、`a`（只留 `href`）、图片 | `<font>`、`<center>`、`<o:p>` 等 Word 残留 |
 | `strong`/`em`、非空 `span`、`blockquote`、`pre` | `<colgroup>`/`<col>`、`<header id="title-block-header">` 外壳 |
@@ -52,9 +52,9 @@
 
 1. 如果是 `.doc` 需先升级为 `.docx`。有些格式需要在 Word 中转换为html标题、列表元素约定格式，避免 pandoc 丢失文档结构信息。目录（TOC 域）反过来要删掉，只留一段 `〔目录〕` 占位——Word 里重建目录是一次点击，中间层留着它只会带进死页码和绑死的锚点。
 
-2. 把样式已规范的 docx 复制为 `pandoc-input.docx`，pandoc 只读这份快照并直接输出 `v_plus.html`。
+2. 把样式已规范的 docx 复制成 `%TEMP%\xUnitHost-docx2html` 下的临时副本，pandoc 只读这份副本并直接输出 `v_plus.html`；副本**不存档**，跑完即删。
 
-3. 洗残渣、注 id、校验并登记；pandoc 原始 HTML 不落盘，需要基线就从 `pandoc-input.docx` 重跑。
+3. 洗残渣、注 id、校验并登记；pandoc 原始 HTML 不落盘，需要基线就从源 docx 重跑（副本不留在磁盘上）。
 
 ### 已固化的工具
 
@@ -66,18 +66,20 @@
 
 **pandoc 在不在**：本机已装 3.14（可执行 `%LOCALAPPDATA%\Pandoc\pandoc.exe`，用户 PATH 已含该目录）。
 
-先建 HTML 文件夹（与源文件同目录、同名，不含扩展名）并复制输入快照；后续所有 `-o` 都指向该文件夹：
+先建 HTML 文件夹（与源文件同目录、同名，不含扩展名），再把源 docx 复制到 `%TEMP%` 当 pandoc 输入；后续所有 `-o` 都指向 HTML 文件夹：
 
 ```powershell
 $src = "<源docx>"
 $dir = Join-Path (Split-Path $src -Parent) (Get-Item $src).BaseName
 New-Item -ItemType Directory -Path $dir -Force | Out-Null
-Copy-Item $src (Join-Path $dir 'pandoc-input.docx') -Force
+$tmp = Join-Path $env:TEMP 'xUnitHost-docx2html'
+New-Item -ItemType Directory -Path $tmp -Force | Out-Null
+Copy-Item $src (Join-Path $tmp (Get-Item $src).BaseName + '.docx') -Force
 ```
 
 - **`.doc` 先升级**：pandoc 不支持 `.doc` 文件格式的读取，先转为 `.docx`。
 - **Word 里样式先规范**：pandoc 靠**样式名**判语义。要成标题的必须套「标题 1/2/3」，要成列表的必须用列表样式；手工加粗放大只能输出 `<p>`。这步返工代价最高，转换前做完。按全部接受修订，删除修订。
-- **样式改不动时，在快照上补**：源文件不方便动（只读、别人给的稿子）就在 `pandoc-input.docx` 上直接改 `w:pStyle`；目标样式不存在时，得先在 `styles.xml` 里造一个 `w:name="heading N"` 的段落样式（`basedOn` 正文，带 `outlineLvl`），pandoc 只认样式名。补了样式必须在 `conv.json.notes` 登记为偏差。
+- **样式改不动时，先造一份可改的源**：只读或别人给的稿子不要硬改原文件，另存一份工作 docx 作为新的源；`%TEMP%` 里的 pandoc 副本跑完即删，不能当工作底稿。要在源上补 `w:pStyle` 时，目标样式不存在得先在 `styles.xml` 里造一个 `w:name="heading N"` 的段落样式（`basedOn` 正文，带 `outlineLvl`），pandoc 只认样式名。补了样式必须在 `conv.json.notes` 登记为偏差。
 - **分页与浮动对象按「等价 Web 版式」处理**：docx 不存视图模式，页面视图 / Web 版式只是 Word 的显示方式；要得到 Web 版式的效果，就是删 `w:br w:type="page"`（分页符）、删 `w:sectPr`（分节，含页眉页脚引用与页边距）、处理 `wp:anchor`（浮动图片：表格内的删，正文的转 `wp:inline`）。跨页表格因此不会再被页边界切开。
 - **目录（TOC 域）整段删掉，只留一个 `〔目录〕` 占位段**。目录是派生内容，留在中间层有三重代价：TOC 是跨段域，结构比正文复杂；页码是转换那一刻的死数，正文一变就假（实测 4 条目录项页码 3/3/6/23，改写成 180℃ 后全不准）；`<a href="#标题文字">` 把 pandoc 的标题 id 绑死在文案上，改标题就断。而 Word 里「引用 → 目录」一次点击就能重建，所以中间层不需要它。
 
@@ -88,31 +90,30 @@ Copy-Item $src (Join-Path $dir 'pandoc-input.docx') -Force
   3. 整段删，别只删 run——域字符留下会变成孤段。
   4. 原位插 `<w:p><w:r><w:t>〔目录〕</w:t></w:r></w:p>`，pandoc 输出就是 `<p>〔目录〕</p>`；占位文字固定，写回时按它定位。
 
-  删法已固化为 F# 入口：`WordHost/Html.fsi` 的 `Toc.strip snapshotPath`（按域深度整段删、原位插 `〔目录〕` 占位段，返回删除段数，无 TOC 域返回 0）。
+  删法已固化为 F# 入口：`WordHost/Html.fsi` 的 `Toc.strip inputPath`（按域深度整段删、原位插 `〔目录〕` 占位段，返回删除段数，无 TOC 域返回 0）。
 
 - **写回时反着来**：删掉 `〔目录〕` 占位段，在 Word 里重新生成目录，页码按新内容自动算；原目录项数、页码与占位段位置记进 `nonbody.md`。
 
-到此处，产物是`<HTML 文件夹>/pandoc-input.docx`
+到此处，产物是 `<HTML 文件夹>/v_plus.html`；pandoc 的输入副本已在转换结束时删除，HTML 文件夹里不留 docx。
 
 ### 转换
 
-输入快照、最终 HTML、登记文件与 `media/` 分开落盘，坏了能看出断在哪一段。pandoc 原始 HTML 不落盘。
+最终 HTML、登记文件与 `media/` 分开落盘，坏了能看出断在哪一段。pandoc 原始 HTML 不落盘；pandoc 的输入副本在 `%TEMP%` 里用完即删。
 
 | 产物 | 内容 | 谁消费 |
 |---|---|---|
-| `pandoc-input.docx` | pandoc 输入快照：样式规范完成后的 docx 副本 | 重跑 pandoc、核对输入状态 |
 | `v_plus.html` | 唯一保留的 HTML：pandoc 输出经洗残渣 + 块级稳定 id + head 工具引用后的最终版 | 修改轮（人工 + 大模型） |
-| `conv.json` | 源路径、输入快照、完整命令、pandoc 版本、mtime、SHA256、非正文清单 | 写回轮与收摊 |
-| `media/` | pandoc 从输入快照解出的图片，HTML 用相对路径引用 | 浏览器预览、图片核对 |
+| `conv.json` | 源路径、完整命令、pandoc 版本、mtime、SHA256、非正文清单 | 写回轮与收摊 |
+| `media/` | pandoc 从输入副本解出的图片，HTML 用相对路径引用 | 浏览器预览、图片核对 |
 | `nonbody.md` | 批注、修订、域、页眉页脚、脚注尾注清单；原目录项数/页码与 `〔目录〕` 占位段位置 | 写回核对 |
 
 `v_plus.html` 这个名字固定给 pandoc 链路的产物。改写版（换工况、换方案口径）另存 `v_plus-<工况>.html`，与主名并列在同一文件夹，**不覆盖主名**：两版路径、哈希、块计数记进 `conv.json.variants`，`htmlPath` 仍指 `v_plus.html`，另用 `currentVariant` 指当前对外的那版。两版都留在文件夹里，别搬到源文件同级——即便当时没有图片，`media/` 的相对路径约定也不该因为「本文件没图」破例。
 
-工作目录 = HTML 文件夹 = `<源文件所在目录>\<源文件名>\`（文件夹名取源文件名，不含扩展名；与源文件同目录）。源文件本体不动；样式规范完成后复制一份为 `pandoc-input.docx` 落这里，作为 pandoc 输入快照。`pandoc-input.docx` / `v_plus.html` / `conv.json` / `nonbody.md` 与 `media/` 全部落这里；pandoc 原始 HTML 不落盘，需要基线时从快照重跑。不进项目树，不污染仓库。
+工作目录 = HTML 文件夹 = `<源文件所在目录>\<源文件名>\`（文件夹名取源文件名，不含扩展名；与源文件同目录）。源文件本体不动；pandoc 读的是 `%TEMP%\xUnitHost-docx2html` 下的临时副本，跑完即删，不存档。`v_plus.html` / `conv.json` / `nonbody.md` 与 `media/` 全部落这里；pandoc 原始 HTML 不落盘，需要基线时从源 docx 重跑。不进项目树，不污染仓库。
 
 ```bash
-pandoc "<源文件目录>\<源文件名>\pandoc-input.docx" -f docx -t html -s --wrap=none \
-  --track-changes=accept --metadata lang=zh-CN --extract-media=. \
+pandoc "%TEMP%\xUnitHost-docx2html\<源文件名>.docx" -f docx -t html -s --wrap=none \
+  --track-changes=accept --metadata lang=zh-CN --extract-media=. --mathml \
   -o "<源文件目录>\<源文件名>\v_plus.html"
 ```
 
@@ -124,28 +125,29 @@ pandoc "<源文件目录>\<源文件名>\pandoc-input.docx" -f docx -t html -s -
 | `-f docx` | 显式声明输入格式 | 靠扩展名猜，猜错不报错直接出怪结果 |
 | `--metadata lang=zh-CN` | 标语言 | 可有可无，不影响正文 |
 | `--extract-media=.` | 把 docx 里的图落盘到工作目录下的 `media/` | 不写：HTML 里 `src="media/x.png"` 是死链，图片全 404；写成 `=media` 会多一层 `media/media/` |
+| `--mathml` | 公式输出为 MathML，浏览器直接渲染，不注入脚本 | 不加：公式退化成普通文本或图片，不可再编辑 |
 
-**产物形态**：不用 `--embed-resources` / `--self-contained`。图片由 pandoc 解到 HTML 文件夹下的 `media/`，`v_plus.html` 用相对路径引用；`pandoc-input.docx` / `v_plus.html` / `media/` 必须作为整体保留和搬移，不能只搬 HTML。**`--extract-media=.` 必写**：pandoc 3.14 读 docx 时图片只进内存，不给这个参数根本不落盘，HTML 里 `src="media/…"` 全是死链；写 `=.` 才会落到工作目录的 `media/` 且与 `src` 对得上，写 `=media` 会变成 `media/media/`。
+**产物形态**：不用 `--embed-resources` / `--self-contained`。图片由 pandoc 解到 HTML 文件夹下的 `media/`（前提：pandoc 的当前目录就是 HTML 文件夹，副本路径可写绝对路径），`v_plus.html` 用相对路径引用；`v_plus.html` / `media/` 必须作为整体保留和搬移，不能只搬 HTML。**`--extract-media=.` 必写**：pandoc 3.14 读 docx 时图片只进内存，不给这个参数根本不落盘，HTML 里 `src="media/…"` 全是死链；写 `=.` 才会落到工作目录的 `media/` 且与 `src` 对得上，写 `=media` 会变成 `media/media/`。
 
-不要的：`--embed-resources` / `--self-contained`（与 `media/` + 相对路径目标相反）、`--number-sections`（编号属于格式）、任何 `--css` / `-V` / `-H` 注入（违反无格式契约）。工具引用不用 pandoc 参数，统一在注 id 环节写进 head。
+不要的：`--embed-resources` / `--self-contained`（与 `media/` + 相对路径目标相反）、`--number-sections`（编号属于格式）、任何 `--css` / `-V` / `-H` 注入（违反无格式契约）。公式走 `--mathml`，不注入 head 脚本；其他工具引用不用 pandoc 参数，统一在注 id 环节写进 head。
 
 只看结构时可省略部分参数，但产物形态仍是 `media/` + 相对路径，HTML 文件夹要整体保留：
 
 ```bash
-pandoc pandoc-input.docx -t html -s -o v_plus.html
+pandoc "%TEMP%\xUnitHost-docx2html\<源文件名>.docx" -t html -s -o v_plus.html
 ```
 
 ## 3. 转换后必做的四件事
 
 ### 3.1 打开看骨架
 
-浏览器打开 pandoc 直接输出的 `v_plus.html` 草稿，只核对四件：标题层级、列表是否成列表、表格行列有没有错位、图片有没有显示。不对就回 Word 修样式、更新 `pandoc-input.docx` 后重转，**别在 HTML 里打补丁**——手工补的标签下一轮还会丢。
+浏览器打开 pandoc 直接输出的 `v_plus.html` 草稿，只核对四件：标题层级、列表是否成列表、表格行列有没有错位、图片有没有显示。不对就回 Word 修样式后重转（副本每次从源 docx 重建），**别在 HTML 里打补丁**——手工补的标签下一轮还会丢。
 
 图片多或大时整页打开仍会卡（`media/` 外置后 HTML 本体已变小），先用 DOM 节点计数代替肉眼：标题层级序列、`<table>` / `<img>` / `<a href>` 数量、id 唯一性。计数过了再抽查渲染。
 
 ### 3.2 洗残渣（XML DOM 操作）
 
-正文的无格式契约只允许 `h1`–`h6`、`p`、`ul`/`ol`/`li`、`table`/`tr`/`th`/`td`、`br`、`a` 的 `href`、图片占位；`<strong>` / `<em>` 等语义内联保留，`blockquote` / `pre` 按原样保留（属于结构）；head 的工具引用例外见本节开头。
+正文的无格式契约允许 `h1`–`h6`、`p`、`ul`/`ol`/`li`、`table`/`tr`/`th`/`td`、`br`、`a` 的 `href`、图片占位；`<strong>` / `<em>` 等语义内联、`blockquote` / `pre` 按原样保留（属于结构），`class` 属性保留但 CSS（`style=`、`<style>`）不保留；head 的工具引用例外见本节开头。
 
 洗残渣和后续所有内容修改都走同一范式：**`System.Xml.Linq` 解析 → 代码改节点 → 严格校验 → 写回**，不做 grep / sed / 正则字符串替换。解析、写回与注 id 共用同一份 DOM，避免多次落盘；具体入口见对应 `.fsi`。
 
@@ -157,7 +159,7 @@ pandoc pandoc-input.docx -t html -s -o v_plus.html
 清洗覆盖范围与判定口径见 `../HtmlHost/PlainHtmlClean.fsi` 的 `///` 注释。
 
 
-直接在 `v_plus.html` 上整理成最终版；不再保留 pandoc 原样副本，需要基线就从 `pandoc-input.docx` 重跑。
+直接在 `v_plus.html` 上整理成最终版；不再保留 pandoc 原样副本，需要基线就从源 docx 重跑。
 
 ### 3.3 注 id
 
@@ -176,7 +178,7 @@ pandoc pandoc-input.docx -t html -s -o v_plus.html
 
 ### 3.4 良构前提
 
-pandoc 产出即 HTML5/XHTML polyglot，按 XML 解析天然良构，不再单独跑校验脚本。注 id 阶段的 `XDocument.Parse` 是兜底：不良构输入会直接报错，先修 `pandoc-input.docx` 或清洗/注入代码，别在 HTML 里字符串打补丁。
+pandoc 产出即 HTML5/XHTML polyglot，按 XML 解析天然良构，不再单独跑校验脚本。注 id 阶段的 `XDocument.Parse` 是兜底：不良构输入会直接报错，先修源 docx 或清洗/注入代码，别在 HTML 里字符串打补丁。
 
 ### 3.5 登记
 
@@ -185,12 +187,12 @@ $f = "<源文件目录>\<源文件名>\v_plus.html"
 Get-FileHash $f -Algorithm SHA256
 (Get-Item $f).LastWriteTimeUtc.ToString("o")
 
-$i = "<源文件目录>\<源文件名>\pandoc-input.docx"
-Get-FileHash $i -Algorithm SHA256
-(Get-Item $i).LastWriteTimeUtc.ToString("o")
+$s = "<源docx>"
+Get-FileHash $s -Algorithm SHA256
+(Get-Item $s).LastWriteTimeUtc.ToString("o")
 ```
 
-两组值写进 `conv.json`；head 工具引用路径另记 `headTools` 字段。后续任何一轮复用前先核 mtime，对不上就重读，不拿旧缓存接着改。
+两组值（`v_plus.html` 与源 docx）写进 `conv.json`；pandoc 的输入副本是临时的，不记指纹。head 工具引用路径另记 `headTools` 字段。后续任何一轮复用前先核 mtime，对不上就重读，不拿旧缓存接着改。
 
 ## 4. id 契约
 
@@ -277,15 +279,15 @@ let target =
 | 字符 | `&`、`<`、`>`、引号已转义，中文无 `□` |
 | XML 良构 | pandoc 产出即良构；注 id 的 `XDocument.Parse` 兜底，不良构输入直接报错 |
 | 非正文 | 批注、修订、域、页眉页脚、脚注尾注已单独列清单，未混进正文 |
-| 目录 | TOC 域已在 `pandoc-input.docx` 上删净：正文只有一个 `〔目录〕` 占位段，无 `TOC` / `PAGEREF` 残留、无目录页码 `span`、无目录 `a href` |
-| 残渣 | DOM 节点/属性统计为 0：`v_plus` 无 `style=`、无 `<style>`、无 `<col>`、无 `title-block-header` 外壳；`<a>` 仅 `href` |
+| 目录 | TOC 域已在 pandoc 输入副本上删净：正文只有一个 `〔目录〕` 占位段，无 `TOC` / `PAGEREF` 残留、无目录页码 `span`、无目录 `a href` |
+| 残渣 | DOM 节点/属性统计为 0：`v_plus` 无 `style=`、无 `<style>`、无 `<col>`、无 `title-block-header` 外壳；`<a>` 仅 `href`；`class` 允许保留 |
 | 工具引用 | `v_plus` head 含 `word.css` 引用（关闭自动引用时除外）；正文无 `<link>` / `<script>` |
 | 定位 | 注入 id 唯一；统计 pandoc 自带标题 id 数量并登记 |
 | 渲染 | 真打开一次（浏览器或 `--headless --screenshot`）：正文可见、无白屏、窄窗下表格不横向溢出 |
 | 表格错列 | 有 `rowspan` 的表保留了承接空行；各行的 `td` 数与表头列数自洽，无整体右移 |
 | 编码 | `v_plus` 为 UTF-8 BOM + CRLF，末尾 CRLF |
 | 元数据 | `conv.json` 里命令、pandoc 版本、mtime、SHA256 齐全 |
-| HTML 文件夹 | 与源文件同目录、同名（不含扩展名）；源 docx 原位不动；`pandoc-input.docx` / `v_plus` / `conv.json` / `nonbody.md` 与 `media/` 在内；pandoc 原始 HTML 不落盘；`htmlDir` 指向该文件夹 |
+| HTML 文件夹 | 与源文件同目录、同名（不含扩展名）；源 docx 原位不动；`v_plus` / `conv.json` / `nonbody.md` 与 `media/` 在内，**不含 docx**（pandoc 输入副本跑完已从 `%TEMP%` 删除）；pandoc 原始 HTML 不落盘；`htmlDir` 指向该文件夹 |
 
 ## 7. 故障对照
 
@@ -300,7 +302,7 @@ let target =
 | 多出 `title-block-header` | Word 用了「标题」样式，`-s` 生成题头块 | 内容并入正文，或留 `h1` 删外壳 |
 | `.doc` 直接报错 | pandoc 不读 `.doc` | 先升 `.docx`，入口见 `.fsi` |
 | 标题 id 是中文/业务词 | pandoc 自动按标题文字生成 id，固定入口不覆盖已有 id | 默认保留；目录已删，要统一 `h-00N` 只需先确认正文无交叉引用 |
-| 目录项连页码混进正文 | 预处理没删 TOC 域，pandoc 按域缓存结果原样输出 `<p><a>…<span>3</span></a></p>` | 在快照上删 TOC 域、原位插 `〔目录〕` 占位段后重转；别在 HTML 里手删条目——页码删不干净，下一轮还会回来 |
+| 目录项连页码混进正文 | 预处理没删 TOC 域，pandoc 按域缓存结果原样输出 `<p><a>…<span>3</span></a></p>` | 在输入副本上删 TOC 域（`Toc.strip`）、原位插 `〔目录〕` 占位段后重转；别在 HTML 里手删条目——页码删不干净，下一轮还会回来 |
 | `zh-CN` 翻译警告 | pandoc 缺 `translations/zh.yaml` | 无害，忽略；不影响正文 |
 | 浏览器打开 `v_plus` 卡死 | 图片多/大或 `media/` 路径失效 | 先用 DOM 计数校验，确认 `media/` 完整，渲染只抽查 |
 | 打开整页全白、DOM 里 body 有内容 | HTML 里的 `<script>` 写成自闭合 `<script/>`，text/html 把 body 吞进脚本 | 展开成 `<script></script>`；XML 校验查不出这个 |
@@ -325,8 +327,6 @@ HTML 文件夹里的 `conv.json` 至少写这些字段：
 |---|---|
 | `docPath` | 原始 `.docx` 绝对路径（转换阶段只读） |
 | `htmlDir` | HTML 文件夹绝对路径：`<源文件所在目录>\<源文件名>\` |
-| `pandocInputPath` | HTML 文件夹下 `pandoc-input.docx` 绝对路径；pandoc 真正输入 |
-| `pandocInputMtimeUtc` / `pandocInputSha256` | 输入快照指纹，重跑基线 |
 | `mediaDir` | HTML 文件夹下 `media/` 绝对路径；图片相对路径基线 |
 | `docMtimeUtc` / `docSha256` | 原始源文件指纹，证明只读未改 |
 | `htmlPath` | `v_plus.html` 绝对路径 |

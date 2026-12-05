@@ -31,8 +31,16 @@
     <Compile Include="DocIO.fs" />
     <Compile Include="DocUpgrade.fsi" />
     <Compile Include="DocUpgrade.fs" />
+    <Compile Include="Fingerprint.fsi" />
+    <Compile Include="Fingerprint.fs" />
+    <Compile Include="Pandoc.fsi" />
+    <Compile Include="Pandoc.fs" />
+    <Compile Include="WordToHtmlPreprocessor.fsi" />
+    <Compile Include="WordToHtmlPreprocessor.fs" />
     <Compile Include="Html.fsi" />
     <Compile Include="Html.fs" />
+    <Compile Include="HtmlToDocx.fsi" />
+    <Compile Include="HtmlToDocx.fs" />
   </ItemGroup>
 
   <ItemGroup>
@@ -42,8 +50,7 @@
   <ItemGroup>
     <!-- 线程 / 进程账本 / 窗口 → 进程号 / COM 底层都在这一层，三家共用 -->
     <ProjectReference Include="..\OsHost\OsHost.fsproj" />
-    <!-- HTML 侧唯一实现：解析 / 清洗 / 注 id / 结构计数 / 转换副本 -->
-    <ProjectReference Include="..\HtmlHost\HtmlHost.fsproj" />
+    <!-- 不引用 HtmlHost：HTML 预处理（剥 title / 预览样式链接）由调用方做完再传进来 -->
   </ItemGroup>
 
   <ItemGroup>

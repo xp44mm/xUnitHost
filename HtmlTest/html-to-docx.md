@@ -4,15 +4,17 @@
 
 **定位**：无格式 HTML 转化为 Word 文档。
 
-调用形式与返回值见 `WordHost/Html.fsi` 的 `HtmlToDocx.convert` 注释。
+调用形式与返回值见 `WordHost/HtmlToDocx.fsi` 的 `HtmlToDocx.convert` 注释。
 
 
 ## 0.2 直出路线（默认）：HTML → docx，不经过 Word
 
-调用形式见 `WordHost/Html.fsi`。
+调用形式见 `WordHost/HtmlToDocx.fsi`。链路已拆成可单跑的几段：`runPandoc`（只跑 pandoc，出 docx 草稿）+ 三个 docx 到 docx 的原位映射 `normalizeTables` / `shadeHeaders` / `fitImages`（入参都是 `docxPath`，返回改动计数），`convert` 是这四段的串联再把草稿换成正式名。
+
+**预处理不归 WordHost**：`runPandoc` / `convert` 的 `htmlPath` 必须是 `HtmlHost.HtmlConversion.prepare` 的产物（已剥 `<title>` 与 `word.css` 预览链接），WordHost 不引用 HtmlHost。副本写在源 HTML 同一目录（`<名字>.pandoc.html`，同一份源产出固定，名字不带进程号），pandoc 的工作目录就取该目录，`media/` 相对路径才解析得开；副本由调用方在用完后删。
 
 
-调用职责见 `WordHost/Html.fsi` 中 `HtmlToDocx.convert` 的 `///` 注释；`HtmlToDocx.TemplatePath` 无条件指向冻结模板。
+调用职责见 `WordHost/HtmlToDocx.fsi` 中 `convert` 的 `///` 注释；`Pandoc.TemplatePath` 无条件指向冻结模板，并固定为 `--reference-doc` 参数。
 
 
 **reference.docx 的构成**：由独立方案 `PandocZhDocxTemplate` 生成并冻结，WordHost 无条件使用 `PandocZhDocxTemplate/output/reference-zh.docx`，不在工作目录留副本、不做校验。其余 styleId 连同 theme、docProps、footnotes 都在；numbering 继承不到，改模板 numbering 对产物无效。

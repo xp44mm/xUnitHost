@@ -1,7 +1,7 @@
 ﻿/// 业务 Fact：把一份手写的无格式 HTML（气氨制备氨水系统说明）预处理后直出 docx，不经过 Word。
 /// 三段固定顺序：
 ///   ① 预处理 —— 洗残渣 → 补块级 id → 只落一次盘；写盘前备份到 %TEMP%\xUnitHost-系统说明\，复跑应为零变化
-///   ② 直出   —— `HtmlToDocx.convert`：HtmlToDocx 取冻结模板 → 剥 title/预览样式的副本 → pandoc → 表宽/表头/图宽收尾 → html-to-docx.json
+///   ② 直出   —— `HtmlToDocx.convert`：`HtmlConversion.prepare` 出剥掉 title/预览样式的副本（WordHost 不碰 HTML）→ pandoc → 表宽/表头/图宽收尾 → html-to-docx.json
 ///   ③ 核对   —— HTML 每个叶子文本块都在 docx 正文里找得到（空白不计），标题层级与表数对得上
 /// 输入路径由环境变量 XUNITHOST_HTML 指定，产出由 XUNITHOST_DOCX 指定（缺省 = 同目录同名 .docx）。
 namespace WordTest
@@ -123,12 +123,22 @@ type SystemDocxTest(output: ITestOutputHelper) =
             | None -> Assert.Skip "本机没有 pandoc（PATH / %LOCALAPPDATA%\\Pandoc），直出路线需要它"
             | Some _ ->
 
-                let conversion = Report.ok (HtmlToDocx.convert html (Some docxTarget))
+                // 预处理副本由 HtmlHost 出、落在源 HTML 同目录：WordHost 只收剥掉 title 的 HTML，media/ 按同目录解析
+                let prepared = HtmlConversion.prepare html
+
+                let conversion =
+                    try
+                        Report.ok (HtmlToDocx.convert prepared (Some docxTarget))
+                    finally
+                        try
+                            File.Delete prepared
+                        with _ ->
+                            ()
 
                 Report.line
                     output
                     "模板"
-                    (sprintf "%s（%d B）" conversion.Paths.ReferencePath (FileInfo(conversion.Paths.ReferencePath)).Length)
+                    (sprintf "%s（%d B）" Pandoc.TemplatePath (FileInfo(Pandoc.TemplatePath)).Length)
 
                 Report.line
                     output

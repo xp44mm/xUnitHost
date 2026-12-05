@@ -1,12 +1,12 @@
 ﻿/// WordHost.Html 的离线验证（不碰 Word / 不碰客户文件）：
-///   · `Toc.strip`：目录域按段落整段删掉，原位只留 `〔目录〕` 占位段
-///   · `WordToHtml`：HTML 文件夹与输入快照命名、结构计数（重复 id / pandoc 派生 id）
+///   · `Pandoc.TemplatePath`：原位冻结的中文模板
+///   · `HtmlToDocx.convert`：HTML 直出 docx
+/// Word → HTML 链路（含 TOC 预处理）的验证统一放 HtmlTest，这里不再覆盖。
 namespace WordTest
 
 open System
 open System.Diagnostics
 open System.IO
-open System.IO.Compression
 open System.Text
 open System.Threading.Tasks
 open System.Xml.Linq
@@ -22,90 +22,10 @@ type HtmlToolTest(output: ITestOutputHelper) =
     let wpNs =
         XNamespace.Get "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"
 
-    let contentTypes =
-        "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\r\n"
-        + "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">\r\n"
-        + "  <Default Extension=\"xml\" ContentType=\"application/xml\"/>\r\n"
-        + "  <Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>\r\n"
-        + "  <Override PartName=\"/word/document.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml\"/>\r\n"
-        + "</Types>\r\n"
-
-    let nsDecl = "xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\""
-
-    let writeDocx (dir: string) (name: string) (parts: (string * string) list) =
-        let path = Path.Combine(dir, name)
-
-        (use stream = File.Create path
-         use zip = new ZipArchive(stream, ZipArchiveMode.Create)
-
-         let add (partName: string) (text: string) =
-             let entry = zip.CreateEntry partName
-             use s = entry.Open()
-             let bytes = UTF8Encoding(false).GetBytes text
-             s.Write(bytes, 0, bytes.Length)
-
-         add "[Content_Types].xml" contentTypes
-
-         for partName, text in parts do
-            add partName text)
-
-        path
-
-    /// 目录域的实测形态：`目  录` 标题段 + TOC1 条目 + 只含 end 的空段。
-    let tocDocument =
-        "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\r\n"
-        + "<w:document "
-        + nsDecl
-        + "><w:body>\r\n"
-        + "<w:p><w:pPr><w:pStyle w:val=\"TOCH\"/></w:pPr><w:r><w:t>目  录</w:t></w:r></w:p>\r\n"
-        + "<w:p><w:r><w:fldChar w:fldCharType=\"begin\"/></w:r>"
-        + "<w:r><w:instrText xml:space=\"preserve\">TOC \\o \"1-3\" \\h \\z \\u</w:instrText></w:r>"
-        + "<w:r><w:fldChar w:fldCharType=\"separate\"/></w:r>"
-        + "<w:r><w:t>第一章 技术方案\t3</w:t></w:r></w:p>\r\n"
-        + "<w:p><w:r><w:t>第二章 设计参数\t6</w:t></w:r></w:p>\r\n"
-        + "<w:p><w:r><w:fldChar w:fldCharType=\"end\"/></w:r></w:p>\r\n"
-        + "<w:p><w:r><w:t>正文第一段</w:t></w:r></w:p>\r\n"
-        + "</w:body></w:document>\r\n"
-
     let tempDir (tag: string) =
         let dir = Path.Combine(Path.GetTempPath(), sprintf "xUnitHost-%s-%d" tag Environment.ProcessId)
         Directory.CreateDirectory dir |> ignore
         dir
-
-    [<GuardedFact>]
-    member this.``无格式HTML工具：目录域整段删掉只留占位段``() : Task =
-        task {
-            Report.title output "Toc.strip：按段落删 TOC 域（不按字符串）"
-
-            let dir = tempDir "TocStrip"
-
-            try
-                let path =
-                    writeDocx dir "toc.docx" [ "word/document.xml", tocDocument ]
-
-                let removed = Toc.strip path
-                Report.line output "删除" (sprintf "%d 段（标题 1 + 条目 2 + end 1）" removed)
-                Should.equal 4 removed
-
-                let doc = (DocxPackage.readXml path DocxPackage.documentPart).Value
-                let body = doc.Root.Element(w "body")
-                let paragraphs = body.Elements(w "p") |> List.ofSeq
-                let texts =
-                    paragraphs
-                    |> List.map (fun p -> p.Descendants(w "t") |> Seq.map (fun t -> t.Value) |> String.concat "")
-
-                Report.line output "正文" (String.concat " | " texts)
-                Should.equal 2 paragraphs.Length
-                Should.equal "〔目录〕" texts.[0]
-                Should.equal "正文第一段" texts.[1]
-                Should.equal 0 (body.Descendants(w "instrText") |> Seq.length)
-                Should.equal 0 (body.Descendants(w "fldChar") |> Seq.length)
-
-                Report.conclusion output "通过：目录 4 段整段删净，原位只剩〔目录〕占位，域字符无残留"
-            finally
-                if Directory.Exists dir then
-                    Directory.Delete(dir, true)
-        }
 
     /// 样式源 = 独立方案 PandocZhDocxTemplate 原位冻结的 reference-zh.docx：
     /// xUnitHost 无条件使用该绝对路径，不复制模板、不校验、不调用 pandoc。
@@ -114,7 +34,7 @@ type HtmlToolTest(output: ITestOutputHelper) =
         task {
             Report.title output "HtmlToDocx：原位冻结的中文样式源"
 
-            let path = HtmlToDocx.TemplatePath
+            let path = Pandoc.TemplatePath
             Report.line output "原位路径" path
 
             Report.line
@@ -321,10 +241,16 @@ type HtmlToolTest(output: ITestOutputHelper) =
 
                     File.WriteAllText(html, xhtml, UTF8Encoding(true))
 
-                    let conversion = Report.ok (HtmlToDocx.convert html None)
+                    // 预处理在 HtmlHost 做：副本与源同目录，WordHost 只收剥掉 <title> 的产物，默认产物名照旧
+                    let prepared = HtmlHost.HtmlConversion.prepare html
+
+                    let conversion = Report.ok (HtmlToDocx.convert prepared None)
                     let docx = conversion.Paths.DocxPath
 
-                    Report.line output "HTML" (sprintf "%s（%d B）" (Path.GetFileName html) conversion.Html.Bytes)
+                    Report.line
+                        output
+                        "HTML"
+                        (sprintf "%s（%d B）" (Path.GetFileName prepared) conversion.Html.Bytes)
                     Report.line output "docx" (sprintf "%s（%d B）" (Path.GetFileName docx) conversion.Docx.Bytes)
                     Report.line output "pandoc" conversion.PandocVersion
 
@@ -339,7 +265,6 @@ type HtmlToolTest(output: ITestOutputHelper) =
 
                     Should.equal (Path.Combine(dir, "技术方案-pandoc.docx")) docx
                     Should.equal true (File.Exists docx)
-                    Should.equal HtmlToDocx.TemplatePath conversion.Paths.ReferencePath
                     Should.equal false (File.Exists(Path.Combine(dir, "技术方案", "reference.docx")))
                     Should.equal None (DocxPackage.test docx)
                     Should.equal 1 conversion.Changes.TablesNormalized

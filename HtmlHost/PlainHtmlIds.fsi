@@ -2,7 +2,7 @@
 
 /// 用途：给无格式 HTML 补块级 id、注入 head 工具引用。
 /// 调用：inject options doc 得文档与统计；injectFile 走文件。
-/// 被 WordToHtml.build 调用的 HTML 注 id 入口；不在 Html.fs 内。
+/// pandoc 出 HTML 后的注 id 入口；不在 Html.fs 内，由调用方在 pandoc 之后调用。
 [<RequireQualifiedAccess>]
 module PlainHtmlIds =
 
